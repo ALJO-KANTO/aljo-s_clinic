@@ -78,6 +78,20 @@ namespace Clinic_DataAccess
                         command.ExecuteNonQuery();
                     }
                 }
+                // Add default blood type if it does not exist
+                string bloodTypeQuery = @"
+    INSERT INTO BloodTypes (BloodTypeName)
+    SELECT 'Not Available'
+    WHERE NOT EXISTS (
+        SELECT 1
+        FROM BloodTypes
+        WHERE BloodTypeName = 'Not Available'
+    );";
+
+                using (var command = new MySqlCommand(bloodTypeQuery, connection))
+                {
+                    command.ExecuteNonQuery();
+                }
 
                 // Add default roles if they do not exist
                 string rolesQuery = @"

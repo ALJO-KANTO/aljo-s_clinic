@@ -446,12 +446,21 @@ namespace Clinic.Patient
         private void _FillBloodTypesInComboBox()
         {
             DataTable dt = clsBloodType.GetAllBloodTypes();
+
             if (dt != null && dt.Rows.Count > 0)
             {
                 cbBloodType.DataSource = dt;
                 cbBloodType.DisplayMember = "BloodTypeName";
                 cbBloodType.ValueMember = "BloodTypeID";
-                cbBloodType.SelectedIndex = cbBloodType.FindString("Unknown");
+
+                // Default selection for a new patient.
+                int notAvailableIndex =
+                    cbBloodType.FindStringExact("Not Available");
+
+                if (notAvailableIndex >= 0)
+                    cbBloodType.SelectedIndex = notAvailableIndex;
+                else
+                    cbBloodType.SelectedIndex = -1;
             }
         }
 
