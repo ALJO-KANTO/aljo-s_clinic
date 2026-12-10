@@ -1,0 +1,36 @@
+# Radiology upgrade — integration draft
+
+Target: existing Clinic WinForms .NET Framework 4.7.2 solution (laboratory archive README). No new NuGet packages beyond existing MySql.Data. The files use runtime layout builders in Designer partials; these are not guaranteed to round-trip in the Visual Studio visual designer.
+
+## Install
+1. Back up source and database. In the Clinic project remove the old frmXRayDialogs.cs (its classes and XRayUi conflict with the replacements). Replace old frmXRay.cs and frmXRay.Designer.cs. Add every .cs file under Clinic/Medical_Services/Radiology to the same existing namespace. For old-style csproj, use Add Existing Item so files are actually compiled. Nest Designer partials if desired.
+2. Add RadiologyDatabase.cs and RadiologySandboxBilling.cs to Clinic_DataAccess; keep existing ClinicDatabase and its existing X-ray methods. The source archives contain callers but not definitions of these existing X-ray methods; this upgrade depends on them: GetXRayTests(bool), SaveXRayTest, DeleteXRayTest, GetXRayVisits, GetXRayRequest, CreateXRayRequest, UpdateXRayRequest, DeleteXRayRequest, SetXRayInProgress, SaveXRayResult, GetXRayRequests(search,status,from,to). Ensure the returned columns match the original screens. Database connection is ClinicDatabase.GetConnection(). Do not replace the main database class.
+3. Keep existing menu routing to new frmXRay(). Keep and verify authorization at the menu and all other entry points (test configuration, ordering, reporting, patient access). No user roles are hardcoded. Existing clinical methods must enforce authorization in production. Only users with billing permission can create/open a bill and view payment history; only users with payment permission can open the payment screen. Central cashier form/service must independently enforce authorization. The billing gateway and delegates must be configured after login. Clear/reset or replace them when sessions change.
+4. Build and test. No actual compile was possible in this environment (full solution, external dependencies and Windows runtime not provided). The reference design is inspiration, not pixel-identical: standard WinForms gradient header, light panels, colored cards and scrollable grid.
+
+## Critical: production billing is NOT wired yet
+The two archives contain UI callers of ClinicDatabase.GetOrCreateLabOrderBill, GetOrCreateLabRequestBill and frmManageBills(int billID), but not the implementation of these methods, bills/payments definitions, radiology DB methods or central posting code. The pasted file contains generic connection/SQL helpers and accounting helpers, not radiology or bill/payment table DDL. Do not substitute laboratory request IDs for X-ray request IDs. Do not guess BillID values or write to production bills from a parallel ledger.
+
+Implement IRadiologyBillingGateway against the existing clinic billing service once its source/schema is available. Configure it using:
+```
+RadiologyDatabase.ConfigureBilling(yourCentralGateway,
+    () => actualLoggedInUserId,
+    () => actualCurrentUserCanBill,
+    () => actualCurrentUserCanReceivePayments);
+```
+This is a template, not a copy-paste implementation: replace those expressions with your existing authenticated session and authorization checks. Use the clinic's existing frmManageBills(int) for central payment processing, not the sandbox payment dialog. Central gateway must implement idempotent invoice creation, actual request-to-invoice mapping, transaction-safe payments and accounting posting, currency precision, payment reversals/refunds, access control, and authoritative paid balances. The UI reads bill-level amounts, not allocated per-test payments; if multiple requests share one bill, amounts repeat by design and must not be summed by request. The saved test price column is intentionally hidden in central mode pending a verified per-request price source. PaymentHistory must return PaymentID, BillID, Amount, Method, Reference, PaidAt, ReceivedBy. Return mapping by request ID, actual bill ID, Total, Paid, Status (Unpaid/Partial/Paid/Cancelled), PaidToday. PaidToday means at least one payment today; dashboard counts distinct fully-paid bills with a payment today.
+
+Until configured, financial actions, result entry and edit/cancel of existing requests are deliberately locked. New clinical requests, test configuration and report/image viewing remain available via existing APIs. The paid-before-result rule follows the provided laboratory UI, but confirm clinic emergency/credit policies before enforcing it. Named locks coordinate mutations through this wrapper only; other existing radiology/billing writers must also participate or enforce equivalent transactional invariants. Production clinical writes and patient data access need independent server-side permissions.
+
+## Isolated development payment test (optional)
+Only on a disposable copy of the clinic database. Run SQL/01_SANDBOX_ONLY.sql directly; no migrations. Then configure `new RadiologySandboxBilling()` as gateway, passing real test-session user ID and permission delegates as above. The dashboard displays a test-only warning. These tables have their own bill numbers and are NOT central clinic bills; do not deploy this mode on a live database, collect real payments, or merge them into the clinic's accounts. There is no fiscal receipt, general ledger posting or refund functionality in this mode. One bill per request; partial/full cash/card/bank transfer entries, reference and user tracking, idempotency key, transaction and invoice row lock. Price is snapshotted from the current test catalog when billing, not historical request time (existing schema not supplied). Review legacy prices before production billing. For a failed/uncertain payment, close and check history before attempting another payment. A card/bank reference does not itself execute a bank transaction.
+
+## Validation checklist
+- Build both projects; confirm original X-ray API signatures and database schema.
+- English and Arabic at 100%, 125%, 150% DPI; toolbar wrap/scroll; dates, horizontal grid scrolling; ensure all labels are visible.
+- Create request, verify selected test and visit; test selection and price estimate; edit/cancel only unbilled Ordered requests.
+- In sandbox: create 410 bill, pay 100, verify 310 balance, pay 310, verify Paid; reject overpayment; reopen and ensure one bill; two sessions competing for balance must not overpay; verify history and user IDs.
+- Verify unpaid result blocked; paid result entry, image attachment and view; completed/cancelled results immutable.
+- Verify central integration on backup only: existing cashier bill appears with correct radiology items, totals, permissions, payment history, accounting entries and no duplicate invoices; refunds/voids through central system.
+- Existing image storage uses CommonApplicationData/Clinic/XRayImages; configure restrictive ACLs, backups and shared storage for multi-workstation deployments. Not a DICOM/PACS viewer. Report is read-only text/image, not a signed diagnostic report or PDF printing module.
+- Test database connection errors and missing image paths. Review any orphan image files after ambiguous DB failures; never delete a file still referenced by a committed report.

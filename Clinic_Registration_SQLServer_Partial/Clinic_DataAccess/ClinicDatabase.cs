@@ -35,16 +35,19 @@ namespace Clinic_DataAccess
         }
 
         // Create database and all initial tables.
+        // Create database and all initial tables.
         public static void InitializeDatabase()
         {
-            using (var connection = new MySqlConnection(ServerConnection))
+            using (var connection =
+                new MySqlConnection(ServerConnection))
             {
                 connection.Open();
 
                 using (var command = new MySqlCommand(
                     @"CREATE DATABASE IF NOT EXISTS `clinic_management`
-                      CHARACTER SET utf8mb4
-                      COLLATE utf8mb4_unicode_ci;", connection))
+              CHARACTER SET utf8mb4
+              COLLATE utf8mb4_unicode_ci;",
+                    connection))
                 {
                     command.ExecuteNonQuery();
                 }
@@ -52,20 +55,21 @@ namespace Clinic_DataAccess
 
             string[] tables =
             {
-                @"CREATE TABLE IF NOT EXISTS tbl_patient (
-                    id INT AUTO_INCREMENT PRIMARY KEY,
-                    patient_code VARCHAR(50) NOT NULL UNIQUE,
-                    full_name VARCHAR(200) NOT NULL,
-                    gender VARCHAR(20),
-                    dob DATE,
-                    mobile VARCHAR(30),
-                    email VARCHAR(150),
-                    address VARCHAR(500),
-                    blood_group VARCHAR(10),
-                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-                ) ENGINE=InnoDB;",
-                // ... (rest unchanged)
-            };
+        @"CREATE TABLE IF NOT EXISTS tbl_patient (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            patient_code VARCHAR(50) NOT NULL UNIQUE,
+            full_name VARCHAR(200) NOT NULL,
+            gender VARCHAR(20),
+            dob DATE,
+            mobile VARCHAR(30),
+            email VARCHAR(150),
+            address VARCHAR(500),
+            blood_group VARCHAR(10),
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB;"
+
+        // Retain any other existing table creation queries.
+    };
 
             using (var connection = GetConnection())
             {
@@ -73,31 +77,35 @@ namespace Clinic_DataAccess
 
                 foreach (string sql in tables)
                 {
-                    using (var command = new MySqlCommand(sql, connection))
+                    using (var command =
+                        new MySqlCommand(sql, connection))
                     {
                         command.ExecuteNonQuery();
                     }
                 }
 
-                // Add default roles if they do not exist
+                // Add default roles.
                 string rolesQuery = @"
-        INSERT INTO roles (RoleName)
-        VALUES
-            ('Finance'),
-            ('HR'),
-            ('Procurement'),
-            ('Inventory'),
-            ('Sales')
-        ON DUPLICATE KEY UPDATE
-            RoleName = VALUES(RoleName);";
+            INSERT INTO roles (RoleName)
+            VALUES
+                ('Finance'),
+                ('HR'),
+                ('Procurement'),
+                ('Inventory'),
+                ('Sales')
+            ON DUPLICATE KEY UPDATE
+                RoleName = VALUES(RoleName);";
 
-                using (var command = new MySqlCommand(rolesQuery, connection))
+                using (var command =
+                    new MySqlCommand(rolesQuery, connection))
                 {
                     command.ExecuteNonQuery();
                 }
             }
-        }
 
+       //     global::Clinic_DataAccess.RadiologyDatabase
+       //.InitializeRadiologyBilling();
+        }
         // INSERT / UPDATE / DELETE
         public static int ExecuteNonQuery(
             string query, params MySqlParameter[] parameters)

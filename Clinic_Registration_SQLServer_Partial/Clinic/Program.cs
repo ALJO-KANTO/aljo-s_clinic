@@ -12,11 +12,11 @@ namespace Clinic
         static void Main()
         {
             Application.EnableVisualStyles();
+
             Application.SetCompatibleTextRenderingDefault(false);
-            
+
             int navigate = 0;
 
-            // Show splash screen first
             using (frmSplashScreen splash = new frmSplashScreen())
             {
                 splash.ShowDialog();
@@ -29,12 +29,31 @@ namespace Clinic
             }
             else if (navigate == 2)
             {
-                // Initialize database and insert default roles
-                ClinicDatabase.InitializeDatabase();
-                clsCountry.GetAllCountriesList();
+                try
+                {
+                    // Initialize existing clinic database.
+                    ClinicDatabase.InitializeDatabase();
+
+                    // Initialize radiology tables and billing views.
+                    RadiologyDatabase.InitializeRadiologyBilling();
+
+                    // Load country information.
+                    clsCountry.GetAllCountriesList();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(
+                        "Database initialization failed:\n\n" +
+                        ex.Message,
+                        "Database Error",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
+
+                    return;
+                }
+
                 Application.Run(new frmLogin());
             }
-         
             else
             {
                 Application.Run(new frmConfig());

@@ -23,10 +23,65 @@ namespace Clinic.Medical_Services.Pharmaciy
         int AssetAccount = 0;
         int COGSAccount = 0;
 
-        private void ShowSuccess(string message) => MessageBox.Show(T(message), T("✅ Success"), MessageBoxButtons.OK, MessageBoxIcon.Information);
-        private void ShowError(string message) => MessageBox.Show(T(message), T("❌ Error"), MessageBoxButtons.OK, MessageBoxIcon.Error);
-        private void ShowWarning(string message) => MessageBox.Show(T(message), T("⚠️ Warning"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
-        private DialogResult ConfirmAction(string message) => MessageBox.Show(T(message), T("❓ Confirm Action"), MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+        // ==========================================
+        // TRANSLATED MESSAGE BOX HELPERS
+        // ==========================================
+
+        private MessageBoxOptions GetMessageOptions()
+        {
+            return TranslationClass.IsArabic
+                ? MessageBoxOptions.RightAlign |
+                  MessageBoxOptions.RtlReading
+                : (MessageBoxOptions)0;
+        }
+
+        private void ShowSuccess(string message)
+        {
+            MessageBox.Show(
+                this,
+                T(message),
+                T("Success"),
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information,
+                MessageBoxDefaultButton.Button1,
+                GetMessageOptions());
+        }
+
+        private void ShowError(string message)
+        {
+            MessageBox.Show(
+                this,
+                T(message),
+                T("Error"),
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error,
+                MessageBoxDefaultButton.Button1,
+                GetMessageOptions());
+        }
+
+        private void ShowWarning(string message)
+        {
+            MessageBox.Show(
+                this,
+                T(message),
+                T("Warning"),
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning,
+                MessageBoxDefaultButton.Button1,
+                GetMessageOptions());
+        }
+
+        private DialogResult ConfirmAction(string message)
+        {
+            return MessageBox.Show(
+                this,
+                T(message),
+                T("Confirm Action"),
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question,
+                MessageBoxDefaultButton.Button2,
+                GetMessageOptions());
+        }
         public frmManageDrugs()
         {
             InitializeComponent();
@@ -57,11 +112,32 @@ namespace Clinic.Medical_Services.Pharmaciy
         public void ApplyArabicProperties()
         {
             bool arabic = TranslationClass.IsArabic;
-            this.RightToLeft = arabic ? RightToLeft.Yes : RightToLeft.No;
-            this.RightToLeftLayout = arabic;
+
+            SuspendLayout();
+
+            RightToLeft = arabic
+                ? RightToLeft.Yes
+                : RightToLeft.No;
+
+            RightToLeftLayout = arabic;
+
+            Text = T("Pharmacist Manage Drug");
+
             ApplyTranslationToControls(this);
+
             ApplyLanguageSpecificLayout(arabic);
+
             TranslateMedicineGridHeaders();
+
+            btnSave.Text = Mode == enMode.AddNew
+                ? T("Add New Drug")
+                : T("Update Drug");
+
+            errorProvider1.RightToLeft = arabic;
+
+            btnExit.CausesValidation = false;
+
+            ResumeLayout(true);
         }
 
         // Changes only the requested positions when Arabic is selected.
@@ -170,26 +246,85 @@ namespace Clinic.Medical_Services.Pharmaciy
         private void ApplyTranslationToControls(Control parent)
         {
             bool arabic = TranslationClass.IsArabic;
+
             foreach (Control control in parent.Controls)
             {
-                if (!string.IsNullOrWhiteSpace(control.Text))
-                    control.Text = T(control.Text);
+                control.RightToLeft = arabic
+                    ? RightToLeft.Yes
+                    : RightToLeft.No;
 
-                control.RightToLeft = arabic ? RightToLeft.Yes : RightToLeft.No;
-                if (control is Label label && arabic)
-                    label.TextAlign = ContentAlignment.MiddleRight;
+                // Translate labels
+                if (control is Label label)
+                {
+                    label.Text = T(label.Text.Trim());
 
-                if (control.HasChildren)
+                    label.TextAlign = arabic
+                        ? ContentAlignment.MiddleRight
+                        : ContentAlignment.MiddleLeft;
+                }
+
+                // Translate buttons
+                else if (control is Button button)
+                {
+                    button.Text = T(button.Text.Trim());
+
+                    button.TextAlign =
+                        ContentAlignment.MiddleCenter;
+                }
+
+                // Translate GroupBox captions
+                else if (control is GroupBox groupBox)
+                {
+                    groupBox.Text = T(groupBox.Text.Trim());
+                }
+
+                // Translate CheckBox captions
+                else if (control is CheckBox checkBox)
+                {
+                    checkBox.Text = T(checkBox.Text.Trim());
+                }
+
+                // TextBox alignment only
+                else if (control is TextBox textBox)
+                {
+                    textBox.TextAlign = arabic
+                        ? HorizontalAlignment.Right
+                        : HorizontalAlignment.Left;
+                }
+
+                // NumericUpDown alignment
+                else if (control is NumericUpDown numeric)
+                {
+                    numeric.TextAlign =
+                        HorizontalAlignment.Center;
+                }
+
+                // DateTimePicker direction
+                else if (control is DateTimePicker datePicker)
+                {
+                    datePicker.RightToLeftLayout = arabic;
+                }
+
+                // Translate nested controls
+                if (control.HasChildren &&
+                    !(control is DataGridView) &&
+                    !(control is NumericUpDown) &&
+                    !(control is ComboBox))
+                {
                     ApplyTranslationToControls(control);
+                }
             }
 
-            dgMedicines.RightToLeft = arabic ? RightToLeft.Yes : RightToLeft.No;
-            dgMedicines.ColumnHeadersDefaultCellStyle.Alignment = arabic
-                ? DataGridViewContentAlignment.MiddleRight : DataGridViewContentAlignment.MiddleLeft;
-            dgMedicines.DefaultCellStyle.Alignment = arabic
-                ? DataGridViewContentAlignment.MiddleRight : DataGridViewContentAlignment.MiddleLeft;
-            dgMedicines.RowHeadersDefaultCellStyle.Alignment = arabic
-                ? DataGridViewContentAlignment.MiddleRight : DataGridViewContentAlignment.MiddleLeft;
+            // Grid alignment
+            dgMedicines.RightToLeft = arabic
+                ? RightToLeft.Yes
+                : RightToLeft.No;
+
+            dgMedicines.ColumnHeadersDefaultCellStyle.Alignment =
+                DataGridViewContentAlignment.MiddleCenter;
+
+            dgMedicines.DefaultCellStyle.Alignment =
+                DataGridViewContentAlignment.MiddleCenter;
         }
 
         private void TranslateMedicineGridHeaders()
@@ -285,11 +420,12 @@ namespace Clinic.Medical_Services.Pharmaciy
             {
                 _Medicine = new clsMedicine();
             }
-            if(cmbWarehouse.SelectedValue==null)
+            if (cmbWarehouse.SelectedValue == null)
             {
-                MessageBox.Show("Please add Warehouse");
+                ShowWarning("Please add Warehouse");
+                cmbWarehouse.Focus();
                 return;
-            }    
+            }
 
             _Medicine.MedicineName = txtMedicneName.Text.Trim();
             _Medicine.MedicinePrice = Convert.ToDecimal(txtMedicinePrice.Text);
@@ -403,8 +539,14 @@ namespace Clinic.Medical_Services.Pharmaciy
 
                 string action = dgMedicines.Rows[e.RowIndex].Cells["Actions"].Value.ToString();
 
-                DialogResult result = MessageBox.Show(T("Choose action: Yes for Edit, No for Delete"),
-                                                     T("Medicine Action"), MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                DialogResult result = MessageBox.Show(
+     this,
+     T("Choose action: Yes for Edit, No for Delete"),
+     T("Medicine Action"),
+     MessageBoxButtons.YesNoCancel,
+     MessageBoxIcon.Question,
+     MessageBoxDefaultButton.Button3,
+     GetMessageOptions());
 
                 if (result == DialogResult.Yes)
                 {

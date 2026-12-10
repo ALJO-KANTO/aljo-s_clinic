@@ -1385,8 +1385,7 @@ namespace Clinic
            { "Medicine Stock Report", "تقرير مخزون الأدوية" },
            {"Warehouse", "المستودع" },
            {"Stock Status", "حالة المخزون" },
-           { "Expiry Status", "المستودع" },
-           {"Generate Report", "توليد التقرير" },
+{ "Expiry Status", "حالة انتهاء الصلاحية" },           {"Generate Report", "توليد التقرير" },
            {"Reset", "إعادة تعيين" },
            {"Export Excel", "تصدير إلى إكسل" },
            {"Total Medicines", "إجمالي الأدوية" },
@@ -1413,8 +1412,137 @@ namespace Clinic
 { "Add New User", "إضافة مستخدم جديد" },
 { "User Name", "اسم المستخدم" },
 { "Password:", "كلمة المرور" },
-{ "Confirm Password", "تأكيد كلمة المرور" }
+{ "Confirm Password", "تأكيد كلمة المرور" },
 
+           // ==========================================
+// ADD / UPDATE MEDICINE TO PRESCRIPTION
+// ==========================================
+
+{ "Add New Medicine", "إضافة دواء جديد" },
+{ "Update Medicine Info", "تحديث بيانات الدواء" },
+
+{ "Medicine Name", "اسم الدواء" },
+{ "Medicine Name:", "اسم الدواء:" },
+
+{ "Medicine Price", "سعر الدواء" },
+{ "Medicine Price:", "سعر الدواء:" },
+
+{ "Quantity", "الكمية" },
+{ "Quantity:", "الكمية:" },
+
+{ "Frequency", "عدد مرات الاستخدام" },
+{ "Frequency:", "عدد مرات الاستخدام:" },
+
+{ "Discount Amount", "مبلغ الخصم" },
+{ "Discount Amount:", "مبلغ الخصم:" },
+
+{ "Dosage", "الجرعة" },
+{ "Dosage:", "الجرعة:" },
+
+{ "Instructions", "تعليمات الاستخدام" },
+{ "Instructions:", "تعليمات الاستخدام:" },
+
+{ "Save", "حفظ" },
+{ "Close", "إغلاق" },
+
+// ==========================================
+// VALIDATION AND MESSAGE BOXES
+// ==========================================
+
+{ "This Falid Is Required", "هذا الحقل مطلوب" },
+{ "This field is required.", "هذا الحقل مطلوب." },
+
+{ "Please fill all required fields correctly.",
+  "يرجى تعبئة جميع الحقول المطلوبة بشكل صحيح." },
+
+{ "Validation Error", "خطأ في التحقق من البيانات" },
+
+{ "Please select a medicine first.",
+  "يرجى اختيار الدواء أولاً." },
+
+{ "Notice", "تنبيه" },
+
+{ "Discount exceeds your allowed limit or is invalid for this role.",
+  "يتجاوز الخصم الحد المسموح به أو أنه غير صالح لهذه الصلاحية." },
+
+{ "Unauthorized", "غير مصرح به" },
+
+{ "This medicine is not available in the required quantity or is out of stock.",
+  "الدواء غير متوفر بالكمية المطلوبة أو نفد من المخزون." },
+
+{ "⚠️ Insufficient Stock", "⚠️ المخزون غير كافٍ" },
+
+{ "Insufficient Stock", "المخزون غير كافٍ" },
+
+{ "This Medicine has already been added.",
+  "تمت إضافة هذا الدواء مسبقاً." },
+
+{ "This Medicine is already in the list. Cannot update to a duplicate medicine.",
+  "هذا الدواء موجود بالفعل في القائمة. لا يمكن إضافة دواء مكرر." },
+
+{ "⚠️ Warning", "⚠️ تحذير" },
+{ "Warning", "تحذير" },
+
+{ "No medicines found.", "لم يتم العثور على أدوية." },
+
+{ "Please register medicines in Item Master and verify their item type and active status.",
+  "يرجى تسجيل الأدوية في سجل الأصناف والتحقق من نوع الصنف وحالة تفعيله." },
+
+{ "Medicine List", "قائمة الأدوية" },
+
+{ "Unable to load medicines:", "تعذر تحميل الأدوية:" },
+
+{ "Database Error", "خطأ في قاعدة البيانات" },
+
+{ "Quantity and frequency must be greater than zero.",
+  "يجب أن تكون الكمية وعدد مرات الاستخدام أكبر من صفر." },
+
+{ "Please enter a valid discount amount.",
+  "يرجى إدخال مبلغ خصم صحيح." },
+
+{ "Medicine record not found.",
+  "لم يتم العثور على سجل الدواء." },
+
+// ==========================================
+// MANAGE DRUGS - ADDITIONAL TRANSLATIONS
+// ==========================================
+
+{ "Medicine Cost", "تكلفة الدواء" },
+{ "Medicine Cost:", "تكلفة الدواء:" },
+{ "Medicine Cost :", "تكلفة الدواء:" },
+
+{ "Batch No", "رقم الدفعة" },
+{ "Batch No:", "رقم الدفعة:" },
+{ "Batch Number", "رقم الدفعة" },
+{ "Batch Number:", "رقم الدفعة:" },
+{ "BatchNo", "رقم الدفعة" },
+
+{ "Expiry Date", "تاريخ انتهاء الصلاحية" },
+{ "Expiry Date:", "تاريخ انتهاء الصلاحية:" },
+{ "ExpiryDate", "تاريخ انتهاء الصلاحية" },
+
+{ "Warehouse", "المستودع" },
+{ "Warehouse:", "المستودع:" },
+
+{ "Update Drug", "تحديث بيانات الدواء" },
+{ "Add New Drug", "إضافة دواء جديد" },
+
+{ "Please add Warehouse",
+  "يرجى إضافة مستودع." },
+
+{ "Please enter a valid cost greater than 0!",
+  "يرجى إدخال تكلفة صحيحة أكبر من صفر!" },
+
+{ "This medicine cannot be deleted because it has inventory transactions.",
+  "لا يمكن حذف هذا الدواء لوجود حركات مخزون مرتبطة به." },
+
+{ "Failed to delete medicine.",
+  "فشل حذف الدواء." },
+
+{ "✅ Success", "✅ نجاح" },
+{ "❌ Error", "❌ خطأ" },
+{ "⚠️ Warning", "⚠️ تحذير" },
+{ "❓ Confirm Action", "❓ تأكيد الإجراء" },
 
         };
         public static bool IsArabic { get; set; } = false;

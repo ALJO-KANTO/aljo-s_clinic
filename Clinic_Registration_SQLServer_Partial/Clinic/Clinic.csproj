@@ -13,7 +13,7 @@
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
     <Deterministic>true</Deterministic>
     <IsWebBootstrapper>false</IsWebBootstrapper>
-    <PublishUrl>C:\Users\myamy\Desktop\CLINIC\</PublishUrl>
+    <PublishUrl>C:\Users\aljo2\OneDrive\Desktop\YamyClinicnew27\</PublishUrl>
     <Install>true</Install>
     <InstallFrom>Disk</InstallFrom>
     <UpdateEnabled>false</UpdateEnabled>
@@ -23,7 +23,7 @@
     <UpdatePeriodically>false</UpdatePeriodically>
     <UpdateRequired>false</UpdateRequired>
     <MapFileExtensions>true</MapFileExtensions>
-    <ApplicationRevision>21</ApplicationRevision>
+    <ApplicationRevision>22</ApplicationRevision>
     <ApplicationVersion>1.0.0.%2a</ApplicationVersion>
     <UseApplicationTrust>false</UseApplicationTrust>
     <PublishWizardCompleted>true</PublishWizardCompleted>
@@ -57,7 +57,7 @@
     <ApplicationIcon>clinic.ico</ApplicationIcon>
   </PropertyGroup>
   <PropertyGroup>
-    <ManifestCertificateThumbprint>652F1D06F6DC7B1A2E7832578ECA39072BB242AA</ManifestCertificateThumbprint>
+    <ManifestCertificateThumbprint>E3A302FE5F643298771A0786F3EAC5C72F61346A</ManifestCertificateThumbprint>
   </PropertyGroup>
   <PropertyGroup>
     <ManifestKeyFile>Clinic_TemporaryKey.pfx</ManifestKeyFile>
@@ -1211,13 +1211,51 @@
     <Compile Include="Vendor\MasterVendor.designer.cs">
       <DependentUpon>MasterVendor.cs</DependentUpon>
     </Compile>
+    <Compile Include="XRayModule\Clinic_DataAccess\RadiologyDatabase.cs" />
+    <Compile Include="XRayModule\Clinic_DataAccess\RadiologySandboxBilling.cs" />
     <Compile Include="XRayModule\frmXRay.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="XRayModule\frmXRay.Designer.cs">
       <DependentUpon>frmXRay.cs</DependentUpon>
     </Compile>
-    <Compile Include="XRayModule\frmXRayDialogs.cs" />
+    <Compile Include="XRayModule\frmXRayPayment.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="XRayModule\frmXRayPayment.Designer.cs">
+      <DependentUpon>frmXRayPayment.cs</DependentUpon>
+    </Compile>
+    <Compile Include="XRayModule\frmXRayPaymentHistory.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="XRayModule\frmXRayPaymentHistory.Designer.cs">
+      <DependentUpon>frmXRayPaymentHistory.cs</DependentUpon>
+    </Compile>
+    <Compile Include="XRayModule\frmXRayReport.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="XRayModule\frmXRayReport.Designer.cs">
+      <DependentUpon>frmXRayReport.cs</DependentUpon>
+    </Compile>
+    <Compile Include="XRayModule\frmXRayRequest.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="XRayModule\frmXRayRequest.Designer.cs">
+      <DependentUpon>frmXRayRequest.cs</DependentUpon>
+    </Compile>
+    <Compile Include="XRayModule\frmXRayResult.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="XRayModule\frmXRayResult.Designer.cs">
+      <DependentUpon>frmXRayResult.cs</DependentUpon>
+    </Compile>
+    <Compile Include="XRayModule\frmXRayTests.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="XRayModule\frmXRayTests.Designer.cs">
+      <DependentUpon>frmXRayTests.cs</DependentUpon>
+    </Compile>
+    <Compile Include="XRayModule\XRayUi.cs" />
     <EmbeddedResource Include="Accountant\ChartOfAccount\frmAddAccount.resx">
       <DependentUpon>frmAddAccount.cs</DependentUpon>
     </EmbeddedResource>
@@ -2146,6 +2184,7 @@
   <ItemGroup>
     <Folder Include="Medical Services\Pharmaciy\Controls\" />
     <Folder Include="RadiologyAssets\" />
+    <Folder Include="XRayModule\SQL\" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Resources\Neon Blue Group Users Icon.png" />

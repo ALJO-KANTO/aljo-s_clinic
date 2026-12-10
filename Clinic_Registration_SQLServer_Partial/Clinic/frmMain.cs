@@ -150,7 +150,9 @@ namespace Clinic
             OpenIfAuthorized(
                 () =>
                 {
-                    using (frmXRay frm = new frmXRay())
+                    using (frmXRay frm = new frmXRay(
+                        () => CanAccessMenu(UserRole.Admin),
+                        () => CanAccessMenu(UserRole.Admin)))
                     {
                         frm.ShowDialog(this);
                     }

@@ -464,17 +464,34 @@ namespace Clinic.Medical_Services.Casher
             return match.Success ? int.Parse(match.Groups[1].Value) : 0;
         }
 
+        private bool HasRadiologyTests(string itemsTotal)
+        {
+            return Regex.IsMatch(
+                itemsTotal ?? string.Empty,
+                @"\b[1-9]\d*\s+(X-Ray|XRay|X Ray|Radiology)\s+Tests?\b",
+                RegexOptions.IgnoreCase);
+        }
+
         private bool IsEmptyBill(string itemsTotal)
         {
             int serv = GetServiceCount(itemsTotal);
             int presc = GetPrescriptionCount(itemsTotal);
             int pharm = GetPharmacySaleCount(itemsTotal);
 
-            // Lab-only invoices are not empty: a batch may contain many tests.
-            bool hasLabTests = Regex.IsMatch(itemsTotal ?? "", @"\d+\s+Lab Tests?", RegexOptions.IgnoreCase);
-            return serv == 0 && presc == 0 && pharm == 0 && !hasLabTests;
-        }
+            bool hasLabTests = Regex.IsMatch(
+                itemsTotal ?? string.Empty,
+                @"\b[1-9]\d*\s+Lab Tests?\b",
+                RegexOptions.IgnoreCase);
 
+            bool hasRadiologyTests =
+                HasRadiologyTests(itemsTotal);
+
+            return serv == 0 &&
+                   presc == 0 &&
+                   pharm == 0 &&
+                   !hasLabTests &&
+                   !hasRadiologyTests;
+        }
         private void _UpdateKPICards(DataTable dt)
         {
             if (lblCountPending == null ||
