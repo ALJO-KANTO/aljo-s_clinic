@@ -1366,18 +1366,28 @@ namespace Clinic_DataAccess
 
             public DataTable GetPaymentHistory(int billId)
             {
-                return ClinicDatabase.ExecuteDataTable(@"
-            SELECT
-                PaymentID,
-                BillID,
-                PaymentAmount,
-                PaymentDate,
-                PaymentMethod,
-                CreatedByUserID,
-                DebitAccountID
-            FROM payments
-            WHERE BillID = @BillID
-            ORDER BY PaymentDate DESC, PaymentID DESC;",
+                if (billId <= 0)
+                {
+                    throw new ArgumentException("Invalid Bill ID.");
+                }
+
+                const string query = @"
+        SELECT
+            p.PaymentID,
+            p.BillID,
+            p.PaymentAmount,
+            p.PaymentMethod,
+            p.PaymentDate,
+            p.CreatedByUserID,
+            p.DebitAccountID
+        FROM payments p
+        WHERE p.BillID = @BillID
+        ORDER BY
+            p.PaymentDate DESC,
+            p.PaymentID DESC;";
+
+                return ClinicDatabase.ExecuteDataTable(
+                    query,
                     new MySqlParameter("@BillID", billId));
             }
 

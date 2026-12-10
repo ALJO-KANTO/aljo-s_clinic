@@ -136,7 +136,28 @@ namespace Clinic_DataAccess
 
         public static DataRow GetXRayRequest(int id)
         {
-            var dt = XRayTable("SELECT * FROM xrayrequests WHERE XRayRequestID=@id", XP("@id", id));
+            var dt = XRayTable(@"
+        SELECT
+            r.XRayRequestID,
+            r.VisitID,
+            pe.FullName AS PatientName,
+            t.TestName,
+            r.RequestedAt,
+            r.Status,
+            r.ImagePath,
+            r.XRayTestID,
+            r.ClinicalNotes,
+            r.Findings,
+            r.Impression,
+            r.ResultedAt
+        FROM xrayrequests r
+        JOIN visits v ON v.VisitID = r.VisitID
+        JOIN patients p ON p.PatientID = v.PatientID
+        JOIN persons pe ON pe.PersonID = p.PersonID
+        JOIN xraytests t ON t.XRayTestID = r.XRayTestID
+        WHERE r.XRayRequestID = @id",
+                XP("@id", id));
+
             return dt.Rows.Count == 0 ? null : dt.Rows[0];
         }
 
