@@ -413,6 +413,31 @@ namespace Clinic_DataAccess
         //        return cmd.ExecuteNonQuery() > 0;
         //    }
         //}
+        public static bool UpdatePaymentStatusByBillID(
+    int BillID,
+    byte PaymentStatus,
+    MySqlTransaction transaction)
+        {
+            const string query = @"
+        UPDATE Bills
+        SET PaymentStatus = @PaymentStatus
+        WHERE BillID = @BillID;";
+
+            using (MySqlCommand command =
+                new MySqlCommand(
+                    query,
+                    transaction.Connection,
+                    transaction))
+            {
+                command.Parameters.AddWithValue(
+                    "@BillID", BillID);
+
+                command.Parameters.AddWithValue(
+                    "@PaymentStatus", PaymentStatus);
+
+                return command.ExecuteNonQuery() > 0;
+            }
+        }
 
         public static bool UpdatePaymentStatus(int VisitID, byte PaymentStatus, MySqlTransaction transaction)
         {
@@ -754,25 +779,32 @@ namespace Clinic_DataAccess
             return isCancelled;
         }
 
+
         public static bool GetBillSummaryData(
-      int BillID,
-      ref string billNumber,
-      ref string patientName,
-      ref decimal appointmentFees,
-      ref decimal totalMedicines,
-      ref decimal totalServices,
-      ref decimal totalDiscount,
-      ref decimal totalTax,
-      ref decimal paymentAmount,
-      ref decimal balanceDue,
-      ref decimal totalBeforeDiscountAndTax,
-      ref decimal finalTotalIncludingAll,
-      DataTable dtBillDetails)
+            int BillID,
+            ref string billNumber,
+            ref string patientName,
+            ref decimal appointmentFees,
+            ref decimal totalMedicines,
+            ref decimal totalServices,
+            ref decimal totalDiscount,
+            ref decimal totalTax,
+            ref decimal paymentAmount,
+            ref decimal balanceDue,
+            ref decimal totalBeforeDiscountAndTax,
+            ref decimal finalTotalIncludingAll,
+            DataTable dtBillDetails)
         {
             if (dtBillDetails == null)
                 throw new ArgumentNullException(nameof(dtBillDetails));
 
-            const string query = @"
+            if (BillID <= 0)
+                return false;
+
+            dtBillDetails.Clear();
+            dtBillDetails.Columns.Clear();
+
+            const string summaryQuery = @"
         SELECT
             BillNumber,
             PatientName,
@@ -785,8 +817,9 @@ namespace Clinic_DataAccess
             PaymentAmount,
             BalanceDue
         FROM view_billsummaries
-        WHERE BillID = @BillID;
+        WHERE BillID = @BillID;";
 
+            const string detailsQuery = @"
         SELECT
             ItemType,
             ItemName,
@@ -800,71 +833,129 @@ namespace Clinic_DataAccess
                 WHEN 'Appointment' THEN 1
                 WHEN 'Service' THEN 2
                 WHEN 'Medicine' THEN 3
-                ELSE 4
+                WHEN 'Laboratory' THEN 4
+                WHEN 'Radiology' THEN 5
+                ELSE 6
             END,
             ItemName;";
 
             using (MySqlConnection connection =
                 new MySqlConnection(
                     clsDataAccessSettings.ConnectionString))
-            using (MySqlCommand command =
-                new MySqlCommand(query, connection))
             {
-                command.Parameters.AddWithValue("@BillID", BillID);
-
                 connection.Open();
 
-                using (MySqlDataReader reader =
-                    command.ExecuteReader())
+                using (MySqlTransaction transaction =
+                    connection.BeginTransaction(
+                        IsolationLevel.RepeatableRead))
                 {
-                    if (!reader.Read())
-                        return false;
-
-                    decimal ReadAmount(string column)
+                    try
                     {
-                        object value = reader[column];
+                        // 1. Get bill summary.
+                        using (MySqlCommand command =
+                            new MySqlCommand(
+                                summaryQuery,
+                                connection,
+                                transaction))
+                        {
+                            command.Parameters.AddWithValue(
+                                "@BillID", BillID);
 
-                        return value == DBNull.Value
-                            ? 0m
-                            : Convert.ToDecimal(value);
+                            using (MySqlDataReader reader =
+                                command.ExecuteReader())
+                            {
+                                if (!reader.Read())
+                                    return false;
+
+                                decimal ReadAmount(string column)
+                                {
+                                    return reader[column] == DBNull.Value
+                                        ? 0m
+                                        : Convert.ToDecimal(reader[column]);
+                                }
+
+                                billNumber =
+                                    Convert.ToString(reader["BillNumber"]) ?? "";
+
+                                patientName =
+                                    Convert.ToString(reader["PatientName"]) ?? "";
+
+                                appointmentFees =
+                                    ReadAmount("AppointmentFees");
+
+                                totalMedicines =
+                                    ReadAmount("MedicinesTotal");
+
+                                totalServices =
+                                    ReadAmount("ServicesTotal");
+
+                                totalDiscount =
+                                    ReadAmount("TotalDiscount");
+
+                                totalTax =
+                                    ReadAmount("TotalTax");
+
+                                paymentAmount =
+                                    ReadAmount("PaymentAmount");
+
+                                finalTotalIncludingAll =
+                                    ReadAmount("Subtotal");
+
+                                balanceDue =
+                                    ReadAmount("BalanceDue");
+
+                                totalBeforeDiscountAndTax =
+                                    finalTotalIncludingAll
+                                    + totalDiscount
+                                    - totalTax;
+                            }
+                        }
+
+                        // 2. Get bill details separately.
+                        using (MySqlCommand command =
+                            new MySqlCommand(
+                                detailsQuery,
+                                connection,
+                                transaction))
+                        {
+                            command.Parameters.AddWithValue(
+                                "@BillID", BillID);
+
+                            using (MySqlDataReader reader =
+                                command.ExecuteReader())
+                            {
+                                dtBillDetails.Load(reader);
+                            }
+                        }
+
+                        transaction.Commit();
+
+                        return true;
                     }
+                    catch (Exception ex)
+                    {
+                        transaction.Rollback();
 
-                    billNumber =
-                        Convert.ToString(reader["BillNumber"]) ?? "";
+                        dtBillDetails.Clear();
 
-                    patientName =
-                        Convert.ToString(reader["PatientName"]) ?? "";
+                        if (ex is MySqlException mysqlEx)
+                        {
+                            clsGlobalLogger.LogMySqlException(
+                                mysqlEx,
+                                clsGlobalLogger.LogLevel.Error);
+                        }
 
-                    appointmentFees = ReadAmount("AppointmentFees");
-                    totalMedicines = ReadAmount("MedicinesTotal");
-                    totalServices = ReadAmount("ServicesTotal");
-                    totalDiscount = ReadAmount("TotalDiscount");
-                    totalTax = ReadAmount("TotalTax");
-                    paymentAmount = ReadAmount("PaymentAmount");
-
-                    finalTotalIncludingAll = ReadAmount("Subtotal");
-
-                    // Gross total before discount and tax.
-                    // Use the invoice subtotal, which includes laboratory tests.
-                    totalBeforeDiscountAndTax =
-                        finalTotalIncludingAll +
-                        totalDiscount -
-                        totalTax;
-
-                    balanceDue = Math.Max(
-                        finalTotalIncludingAll - paymentAmount,
-                        0m);
-
-                    dtBillDetails.Clear();
-                    dtBillDetails.Columns.Clear();
-
-                    if (reader.NextResult())
-                        dtBillDetails.Load(reader);
-
-                    return true;
+                        throw new InvalidOperationException(
+                            "Unable to load Bill ID: " +
+                            BillID +
+                            Environment.NewLine +
+                            ex.Message,
+                            ex);
+                    }
                 }
             }
         }
+
 
         public static DataTable GetLabOrderForEditing(int billID)
         {

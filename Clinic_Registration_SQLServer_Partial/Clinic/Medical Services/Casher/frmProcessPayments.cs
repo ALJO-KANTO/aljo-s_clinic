@@ -114,31 +114,48 @@ namespace Clinic.Medical_Services.Casher
             cmbPaymentAccount.SelectedIndex = -1;
         }
 
-        private void PaymentAccountMethodChanged(object sender, EventArgs e)
+        private void PaymentAccountMethodChanged(
+      object sender, EventArgs e)
         {
-            if (cmbPaymentAccount == null || _paymentAccounts == null) return;
-            // The full COA stays visible, regardless of payment method.
-            string accountName = rdbCash.Checked ? "Cash On Hand"
-                : (rdbBank.Checked || rdbCreditCard.Checked) ? "Bank Account"
-                : radioButton1.Checked ? "Accounts Receivable" : null;
+            if (cmbPaymentAccount == null ||
+                _paymentAccounts == null)
+                return;
 
-            // Insurance receivables should use a configured insurance account,
-            // not an invented ledger ID. If absent, require manual selection.
-            int selectedId = 0;
-            if (!string.IsNullOrEmpty(accountName))
+            string accountKey;
+
+            if (rdbCash.Checked)
             {
-                foreach (DataRow row in _paymentAccounts.Rows)
-                {
-                    if (string.Equals(Convert.ToString(row["name"]), accountName,
-                        StringComparison.OrdinalIgnoreCase))
-                    {
-                        selectedId = Convert.ToInt32(row["id"]);
-                        break;
-                    }
-                }
+                accountKey = "Default Account For Cash";
             }
-            cmbPaymentAccount.SelectedValue = selectedId > 0 ? (object)selectedId : -1;
-            txtAmountReceived_TextChanged(null, null);
+            else if (rdbBank.Checked ||
+                     rdbCreditCard.Checked)
+            {
+                accountKey = "Default Account For Bank";
+            }
+            else if (radioButton1.Checked)
+            {
+                accountKey = "Insurance";
+            }
+            else
+            {
+                cmbPaymentAccount.SelectedIndex = -1;
+                return;
+            }
+
+            int selectedId =
+                BindCombos.SelectDefaultLevelAccount(
+                    accountKey);
+
+            cmbPaymentAccount.SelectedIndex = -1;
+
+            if (selectedId > 0)
+            {
+                cmbPaymentAccount.SelectedValue =
+                    selectedId;
+            }
+
+            txtAmountReceived_TextChanged(
+                null, null);
         }
 
         private readonly Dictionary<Control, string> _originalTexts =
@@ -419,7 +436,7 @@ namespace Clinic.Medical_Services.Casher
         }
 
         private void btnConfirmPayment_Click(
-            object sender, EventArgs e)
+       object sender, EventArgs e)
         {
             if (!ValidateChildren())
             {
@@ -431,146 +448,298 @@ namespace Clinic.Medical_Services.Casher
                 return;
             }
 
-            string cleanAmountToPay =
-                txtAmountToPay.Text.Replace("$", "").Trim();
-
-            string cleanAmountReceived =
-                txtAmountReceived.Text.Replace("$", "").Trim();
-
-            if (!decimal.TryParse(
-                    cleanAmountToPay, out decimal amountToPay) ||
-                !decimal.TryParse(
-                    cleanAmountReceived, out decimal amountReceived))
-            {
-                ShowTranslatedMessage(
-                    "Invalid financial numbers. Please check the amounts.",
-                    "Input Error",
-                    MessageBoxIcon.Error);
-
-                return;
-            }
-
-            decimal minimumRequired = amountToPay * 0.70m;
-
-            if ((rdbBank.Checked || rdbCreditCard.Checked || radioButton1.Checked) && amountReceived > amountToPay)
-            {
-                ShowTranslatedMessage("Non-cash payment cannot exceed the amount due.", "Input Error", MessageBoxIcon.Warning);
-                return;
-            }
-
-            if (amountReceived < minimumRequired)
-            {
-                string message =
-                    TranslationClass.IsArabic
-                    ? "تم رفض الدفع! الحد الأدنى المطلوب لإتمام الدفع هو 70٪ (" +
-                      minimumRequired.ToString("N2") + ")."
-                    : "Payment rejected! The minimum required amount to process this payment is 70% (" +
-                      minimumRequired.ToString("N2") + ").";
-
-                MessageBox.Show(
-                    message,
-                    T("Policy Restriction"),
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
-
-                return;
-            }
-
-            string confirmationMessage =
-                TranslationClass.IsArabic
-                ? "هل أنت متأكد من تأكيد هذا الدفع؟"
-                : "Are you sure you want to confirm this payment?";
-
-            if (MessageBox.Show(
-                    confirmationMessage,
-                    T("Confirm Payment"),
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Question) == DialogResult.No)
-            {
-                return;
-            }
-
-            string paymentMethod = rdbCash.Checked ? "Cash"
-                : rdbBank.Checked ? "Bank"
-                : rdbCreditCard.Checked ? "Credit Card"
-                : "Insurance";
-
-            if (cmbPaymentAccount.SelectedValue == null ||
-                !int.TryParse(Convert.ToString(cmbPaymentAccount.SelectedValue), out int debitAccountId)
-                || debitAccountId <= 0)
-            {
-                ShowTranslatedMessage("Select a valid account name.", "Accounting Configuration", MessageBoxIcon.Warning);
-                return;
-            }
-
-            int creditAccountId =
-                BindCombos.SelectDefaultLevelAccount(
-                    "Patient");
-
-            if (debitAccountId <= 0 || creditAccountId <= 0)
-            {
-                MessageBox.Show(
-                    "Cash/Bank or Accounts Receivable account is not configured.",
-                    "Accounting Configuration",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
-
-                return;
-            }
-
-            clsPayment Payment = new clsPayment();
-
-            Payment.BillID = _BillID;
-            Payment.PaymentMethod = paymentMethod;
-            Payment.DebitAccountID = debitAccountId;
-            Payment.CreditAccountID = creditAccountId;
-
-            if (amountReceived >= amountToPay)
-                Payment.Status =
-                    enPaymetnStatus.Paid;
-            else
-                Payment.Status =
-                    enPaymetnStatus.Partial;
-
-            Payment.PaymentAmount = amountReceived;
-            Payment.PaymentDate = DateTime.Now;
-            Payment.CreatedByUserID = clsGlobal.CurrentUser.UserID;
-
             try
             {
+                // =========================================
+                // VALIDATE BILL
+                // =========================================
 
-                if (Payment.Save())
+                if (_BillID <= 0)
                 {
                     ShowTranslatedMessage(
-                        "Payment has been processed successfully!",
-                        "Success",
-                        MessageBoxIcon.Information);
+                        "Invalid Bill ID.",
+                        "Payment Error",
+                        MessageBoxIcon.Warning);
 
-                    // Clear the previous payment amount.
-                    txtAmountReceived.Text = "";
+                    return;
+                }
 
-                    // Refresh the invoice and outstanding balance.
-                    LoadPaymentScreenDetails(_BillID);
+                // Reload actual balance from billing service.
 
-                    // Do not allow another submission until a new amount is entered.
-                    btnConfirmPayment.Enabled = true;
+                clsBillingService summary =
+                    new clsBillingService(_BillID);
+
+                if (!summary.IsFound)
+                {
+                    ShowTranslatedMessage(
+                        "Bill not found.",
+                        "Payment Error",
+                        MessageBoxIcon.Warning);
+
+                    return;
+                }
+
+                decimal amountToPay = summary.BalanceDue;
+
+                if (amountToPay <= 0)
+                {
+                    ShowTranslatedMessage(
+                        "This bill has no outstanding balance.",
+                        "Payment Error",
+                        MessageBoxIcon.Warning);
+
+                    return;
+                }
+
+                // =========================================
+                // VALIDATE RECEIVED AMOUNT
+                // =========================================
+
+                string cleanAmountReceived =
+                    txtAmountReceived.Text
+                        .Replace("$", "")
+                        .Trim();
+
+                if (!decimal.TryParse(
+                        cleanAmountReceived,
+                        out decimal amountReceived)
+                    || amountReceived <= 0)
+                {
+                    ShowTranslatedMessage(
+                        "Enter a valid payment amount.",
+                        "Input Error",
+                        MessageBoxIcon.Warning);
+
+                    return;
+                }
+
+                // =========================================
+                // PAYMENT METHOD
+                // =========================================
+
+                string paymentMethod;
+
+                if (rdbCash.Checked)
+                {
+                    paymentMethod = "Cash";
+                }
+                else if (rdbBank.Checked)
+                {
+                    paymentMethod = "Bank";
+                }
+                else if (rdbCreditCard.Checked)
+                {
+                    paymentMethod = "Credit Card";
+                }
+                else if (radioButton1.Checked)
+                {
+                    paymentMethod = "Insurance";
                 }
                 else
                 {
                     ShowTranslatedMessage(
-                        "Payment.Save() returned false. Please check clsPayment.Save().",
+                        "Select a payment method.",
                         "Payment Error",
-                        MessageBoxIcon.Error);
+                        MessageBoxIcon.Warning);
+
+                    return;
                 }
 
+                // Insurance claims must not be recorded
+                // as received money.
+
+                if (paymentMethod == "Insurance")
+                {
+                    string message = TranslationClass.IsArabic
+                        ? "هل تم استلام مبلغ التأمين فعلياً من شركة التأمين؟"
+                        : "Has the payment actually been received from the insurance company?";
+
+                    string title = TranslationClass.IsArabic
+                        ? "دفعة التأمين"
+                        : "Insurance Payment";
+
+                    if (MessageBox.Show(
+                            message,
+                            title,
+                            MessageBoxButtons.YesNo,
+                            MessageBoxIcon.Question)
+                        != DialogResult.Yes)
+                    {
+                        return;
+                    }
+                }
+
+                // =========================================
+                // VALIDATE ACCOUNT
+                // =========================================
+
+                if (cmbPaymentAccount.SelectedValue == null ||
+                    !int.TryParse(
+                        Convert.ToString(
+                            cmbPaymentAccount.SelectedValue),
+                        out int debitAccountId)
+                    || debitAccountId <= 0)
+                {
+                    ShowTranslatedMessage(
+                        "Select a valid account name.",
+                        "Accounting Configuration",
+                        MessageBoxIcon.Warning);
+
+                    return;
+                }
+
+                int creditAccountId =
+                    BindCombos.SelectDefaultLevelAccount(
+                        "Patient");
+
+                if (creditAccountId <= 0)
+                {
+                    ShowTranslatedMessage(
+                        "Patient account is not configured.",
+                        "Accounting Configuration",
+                        MessageBoxIcon.Warning);
+
+                    return;
+                }
+
+                if (debitAccountId == creditAccountId)
+                {
+                    ShowTranslatedMessage(
+                        "Debit and credit accounts cannot be the same.",
+                        "Accounting Configuration",
+                        MessageBoxIcon.Warning);
+
+                    return;
+                }
+
+                // =========================================
+                // VALIDATE OVERPAYMENT
+                // =========================================
+
+                if (paymentMethod != "Cash" &&
+                    amountReceived > amountToPay)
+                {
+                    ShowTranslatedMessage(
+                        "Non-cash payment cannot exceed the amount due.",
+                        "Input Error",
+                        MessageBoxIcon.Warning);
+
+                    return;
+                }
+
+                decimal actualPayment =
+                    Math.Min(amountReceived, amountToPay);
+
+                decimal changeToReturn =
+                    Math.Max(amountReceived - amountToPay, 0m);
+
+                // =========================================
+                // EXISTING 70% PAYMENT POLICY
+                // =========================================
+
+                decimal minimumRequired =
+                    amountToPay * 0.70m;
+
+                if (actualPayment < minimumRequired)
+                {
+                    string message =
+                        TranslationClass.IsArabic
+                        ? "الحد الأدنى المطلوب للدفع هو 70٪: "
+                            + minimumRequired.ToString("N2")
+                        : "Minimum required payment is 70%: "
+                            + minimumRequired.ToString("N2");
+
+                    MessageBox.Show(
+                        message,
+                        T("Policy Restriction"),
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+
+                    return;
+                }
+
+                // =========================================
+                // CONFIRM PAYMENT
+                // =========================================
+
+                if (MessageBox.Show(
+                        T("Are you sure you want to confirm this payment?"),
+                        T("Confirm Payment"),
+                        MessageBoxButtons.YesNo,
+                        MessageBoxIcon.Question)
+                    != DialogResult.Yes)
+                {
+                    return;
+                }
+
+                btnConfirmPayment.Enabled = false;
+
+                clsPayment payment = new clsPayment
+                {
+                    BillID = _BillID,
+
+                    PaymentMethod = paymentMethod,
+
+                    DebitAccountID = debitAccountId,
+
+                    CreditAccountID = creditAccountId,
+
+                    PaymentAmount = actualPayment,
+
+                    PaymentDate = DateTime.Now,
+
+                    CreatedByUserID =
+                        clsGlobal.CurrentUser.UserID,
+
+                    Status = actualPayment >= amountToPay
+                        ? enPaymetnStatus.Paid
+                        : enPaymetnStatus.Partial
+                };
+
+                if (!payment.Save())
+                {
+                    ShowTranslatedMessage(
+                        "Unable to save payment.",
+                        "Payment Error",
+                        MessageBoxIcon.Error);
+
+                    return;
+                }
+
+                string successMessage =
+                    T("Payment has been processed successfully!");
+
+                if (changeToReturn > 0)
+                {
+                    successMessage +=
+                        Environment.NewLine +
+                        T("Change to return") + ": " +
+                        changeToReturn.ToString("N2");
+                }
+
+                MessageBox.Show(
+                    successMessage,
+                    T("Success"),
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+
+                txtAmountReceived.Clear();
             }
             catch (Exception ex)
             {
-                MessageBox.Show(
-                    ex.ToString(),
-                    T("Payment Database Error"),
-                    MessageBoxButtons.OK,
+                System.Diagnostics.Debug.WriteLine(ex);
+
+                ShowTranslatedMessage(
+                    ex.GetBaseException().Message,
+                    "Payment Database Error",
                     MessageBoxIcon.Error);
+            }
+            finally
+            {
+                if (_BillID > 0)
+                {
+                    LoadPaymentScreenDetails(_BillID);
+                }
             }
         }
 

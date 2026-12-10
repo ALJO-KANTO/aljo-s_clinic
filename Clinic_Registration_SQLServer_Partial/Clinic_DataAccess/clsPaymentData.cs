@@ -240,32 +240,35 @@ namespace Clinic_DataAccess
 
                         // STEP 8: Only visit-based bills complete a visit.
                         // Direct laboratory orders have no visit/prescription.
+                        // STEP 8: Update prescription status only
+                        // when the bill is fully paid.
+
                         if (statusText == "Paid")
                         {
-                            if (visitID.HasValue)
-                            {
-                                const string updateVisit = @"
-                                    UPDATE visits
-                                    SET VisitStatus = 'Completed'
-                                    WHERE VisitID = @VisitID
-                                      AND VisitStatus = 'Pending_Billing';";
+                            bool hasPrescriptions;
 
-                                using (MySqlCommand cmd = new MySqlCommand(
-                                    updateVisit, connection, transaction))
-                                {
-                                    cmd.Parameters.AddWithValue(
-                                        "@VisitID", visitID.Value);
-                                    cmd.ExecuteNonQuery();
-                                }
+                            const string prescriptionQuery = @"
+        SELECT EXISTS
+        (
+            SELECT 1
+            FROM prescriptions
+            WHERE BillID = @BillID
+        );";
+
+                            using (MySqlCommand cmd = new MySqlCommand(
+                                prescriptionQuery,
+                                connection,
+                                transaction))
+                            {
+                                cmd.Parameters.AddWithValue(
+                                    "@BillID", billID);
+
+                                hasPrescriptions =
+                                    Convert.ToInt32(
+                                        cmd.ExecuteScalar()) == 1;
                             }
 
-                            // Keep the original prescription behavior for
-                            // regular bills. Direct lab-only bills have no
-                            // prescriptions and must not be rejected here.
-                            bool isDirectLabBill =
-                                labOrderID.HasValue && !visitID.HasValue;
-
-                            if (!isDirectLabBill)
+                            if (hasPrescriptions)
                             {
                                 if (!clsPrescriptionData
                                     .UpdatePrescriptionStatusByBill(
@@ -275,8 +278,66 @@ namespace Clinic_DataAccess
                                         "Failed to update prescription status.");
                                 }
                             }
-                        }
 
+                            // Complete the visit only when all its bills
+                            // are fully paid.
+
+                            // Complete the visit only when all its bills
+                            // are fully paid.
+
+                            if (visitID.HasValue)
+                            {
+                                int outstandingBills;
+
+                                // STEP 8A: Check outstanding bills separately.
+                                const string checkOutstandingQuery = @"
+        SELECT COUNT(*)
+        FROM bills b
+        LEFT JOIN view_billsummaries bs
+            ON bs.BillID = b.BillID
+        WHERE b.VisitID = @VisitID
+          AND
+          (
+              bs.BillID IS NULL
+              OR bs.BalanceDue > 0
+          );";
+
+                                using (MySqlCommand cmd = new MySqlCommand(
+                                    checkOutstandingQuery,
+                                    connection,
+                                    transaction))
+                                {
+                                    cmd.Parameters.AddWithValue(
+                                        "@VisitID", visitID.Value);
+
+                                    outstandingBills =
+                                        Convert.ToInt32(cmd.ExecuteScalar());
+                                }
+
+                                // STEP 8B: Update visit separately.
+                                if (outstandingBills == 0)
+                                {
+                                    const string updateVisitQuery = @"
+            UPDATE visits
+            SET VisitStatus = 'Completed'
+            WHERE VisitID = @VisitID
+              AND VisitStatus = 'Pending_Billing';";
+
+                                    using (MySqlCommand cmd = new MySqlCommand(
+                                        updateVisitQuery,
+                                        connection,
+                                        transaction))
+                                    {
+                                        cmd.Parameters.AddWithValue(
+                                            "@VisitID", visitID.Value);
+
+                                        cmd.ExecuteNonQuery();
+                                    }
+                                }
+                            }
+                        } // IMPORTANT: Close the Paid condition here.
+
+                        // STEP 9: Prepare journal details.
                         // STEP 9: Prepare journal details.
                         string transactionId = billID.ToString();
 
@@ -345,8 +406,11 @@ namespace Clinic_DataAccess
                         }
 
                         throw new InvalidOperationException(
-                            "Failed to save payment for BillID: " +
-                            billID, ex);
+     "Failed to save payment for BillID: " +
+     billID +
+     Environment.NewLine +
+     ex.Message,
+     ex);
                     }
                 }
             }
