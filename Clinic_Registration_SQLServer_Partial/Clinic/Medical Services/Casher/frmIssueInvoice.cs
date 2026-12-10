@@ -79,18 +79,20 @@ namespace Clinic.Medical_Services.Casher
             if (dgBill.Columns.Count == 0)
                 return;
 
-            SetInvoiceColumn("ItemName", "Item Description");
-            SetInvoiceColumn("Quantity", "Quantity");
-            SetInvoiceColumn("Price", "Price");
-            SetInvoiceColumn("Total", "Total");
-        }
+        //    SetInvoiceColumn("ItemName", "Item Description");
+        //    SetInvoiceColumn("Quantity", "Quantity");
+        //    SetInvoiceColumn("Price", "Price");
+        //    SetInvoiceColumn("Total", "Total");
+        //    SetInvoiceColumn("Total", "Total");
+        //    SetInvoiceColumn("Total", "Total");
+        //}
 
-        private void SetInvoiceColumn(string columnName, string englishHeader)
-        {
-            if (!dgBill.Columns.Contains(columnName))
-                return;
-
-            dgBill.Columns[columnName].HeaderText = Tr(englishHeader);
+        //private void SetInvoiceColumn(string columnName, string englishHeader)
+        //{
+        //    if (!dgBill.Columns.Contains(columnName))
+        //        return;
+        foreach(DataGridViewColumn colname in dgBill.Columns)
+            dgBill.Columns[colname.Name].HeaderText = Tr(colname.HeaderText);
         }
         private void _ResetForm()
         {
@@ -112,22 +114,7 @@ namespace Clinic.Medical_Services.Casher
             if (!TranslationClass.IsArabic)
                 return method;
 
-            switch ((method ?? string.Empty).Trim().ToLowerInvariant())
-            {
-                case "cash":
-                    return "نقداً";
-                case "bank":
-                    return "تحويل بنكي";
-                case "account":
-                    return "حساب";
-                case "card":
-                case "credit card":
-                    return "بطاقة";
-                case "debit card":
-                    return "بطاقة خصم";
-                default:
-                    return method;
-            }
+            return TranslationClass.Translate(method,TranslationClass.IsArabic);
         }
 
         private string PaymentMethodsTitle()
