@@ -1547,6 +1547,8 @@ namespace Clinic
 { "❌ Error", "❌ خطأ" },
 { "⚠️ Warning", "⚠️ تحذير" },
 { "❓ Confirm Action", "❓ تأكيد الإجراء" },
+           {"Please configure a valid X-Ray test price.","يرجى تحديد سعر صالح لفحص الأشعة السينية" },
+           {"Receipt","إيصال" }
 
         };
         public static bool IsArabic { get; set; } = false;
