@@ -1233,6 +1233,10 @@ namespace Clinic
 
             // Direct Sales: visible designer captions
             { "Selected Items", "الأدوية المختارة" },
+            { "Items", "الأدوية" },
+            { "View Bill", "عرض الفاتورة" },
+            { "Payment / Receipt", "الدفع / الإيصال" },
+            { "Cancel Invoice", "إلغاء الفاتورة" },
             { "Save Invoice", "حفظ الفاتورة" },
             { "Invoice / Bill ID", "رقم الفاتورة" },
             { "Invoice / Bill ID:", "رقم الفاتورة:" },
