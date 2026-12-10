@@ -63,6 +63,9 @@ namespace Clinic
             { "Receptionist", "موظف الاستقبال" },
             { "Cashier", "أمين الصندوق" },
             { "Pharmacist", "صيدلي" },
+            { "Payments", "المدفوعات" },
+           { "Received By (ID)", "تم الاستلام بواسطة (رقم)" },
+           { "Debit Account ID", "رقم الحساب المدين" },
 
             { "Doctor Role Dashboard", "لوحة تحكم الطبيب" },
             {"✚   Doctor Role Dashboard", "✚   لوحة تحكم الطبيب" },
