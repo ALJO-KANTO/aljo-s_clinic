@@ -87,6 +87,8 @@ namespace Clinic.Medical_Services.Casher
                 TranslateBillGridHeader("BillNumber", "Bill Number", isArabic);
                 TranslateBillGridHeader("PatientName", "Patient Name", isArabic);
                 TranslateBillGridHeader("BillDate", "Bill Date", isArabic);
+                TranslateBillGridHeader("ItemsTotal", "Items", isArabic);
+                TranslateBillGridHeader("Payment / Receipt", "Payment / Receipt", isArabic);
                 TranslateBillGridHeader("TotalAmount", "Total Amount", isArabic);
                 TranslateBillGridHeader("PaidAmount", "Paid Amount", isArabic);
                 TranslateBillGridHeader("BalanceDue", "Remaining Balance", isArabic);
@@ -94,7 +96,7 @@ namespace Clinic.Medical_Services.Casher
                 TranslateBillGridHeader("Status", "Status", isArabic);
                 TranslateBillGridHeader("btnPayAction", "Payment / Receipt", isArabic);
                 TranslateBillGridHeader("btnRefundAction", "Refund", isArabic);
-                TranslateBillGridHeader("btnCancelAction", "Cancel Invoice", isArabic);
+                TranslateBillGridHeader("btnCancelAction", "Cancel", isArabic);
 
             }
         }
