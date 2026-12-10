@@ -522,7 +522,7 @@
             this.label13.Name = "label13";
             this.label13.Size = new System.Drawing.Size(87, 31);
             this.label13.TabIndex = 286;
-            this.label13.Text = "Discou";
+            this.label13.Text = "Discount";
             // 
             // panel7
             // 
