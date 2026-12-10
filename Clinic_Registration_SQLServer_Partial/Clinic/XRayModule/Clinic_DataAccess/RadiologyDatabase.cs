@@ -1628,7 +1628,7 @@ namespace Clinic_DataAccess
         SELECT COUNT(*)
         FROM xrayrequests
         WHERE BillID = @BillID;";
-
+            
             object result = ClinicDatabase.ExecuteScalar(
                 query,
                 new MySqlParameter("@BillID", billID));
