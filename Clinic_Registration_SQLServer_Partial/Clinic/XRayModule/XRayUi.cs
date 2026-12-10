@@ -31,7 +31,67 @@ namespace Clinic.Medical_Services.Radiology
         internal static Button Button(string text, Color color) { var b = new Button { Text = T(text), BackColor = color, ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Height = 42, AutoSize = true, MinimumSize = new Size(105, 42), Padding = new Padding(12, 0, 12, 0), Margin = new Padding(4), Cursor = Cursors.Hand, UseVisualStyleBackColor = false }; b.FlatAppearance.BorderSize = 0; return b; }
         internal static FlowLayoutPanel Flow() { return new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, WrapContents = true, Padding = new Padding(7), BackColor = Color.White, FlowDirection = FlowDirection.LeftToRight }; }
         internal static TableLayoutPanel Root(Form f, params int[] heights) { var r = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = heights.Length, Padding = new Padding(14), BackColor = Page }; r.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); foreach (int h in heights) r.RowStyles.Add(h < 0 ? new RowStyle(SizeType.Percent, 100) : new RowStyle(SizeType.Absolute, h)); f.Controls.Add(r); return r; }
-        internal static Control Header(string title, string subtitle) { var panel = new GradientPanel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, 9), Padding = new Padding(18, 7, 18, 7) }; var t = new Label { Text = T(title), Dock = DockStyle.Top, Height = 38, ForeColor = Color.White, Font = new Font("Segoe UI", 19, FontStyle.Bold), BackColor = Color.Transparent, TextAlign = Arabic ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft }; var s = new Label { Text = T(subtitle), Dock = DockStyle.Fill, ForeColor = Color.FromArgb(217, 234, 255), BackColor = Color.Transparent, TextAlign = Arabic ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft }; panel.Controls.Add(s); panel.Controls.Add(t); return panel; }
+
+
+
+        internal static Control Header(string title, string subtitle)
+        {
+            bool isArabic = TranslationClass.IsArabic;
+
+            var panel = new GradientPanel
+            {
+                Dock = DockStyle.Fill,
+                Margin = new Padding(0, 0, 0, 9),
+                Padding = new Padding(18, 7, 18, 7),
+                RightToLeft = isArabic
+                    ? RightToLeft.Yes
+                    : RightToLeft.No
+            };
+
+            var t = new Label
+            {
+                Text = T(title),
+                AutoSize = false,
+                Dock = DockStyle.Top,
+                Height = 38,
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 19, FontStyle.Bold),
+                BackColor = Color.Transparent,
+
+                RightToLeft = isArabic
+                    ? RightToLeft.Yes
+                    : RightToLeft.No,
+
+                TextAlign = isArabic
+                    ? ContentAlignment.MiddleCenter
+                    : ContentAlignment.MiddleLeft
+            };
+
+            var s = new Label
+            {
+                Text = T(subtitle),
+                AutoSize = false,
+                Dock = DockStyle.Fill,
+                ForeColor = Color.FromArgb(217, 234, 255),
+                BackColor = Color.Transparent,
+
+                RightToLeft = isArabic
+                    ? RightToLeft.Yes
+                    : RightToLeft.No,
+
+                TextAlign = isArabic
+                    ? ContentAlignment.MiddleCenter
+                    : ContentAlignment.MiddleLeft
+            };
+
+            panel.Controls.Add(s);
+            panel.Controls.Add(t);
+
+            return panel;
+        }
+
+
+
         internal static TableLayoutPanel Fields(int rows) { var t = new TableLayoutPanel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(14), ColumnCount = 2, RowCount = rows }; t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 29)); t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 71)); for (int i = 0; i < rows; i++) t.RowStyles.Add(new RowStyle(SizeType.Percent, 100f / rows)); return t; }
         internal static void Field(TableLayoutPanel t, int row, string name, Control c) { c.Dock = DockStyle.Fill; c.Margin = new Padding(5, 9, 5, 9); t.Controls.Add(Label(name), 0, row); t.Controls.Add(c, 1, row); }
         internal static ComboBox Combo() { return new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList }; }
