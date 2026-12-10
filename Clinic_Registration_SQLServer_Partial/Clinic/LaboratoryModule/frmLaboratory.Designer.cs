@@ -112,17 +112,46 @@ namespace Clinic.Medical_Services.Laboratory
                     g.DrawLine(pen, cx - 18, cy + 18, cx + 18, cy + 18);
                     g.DrawLine(pen, cx - 11, cy + 7, cx + 11, cy + 7);
                 }
+
                 int textWidth = Math.Max(40, Width - 310);
+                bool isArabic = TranslationClass.IsArabic;
+
                 using (Font heading = new Font("Segoe UI", 23f, FontStyle.Bold))
                 using (Font subheading = new Font("Segoe UI", 11f))
                 {
-                    TextRenderer.DrawText(g, TranslationClass.Translate("Laboratory Management", TranslationClass.IsArabic), heading,
-                        new Rectangle(132, 25, textWidth, 48), Color.White,
-                        TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
-                    TextRenderer.DrawText(g, TranslationClass.Translate("Lab requests, tests and patient results", TranslationClass.IsArabic), subheading,
-                        new Rectangle(134, 75, textWidth, 27), Color.FromArgb(216, 235, 255),
-                        TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+                    TextRenderer.DrawText(
+                        g,
+                        TranslationClass.Translate("Laboratory Management", isArabic),
+                        heading,
+                        isArabic
+                            ? new Rectangle(0, 25, Width, 48)
+                            : new Rectangle(132, 25, textWidth, 48),
+                        Color.White,
+                        (isArabic
+                            ? TextFormatFlags.HorizontalCenter
+                            : TextFormatFlags.Left)
+                        | TextFormatFlags.VerticalCenter
+                        | TextFormatFlags.EndEllipsis
+                        | TextFormatFlags.NoPadding
+                    );
+
+                    TextRenderer.DrawText(
+                        g,
+                        TranslationClass.Translate("Lab requests, tests and patient results", isArabic),
+                        subheading,
+                        isArabic
+                            ? new Rectangle(0, 75, Width, 27)
+                            : new Rectangle(134, 75, textWidth, 27),
+                        Color.FromArgb(216, 235, 255),
+                        (isArabic
+                            ? TextFormatFlags.HorizontalCenter
+                            : TextFormatFlags.Left)
+                        | TextFormatFlags.VerticalCenter
+                        | TextFormatFlags.EndEllipsis
+                        | TextFormatFlags.NoPadding
+                    );
                 }
+
 
                 // Close button is drawn ON the header, not inside a child control.
                 // The surrounding pixels remain the original navy header gradient.

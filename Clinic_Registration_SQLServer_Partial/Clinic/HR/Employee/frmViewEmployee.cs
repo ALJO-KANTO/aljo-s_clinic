@@ -567,11 +567,17 @@ namespace YamyProject
                 if (updateEmployee())
                 {
                     MessageBox.Show(
-                        "Employee updated successfully.",
-                        "Success",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Information
-                    );
+     TranslationClass.Translate(
+         "Employee updated successfully.",
+         TranslationClass.IsArabic
+     ),
+     TranslationClass.Translate(
+         "Success",
+         TranslationClass.IsArabic
+     ),
+     MessageBoxButtons.OK,
+     MessageBoxIcon.Information
+ );
 
                     frmMain.openChildForm(new MasterEmployee());
                 }

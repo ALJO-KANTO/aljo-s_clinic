@@ -1550,7 +1550,9 @@ namespace Clinic
            {"Please configure a valid X-Ray test price.","يرجى تحديد سعر صالح لفحص الأشعة السينية" },
            {"Receipt","إيصال" },
            {"Bank","بنك" },
-           {"Radiology","الأشعة" }
+           {"Radiology","الأشعة" },
+           {"Employee updated successfully.","تم تحديث بيانات الموظف بنجاح" },
+           {"Success", "نجاح"}
 
         };
         public static bool IsArabic { get; set; } = false;
