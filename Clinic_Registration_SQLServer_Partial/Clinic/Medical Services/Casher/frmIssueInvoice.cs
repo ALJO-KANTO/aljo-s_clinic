@@ -220,124 +220,91 @@ namespace Clinic.Medical_Services.Casher
             offset += 20;
             g.DrawString("Item Description", fontHeader, brush, startX, startY + offset);
             g.DrawString("Qty", fontHeader, brush, startX + 160, startY + offset);
-            g.DrawString("Price", fontHeader, brush, startX + 210, startY + offset);
+            g.DrawString(
+     Tr("Total"),
+     fontHeader,
+     brush,
+     startX + 210,
+     startY + offset
+ );
 
             offset += 20;
             g.DrawString(new string('-', 45), fontBody, brush, startX, startY + offset);
 
             // طباعة الحقول ديناميكياً من الـ ItemsTable الخاص بك
-            if (_Invoice.ItemsTable != null && _Invoice.ItemsTable.Rows.Count > 0)
+            // =====================================================
+            // PRINT ALL INVOICE ITEMS DYNAMICALLY
+            // =====================================================
+
+            if (_Invoice.ItemsTable != null &&
+                _Invoice.ItemsTable.Rows.Count > 0)
             {
-                // تحويل الجدول إلى DataView لسهولة عمل الفلترة
-                DataView dvItems = _Invoice.ItemsTable.DefaultView;
-
-                // ==========================================
-                // 1️⃣ طباعة الموعد (Appointment) إن وُجد
-                // ==========================================
-                dvItems.RowFilter = "ItemType = 'Appointment'";
-                if (dvItems.Count > 0)
+                foreach (DataRow row in _Invoice.ItemsTable.Rows)
                 {
-                    foreach (DataRowView rowView in dvItems)
-                    {
-                        DataRow row = rowView.Row;
-                        offset += 20;
-                        string itemName = row["ItemName"].ToString();
-                        string qty = row["Quantity"].ToString();
-                        decimal total = Convert.ToDecimal(row["Total"]);
+                    if (row.RowState == DataRowState.Deleted)
+                        continue;
 
-                        if (itemName.Length > 20) itemName = itemName.Substring(0, 18) + "..";
+                    string itemName =
+                        Convert.ToString(row["ItemName"]) ?? "";
 
-                        g.DrawString(itemName, fontBody, brush, startX, startY + offset);
-                        g.DrawString(qty, fontBody, brush, startX + 160, startY + offset);
-                        g.DrawString($" {total.ToString("N2")}", fontBody, brush, startX + 210, startY + offset);
-                    }
+                    decimal quantity =
+                        row["Quantity"] == DBNull.Value
+                            ? 0
+                            : Convert.ToDecimal(row["Quantity"]);
 
-                    // طباعة خط فاصل بعد الموعد
+                    decimal total =
+                        row["Total"] == DBNull.Value
+                            ? 0
+                            : Convert.ToDecimal(row["Total"]);
+
                     offset += 20;
-                    g.DrawString(new string('-', 45), fontBody, brush, startX, startY + offset);
+
+                    // Item description area
+                    RectangleF itemRect = new RectangleF(
+                        startX,
+                        startY + offset,
+                        150,
+                        100
+                    );
+
+                    SizeF itemSize = g.MeasureString(
+                        itemName,
+                        fontBody,
+                        150
+                    );
+
+                    // Print item description
+                    g.DrawString(
+                        itemName,
+                        fontBody,
+                        brush,
+                        itemRect
+                    );
+
+                    // Print quantity
+                    g.DrawString(
+                        quantity.ToString("0.###"),
+                        fontBody,
+                        brush,
+                        startX + 160,
+                        startY + offset
+                    );
+
+                    // Print line total
+                    g.DrawString(
+                        total.ToString("N2"),
+                        fontBody,
+                        brush,
+                        startX + 210,
+                        startY + offset
+                    );
+
+                    // Adjust spacing for longer item names
+                    offset += Math.Max(
+                        0,
+                        (int)Math.Ceiling(itemSize.Height) - 20
+                    );
                 }
-
-                // ==========================================
-                // 2️⃣ طباعة الخدمات (Service) إن وُجدت
-                // ==========================================
-                dvItems.RowFilter = "ItemType = 'Service'";
-                if (dvItems.Count > 0)
-                {
-                    foreach (DataRowView rowView in dvItems)
-                    {
-                        DataRow row = rowView.Row;
-                        offset += 20;
-                        string itemName = row["ItemName"].ToString();
-                        string qty = row["Quantity"].ToString();
-                        decimal total = Convert.ToDecimal(row["Total"]);
-
-                        if (itemName.Length > 20) itemName = itemName.Substring(0, 18) + "..";
-
-                        g.DrawString(itemName, fontBody, brush, startX, startY + offset);
-                        g.DrawString(qty, fontBody, brush, startX + 160, startY + offset);
-                        g.DrawString($" {total.ToString("N2")}", fontBody, brush, startX + 210, startY + offset);
-                    }
-
-                    // طباعة خط فاصل بعد الخدمات
-                    offset += 20;
-                    g.DrawString(new string('-', 45), fontBody, brush, startX, startY + offset);
-                }
-
-                // ==========================================
-                // 3️⃣ طباعة الأدوية (Medicine) إن وُجدت
-                // ==========================================
-                dvItems.RowFilter = "ItemType = 'Medicine'";
-                if (dvItems.Count > 0)
-                {
-                    foreach (DataRowView rowView in dvItems)
-                    {
-                        DataRow row = rowView.Row;
-                        offset += 20;
-                        string itemName = row["ItemName"].ToString();
-                        string qty = row["Quantity"].ToString();
-                        decimal total = Convert.ToDecimal(row["Total"]);
-
-                        if (itemName.Length > 20) itemName = itemName.Substring(0, 18) + "..";
-
-                        g.DrawString(itemName, fontBody, brush, startX, startY + offset);
-                        g.DrawString(qty, fontBody, brush, startX + 160, startY + offset);
-                        g.DrawString($" {total.ToString("N2")}", fontBody, brush, startX + 210, startY + offset);
-                    }
-
-                    // طباعة خط فاصل نهائي بعد الأدوية قبل المربع المالي
-                    offset += 20;
-                    g.DrawString(new string('-', 45), fontBody, brush, startX, startY + offset);
-                }
-
-                // ==========================================
-                // 4️⃣ طباعة التحاليل المخبرية (Laboratory) إن وُجدت
-                // ==========================================
-                dvItems.RowFilter = "ItemType = 'Laboratory'";
-                if (dvItems.Count > 0)
-                {
-                    foreach (DataRowView rowView in dvItems)
-                    {
-                        DataRow row = rowView.Row;
-                        offset += 20;
-
-                        string itemName = row["ItemName"].ToString();
-                        string qty = row["Quantity"].ToString();
-                        decimal total = Convert.ToDecimal(row["Total"]);
-
-                        if (itemName.Length > 20)
-                            itemName = itemName.Substring(0, 18) + "..";
-
-                        g.DrawString(itemName, fontBody, brush, startX, startY + offset);
-                        g.DrawString(qty, fontBody, brush, startX + 160, startY + offset);
-                        g.DrawString($" {total.ToString("N2")}", fontBody, brush, startX + 210, startY + offset);
-                    }
-
-                    // طباعة خط فاصل بعد التحاليل المخبرية
-                    offset += 20;
-                    g.DrawString(new string('-', 45), fontBody, brush, startX, startY + offset);
-                }
-                // 🎯 تصفير الفلتر لإعادة الـ DataView لحالته الطبيعية
-                dvItems.RowFilter = "";
             }
 
             offset += 20;

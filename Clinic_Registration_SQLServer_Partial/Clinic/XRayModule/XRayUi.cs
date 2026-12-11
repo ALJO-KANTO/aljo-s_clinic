@@ -21,8 +21,40 @@ namespace Clinic.Medical_Services.Radiology
             {"Request ID","رقم الطلب"},{"Visit ID","رقم الزيارة"},{"Bill ID","رقم الفاتورة"},{"Patient Name","اسم المريض"},{"Test Name","اسم الفحص"},{"Saved Test Price","سعر الفحص المحفوظ"},{"Bill Total","إجمالي الفاتورة"},{"Paid Amount","المبلغ المدفوع"},{"Balance Due","الرصيد المستحق"},{"Requested At","تاريخ الطلب"},{"Edit","تعديل"},{"Cancel","إلغاء"},{"Image","الصورة"},
             {"Patient / Visit","المريض / الزيارة"},{"X-Ray Test","فحص الأشعة"},{"Clinical Notes","ملاحظات سريرية"},{"Price","السعر"},{"Active","نشط"},{"Save Test","حفظ الفحص"},{"New","جديد"},{"Deactivate","إلغاء التفعيل"},{"Test ID","رقم الفحص"},{"Save Changes","حفظ التغييرات"},{"Create Request","إنشاء الطلب"},{"Edit X-Ray Request","تعديل طلب الأشعة"},
             {"Findings","النتائج"},{"Impression","الانطباع التشخيصي"},{"Attach Image...","إرفاق صورة..."},{"Mark In Progress","بدء الفحص"},{"Complete Report","إكمال التقرير"},{"X-Ray Report","تقرير الأشعة"},{"Print Report","طباعة التقرير"},{"Payment Method","طريقة الدفع"},{"Amount","المبلغ"},{"Reference","المرجع"},{"Cash","نقداً"},{"Card","بطاقة"},{"Bank Transfer","تحويل بنكي"},{"Confirm Payment","تأكيد الدفع"},{"Payment ID","رقم الدفعة"},{"Paid At","تاريخ الدفع"},{"Received By","استلمها"},{"Test price (estimate)","سعر الفحص التقديري"},
-            {"Billing integration is not configured.","لم يتم إعداد الربط مع الفوترة."},{"Sandbox billing - testing only","فوترة تجريبية - للاختبار فقط"},{"Select a request.","يرجى تحديد طلب."},{"Please complete radiology payment before entering results.","يرجى إكمال دفع رسوم الأشعة قبل إدخال النتائج."},{"Only ordered requests can be edited.","يمكن تعديل الطلبات المطلوبة فقط."},{"Cancel this X-Ray request?","هل تريد إلغاء طلب الأشعة؟"},{"Billed requests cannot be edited or cancelled here.","لا يمكن تعديل أو إلغاء الطلبات المفوترة من هنا."},{"No available image is attached to this request.","لا توجد صورة مرفقة متاحة لهذا الطلب."},{"Error","خطأ"},{"Confirm","تأكيد"},{"Select a patient visit and test.","يرجى اختيار زيارة المريض والفحص."},{"Findings and impression are required.","النتائج والانطباع التشخيصي مطلوبان."},{"Bill not found.","الفاتورة غير موجودة."},{"Payment exceeds balance.","تتجاوز الدفعة الرصيد المستحق."},{"Payment reference is required.","مرجع الدفع مطلوب."},{"Billing permission is required.","صلاحية الفوترة مطلوبة."},{"Request is busy.","الطلب قيد المعالجة."},{"Send request to billing first.","يرجى إرسال الطلب إلى الفوترة أولاً."},{"Enter a valid test name and price.","يرجى إدخال اسم الفحص وسعر صحيح."},{"Request not found.","لم يتم العثور على الطلب."},{"Deactivate selected test?","هل تريد إلغاء تفعيل الفحص المحدد؟"},{"Confirm payment?","هل تريد تأكيد الدفع؟"},{"Only ordered requests can be cancelled.","يمكن إلغاء الطلبات المطلوبة فقط."},{"Completed or cancelled reports cannot be overwritten.","لا يمكن استبدال التقارير المكتملة أو الملغاة."}
-        };
+            {"Billing integration is not configured.","لم يتم إعداد الربط مع الفوترة."},{"Sandbox billing - testing only","فوترة تجريبية - للاختبار فقط"},{"Select a request.","يرجى تحديد طلب."},{"Please complete radiology payment before entering results.","يرجى إكمال دفع رسوم الأشعة قبل إدخال النتائج."},{"Only ordered requests can be edited.","يمكن تعديل الطلبات المطلوبة فقط."},{"Cancel this X-Ray request?","هل تريد إلغاء طلب الأشعة؟"},{"Billed requests cannot be edited or cancelled here.","لا يمكن تعديل أو إلغاء الطلبات المفوترة من هنا."},{"No available image is attached to this request.","لا توجد صورة مرفقة متاحة لهذا الطلب."},{"Error","خطأ"},{"Confirm","تأكيد"},{"Select a patient visit and test.","يرجى اختيار زيارة المريض والفحص."},{"Findings and impression are required.","النتائج والانطباع التشخيصي مطلوبان."},{"Bill not found.","الفاتورة غير موجودة."},{"Payment exceeds balance.","تتجاوز الدفعة الرصيد المستحق."},{"Payment reference is required.","مرجع الدفع مطلوب."},{"Billing permission is required.","صلاحية الفوترة مطلوبة."},{"Request is busy.","الطلب قيد المعالجة."},{"Send request to billing first.","يرجى إرسال الطلب إلى الفوترة أولاً."},{"Enter a valid test name and price.","يرجى إدخال اسم الفحص وسعر صحيح."},{"Request not found.","لم يتم العثور على الطلب."},{"Deactivate selected test?","هل تريد إلغاء تفعيل الفحص المحدد؟"},{"Confirm payment?","هل تريد تأكيد الدفع؟"},{"Only ordered requests can be cancelled.","يمكن إلغاء الطلبات المطلوبة فقط."},{"Completed or cancelled reports cannot be overwritten.",
+ "لا يمكن استبدال التقارير المكتملة أو الملغاة."},
+
+{"Radiology Report", "تقرير الأشعة"},
+
+{"Print Preview", "معاينة الطباعة"},
+
+{"Department of Radiology", "قسم الأشعة"},
+
+{"Patient Information", "معلومات المريض"},
+
+{"Examination Details", "تفاصيل الفحص"},
+
+{"Final Impression", "الانطباع التشخيصي النهائي"},
+
+{"Report Status", "حالة التقرير"},
+
+{"Final Report", "التقرير النهائي"},
+
+{"Final Radiology Report", "تقرير الأشعة النهائي"},
+
+{"Examination Not Completed", "لم يكتمل الفحص"},
+
+{"Authorized Signature", "التوقيع المعتمد"},
+
+{"Printed At", "تاريخ الطباعة"},
+
+{"No valid printer is configured.",
+ "لم يتم إعداد طابعة صالحة."},
+
+{"Only completed examinations with findings and impression can be printed.",
+ "يمكن طباعة الفحوصات المكتملة التي تحتوي على النتائج والانطباع التشخيصي فقط."}
+};
+
         internal static string T(string s) { if (!Arabic || string.IsNullOrEmpty(s)) return s; string a; return local.TryGetValue(s, out a) ? a : TranslationClass.Translate(s, true); }
         internal static void Run(Form owner, Action action) { try { action(); } catch (Exception ex) { System.Diagnostics.Trace.TraceError(ex.ToString()); MessageBox.Show(owner, T(ex.Message), T("Error"), MessageBoxButtons.OK, MessageBoxIcon.Error, MessageBoxDefaultButton.Button1, Arabic ? MessageBoxOptions.RightAlign | MessageBoxOptions.RtlReading : (MessageBoxOptions)0); } }
         internal static bool Confirm(Form owner, string text) { return MessageBox.Show(owner, T(text), T("Confirm"), MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2, Arabic ? MessageBoxOptions.RightAlign | MessageBoxOptions.RtlReading : (MessageBoxOptions)0) == DialogResult.Yes; }
