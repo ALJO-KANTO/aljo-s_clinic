@@ -728,7 +728,7 @@ namespace Clinic
                         lbl => lblTodayAppointments = lbl);
 
                     AddStat(stats, 2, "💵", "Today's Revenue",
-                        dashboardStats.TodayRevenue.ToString("N0"),
+                        dashboardStats.TodayRevenue.ToString("0.00"),
                         Color.FromArgb(190, 38, 202),
                         lbl => lblTodayRevenue = lbl);
 
