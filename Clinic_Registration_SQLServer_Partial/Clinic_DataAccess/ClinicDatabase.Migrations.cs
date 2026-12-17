@@ -467,19 +467,233 @@ namespace Clinic_DataAccess
                                 ADD COLUMN `DebitAccountID` INT NULL;
                             "
                         },
-                                                                        new DatabaseMigration
-                        {
-                            Version = "20261119_PAYMENT_002",
-                            Description = "Backfill missing Cash payment account IDs",
-                            Sql = @"
-                                UPDATE `payments` p
-                                INNER JOIN `tbl_coa_level_4` coa
-                                    ON coa.`name` = 'Cash On Hand'
-                                SET p.`DebitAccountID` = coa.`id`
-                                WHERE p.`PaymentMethod` = 'Cash'
-                                  AND p.`DebitAccountID` IS NULL;
-                            "
-                        },
+                                                new DatabaseMigration
+{
+    Version = "20261119_COA_001",
+    Description = "Create Chart of Accounts Level 1",
+    Sql = @"
+        CREATE TABLE IF NOT EXISTS tbl_coa_level_1 (
+            id INT NOT NULL AUTO_INCREMENT,
+            name VARCHAR(150) NOT NULL,
+            code INT DEFAULT NULL,
+            category_code VARCHAR(50) NOT NULL,
+            PRIMARY KEY (id)
+        ) ENGINE=InnoDB
+          DEFAULT CHARSET=utf8mb4
+          COLLATE=utf8mb4_general_ci;
+    "
+},
+
+new DatabaseMigration
+{
+    Version = "20261119_COA_002",
+    Description = "Create Chart of Accounts Level 2",
+    Sql = @"
+        CREATE TABLE IF NOT EXISTS tbl_coa_level_2 (
+            id INT NOT NULL AUTO_INCREMENT,
+            name VARCHAR(50) NOT NULL,
+            code INT NOT NULL,
+            main_id INT NOT NULL,
+            SyncStatus TINYINT NOT NULL DEFAULT 0,
+            PRIMARY KEY (id)
+        ) ENGINE=InnoDB
+          DEFAULT CHARSET=utf8mb4
+          COLLATE=utf8mb4_general_ci;
+    "
+},
+
+new DatabaseMigration
+{
+    Version = "20261119_COA_003",
+    Description = "Create Chart of Accounts Level 3",
+    Sql = @"
+        CREATE TABLE IF NOT EXISTS tbl_coa_level_3 (
+            id INT NOT NULL AUTO_INCREMENT,
+            name VARCHAR(50) NOT NULL,
+            code INT NOT NULL,
+            main_id INT NOT NULL,
+            SyncStatus TINYINT NOT NULL DEFAULT 0,
+            PRIMARY KEY (id)
+        ) ENGINE=InnoDB
+          DEFAULT CHARSET=utf8mb4
+          COLLATE=utf8mb4_general_ci;
+    "
+},
+
+new DatabaseMigration
+{
+    Version = "20261119_COA_004",
+    Description = "Create Chart of Accounts Level 4",
+    Sql = @"
+        CREATE TABLE IF NOT EXISTS tbl_coa_level_4 (
+            id INT NOT NULL AUTO_INCREMENT,
+            name VARCHAR(50) NOT NULL,
+            code INT NOT NULL,
+            main_id INT NOT NULL,
+            debit DECIMAL(20,3) DEFAULT 0.000,
+            credit DECIMAL(20,3) DEFAULT 0.000,
+            date DATETIME DEFAULT NULL,
+            SyncStatus TINYINT NOT NULL DEFAULT 0,
+            PRIMARY KEY (id)
+        ) ENGINE=InnoDB
+          DEFAULT CHARSET=utf8mb4
+          COLLATE=utf8mb4_general_ci;
+    "
+},
+
+new DatabaseMigration
+{
+    Version = "20261119_COA_005",
+    Description = "Create default account configuration",
+    Sql = @"
+        CREATE TABLE IF NOT EXISTS tbl_coa_config (
+            id INT NOT NULL AUTO_INCREMENT,
+            account_id INT DEFAULT NULL,
+            category VARCHAR(150) NOT NULL,
+            PRIMARY KEY (id),
+            UNIQUE KEY category (category)
+        ) ENGINE=InnoDB
+          DEFAULT CHARSET=utf8mb4
+          COLLATE=utf8mb4_general_ci;
+    "
+},
+
+new DatabaseMigration
+{
+    Version = "20261119_COA_006",
+    Description = "Create accounting transaction table",
+    Sql = @"
+        CREATE TABLE IF NOT EXISTS tbl_transaction (
+            id INT NOT NULL AUTO_INCREMENT,
+            date DATE DEFAULT NULL,
+            account_id INT DEFAULT NULL,
+            debit DECIMAL(20,4) DEFAULT NULL,
+            credit DECIMAL(20,4) DEFAULT NULL,
+            transaction_id INT NOT NULL DEFAULT 0,
+            hum_id INT DEFAULT 0,
+            type VARCHAR(200) DEFAULT NULL,
+            t_type VARCHAR(200) DEFAULT NULL,
+            description VARCHAR(200) DEFAULT NULL,
+            created_by INT DEFAULT NULL,
+            created_date DATE DEFAULT NULL,
+            modified_by INT DEFAULT NULL,
+            modified_date DATE DEFAULT NULL,
+            state INT DEFAULT NULL,
+            voucher_no VARCHAR(50) DEFAULT '',
+            GlobalId VARCHAR(36) NOT NULL DEFAULT '0',
+            DeviceId VARCHAR(50) DEFAULT NULL,
+            LastModified DATETIME DEFAULT CURRENT_TIMESTAMP,
+            SyncStatus TINYINT NOT NULL DEFAULT 0,
+            project_id INT NOT NULL DEFAULT 0,
+            PRIMARY KEY (id)
+        ) ENGINE=InnoDB
+          DEFAULT CHARSET=utf8mb4
+          COLLATE=utf8mb4_general_ci;
+    "
+},
+new DatabaseMigration
+{
+    Version = "20261119_COA_007",
+    Description = "Initialize Assets account",
+    Sql = @"
+        INSERT INTO tbl_coa_level_1
+            (name, code, category_code)
+        SELECT 'Assets', 1, 'ASSET'
+        WHERE NOT EXISTS (
+            SELECT 1 FROM tbl_coa_level_1
+            WHERE code = 1
+        );
+    "
+},
+
+new DatabaseMigration
+{
+    Version = "20261119_COA_008",
+    Description = "Initialize Current Assets",
+    Sql = @"
+        INSERT INTO tbl_coa_level_2
+            (name, code, main_id)
+        SELECT 'Current Assets', 11, p.id
+        FROM tbl_coa_level_1 p
+        WHERE p.code = 1
+          AND NOT EXISTS (
+              SELECT 1 FROM tbl_coa_level_2
+              WHERE code = 11
+          );
+    "
+},
+
+new DatabaseMigration
+{
+    Version = "20261119_COA_009",
+    Description = "Initialize Cash and Cash Equivalents",
+    Sql = @"
+        INSERT INTO tbl_coa_level_3
+            (name, code, main_id)
+        SELECT 'Cash & Cash Equivalents', 1102, p.id
+        FROM tbl_coa_level_2 p
+        WHERE p.code = 11
+          AND NOT EXISTS (
+              SELECT 1 FROM tbl_coa_level_3
+              WHERE code = 1102
+          );
+    "
+},
+
+new DatabaseMigration
+{
+    Version = "20261119_COA_010",
+    Description = "Initialize Cash On Hand ledger",
+    Sql = @"
+        INSERT INTO tbl_coa_level_4
+            (name, code, main_id, debit, credit, date)
+        SELECT 'Cash On Hand', 1102001, p.id,
+               0, 0, NOW()
+        FROM tbl_coa_level_3 p
+        WHERE p.code = 1102
+          AND NOT EXISTS (
+              SELECT 1 FROM tbl_coa_level_4
+              WHERE code = 1102001
+          );
+    "
+},
+
+new DatabaseMigration
+{
+    Version = "20261119_COA_011",
+    Description = "Configure default Cash account",
+    Sql = @"
+        INSERT INTO tbl_coa_config
+            (account_id, category)
+        SELECT id, 'Default Account For Cash'
+        FROM tbl_coa_level_4
+        WHERE code = 1102001
+          AND name = 'Cash On Hand'
+          AND NOT EXISTS (
+              SELECT 1 FROM tbl_coa_config
+              WHERE category = 'Default Account For Cash'
+          );
+    "
+},
+                                                                      new DatabaseMigration
+{
+    Version = "20261119_PAYMENT_002",
+    Description = "Backfill missing Cash payment account IDs",
+    Sql = @"
+        UPDATE payments p
+
+        INNER JOIN tbl_coa_config cfg
+            ON cfg.category = 'Default Account For Cash'
+
+        INNER JOIN tbl_coa_level_4 coa
+            ON coa.id = cfg.account_id
+
+        SET p.DebitAccountID = coa.id
+
+        WHERE p.PaymentMethod = 'Cash'
+          AND p.DebitAccountID IS NULL;
+    "
+},
                         new DatabaseMigration
                         {
                             Version = "20261015_BASE_025",
@@ -6992,7 +7206,70 @@ new DatabaseMigration
                                     );
                             "
                         },
+                        new DatabaseMigration
+{
+    Version = "20261217_COA_FIX_001",
 
+    Description = "Repair clinic revenue and cash account mappings",
+
+    Sql = @"
+
+        -- Consultation Revenue
+        INSERT INTO tbl_coa_config (account_id, category)
+        SELECT id, 'Consultation Revenue'
+        FROM tbl_coa_level_4
+        WHERE name = 'Consultation Revenue'
+          AND code = 4101001
+        ON DUPLICATE KEY UPDATE
+            account_id = VALUES(account_id);
+
+
+        -- Medicine Revenue
+        INSERT INTO tbl_coa_config (account_id, category)
+        SELECT id, 'Medicine Revenue'
+        FROM tbl_coa_level_4
+        WHERE name = 'Medicine Revenue'
+          AND code = 4101004
+        ON DUPLICATE KEY UPDATE
+            account_id = VALUES(account_id);
+
+
+        -- Service Revenue
+        INSERT INTO tbl_coa_config (account_id, category)
+        SELECT id, 'Service Revenue'
+        FROM tbl_coa_level_4
+        WHERE name = 'Service Revenue'
+          AND code = 4101005
+        ON DUPLICATE KEY UPDATE
+            account_id = VALUES(account_id);
+
+
+        -- Correct default cash account
+        INSERT INTO tbl_coa_config (account_id, category)
+        SELECT coa.id, 'Default Account For Cash'
+        FROM tbl_coa_level_4 coa
+        INNER JOIN tbl_coa_level_3 parent
+            ON parent.id = coa.main_id
+        WHERE coa.name = 'Cash On Hand'
+          AND coa.code = 1102001
+          AND parent.name = 'Cash & Cash Equivalents'
+        ON DUPLICATE KEY UPDATE
+            account_id = VALUES(account_id);
+
+
+        -- Use the configured cash account for cash payments
+        UPDATE tbl_coa_config cfg
+        INNER JOIN tbl_coa_config cash
+            ON cash.category = 'Default Account For Cash'
+        SET cfg.account_id = cash.account_id
+        WHERE cfg.category IN
+        (
+            'Invoice Payment Cash Method',
+            'Purchase Payment Cash Method'
+        );
+
+    "
+},
                   };
 
                 // STEP 4: Apply pending migrations

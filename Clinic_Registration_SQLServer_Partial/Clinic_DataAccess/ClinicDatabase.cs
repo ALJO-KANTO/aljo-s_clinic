@@ -25,9 +25,31 @@ namespace Clinic_DataAccess
             return builder.ToString();
         }
 
-        private static readonly string ServerConnection = GetConnectionString();
+        private static string ServerConnection
+        {
+            get
+            {
+                var builder = new MySqlConnectionStringBuilder(
+                    GetConnectionString());
 
-        private static string ConnectionString => GetConnectionString() + ";Database=" + DatabaseName + ";";
+                builder.Database = string.Empty;
+
+                return builder.ConnectionString;
+            }
+        }
+
+        private static string ConnectionString
+        {
+            get
+            {
+                var builder = new MySqlConnectionStringBuilder(
+                    GetConnectionString());
+
+                builder.Database = DatabaseName;
+
+                return builder.ConnectionString;
+            }
+        }
 
         public static MySqlConnection GetConnection()
         {
@@ -334,16 +356,60 @@ public static class Utilities
         return "";
     }
 
-    public static bool AreDefaultAccountsSet(List<string> accountCategories)
+    public static bool AreDefaultAccountsSet(
+      List<string> accountCategories)
     {
-        string categories = string.Join(",", accountCategories.ConvertAll(c => $"'{c}'"));
+        if (accountCategories == null)
+            return false;
 
-        string query = $"SELECT COUNT(*) FROM tbl_coa_config WHERE category IN ({categories})";
-        using (MySqlDataReader reader = ClinicDatabase.ExecuteReader(query))
-            if (reader.Read() && Convert.ToInt32(reader[0]) == accountCategories.Count)
-                return true;
+        if (accountCategories.Count == 0)
+            return true;
 
-        return false;
+        using (MySqlConnection connection =
+            ClinicDatabase.GetConnection())
+        {
+            connection.Open();
+
+            const string query = @"
+            SELECT COUNT(*)
+            FROM tbl_coa_config cfg
+            INNER JOIN tbl_coa_level_4 coa
+                ON coa.id = cfg.account_id
+            INNER JOIN tbl_coa_level_3 l3
+                ON l3.id = coa.main_id
+            INNER JOIN tbl_coa_level_2 l2
+                ON l2.id = l3.main_id
+            INNER JOIN tbl_coa_level_1 l1
+                ON l1.id = l2.main_id
+            WHERE cfg.category = @category
+              AND cfg.account_id > 0;";
+
+            using (MySqlCommand command =
+                new MySqlCommand(query, connection))
+            {
+                command.Parameters.Add(
+                    "@category",
+                    MySqlDbType.VarChar,
+                    150);
+
+                foreach (string category in accountCategories)
+                {
+                    if (string.IsNullOrWhiteSpace(category))
+                        return false;
+
+                    command.Parameters["@category"].Value =
+                        category;
+
+                    int count = Convert.ToInt32(
+                        command.ExecuteScalar());
+
+                    if (count != 1)
+                        return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     public static void LogAudit(object userId, string v1, string v2, int v3, string v4)
