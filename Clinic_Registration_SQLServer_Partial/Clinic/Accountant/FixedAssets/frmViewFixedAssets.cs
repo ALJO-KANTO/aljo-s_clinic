@@ -229,6 +229,7 @@ namespace YamyProject
             cmbCreditAccount.RightToLeft = RightToLeft.No;
             cmbExpenceAccount.RightToLeft = RightToLeft.No;
             cmbOpeningBalance.RightToLeft = RightToLeft.No;
+            FixFixedAssetLabelLayout();
         }
         private void ApplyFixedAssetTranslations(bool arabic)
         {
@@ -591,7 +592,6 @@ namespace YamyProject
             FixAccountComboDisplay(cmbExpenceAccount);
             FixAccountComboDisplay(cmbOpeningBalance);
 
-            ApplyFixedAssetLanguageLayout();
             ApplyFixedAssetLanguageLayout();
         }
         private void FixAccountComboDisplay(
@@ -1397,6 +1397,83 @@ ClinicDatabase.CreateParameterNew(
         private void guna2ToggleSwitch1_CheckedChanged(object sender, EventArgs e)
         {
 
+        }
+        private void FixFixedAssetLabelLayout()
+        {
+            bool arabic = IsArabicLanguage();
+
+            // Keep labels inside their respective columns.
+            // Do not change textbox or combo positions.
+
+            // Top section
+            label2.Size = new Size(169, 20);
+            label11.Size = new Size(134, 20);
+            label7.Size = new Size(138, 20);
+            label3.Size = new Size(308, 20);
+            label13.Size = new Size(188, 20);
+            label10.Size = new Size(132, 20);
+            label9.Size = new Size(169, 20);
+            label1.Size = new Size(188, 20);
+
+            // Invoice section
+            label5.Size = new Size(132, 20);
+            label14.Size = new Size(169, 20);
+            label6.Size = new Size(190, 20);
+
+            // Depreciation section
+            label4.Size = new Size(133, 20);
+            label8.Size = new Size(169, 20);
+            label18.Size = new Size(115, 20);
+            label16.Size = new Size(68, 20);
+
+            // Account section - left column
+            label20.Size = new Size(308, 20);
+            label12.Size = new Size(308, 20);
+            label19.Size = new Size(308, 20);
+            label24.Size = new Size(308, 20);
+
+            // Account section - right column
+            label15.Size = new Size(188, 20);
+            label17.Size = new Size(188, 20);
+            label21.Size = new Size(188, 20);
+            label25.Size = new Size(188, 20);
+
+            Label[] labels =
+            {
+        label1, label2, label3, label4, label5,
+        label6, label7, label8, label9, label10,
+        label11, label12, label13, label14, label15,
+        label16, label17, label18, label19, label20,
+        label21, label24, label25
+    };
+
+            foreach (Label lbl in labels)
+            {
+                lbl.AutoSize = false;
+                lbl.AutoEllipsis = false;
+
+                lbl.Font = new Font(
+                    "Segoe UI",
+                    8F,
+                    FontStyle.Regular);
+
+                lbl.RightToLeft = arabic
+                    ? RightToLeft.Yes
+                    : RightToLeft.No;
+
+                lbl.TextAlign = arabic
+                    ? System.Drawing.ContentAlignment.MiddleRight
+                    : System.Drawing.ContentAlignment.MiddleLeft;
+
+                lbl.BringToFront();
+            }
+
+            // Shorter captions to fit the available columns.
+            if (arabic)
+            {
+                label4.Text = "مدة الإهلاك (سنوات)";
+                label8.Text = "نسبة الإهلاك (%)";
+            }
         }
 
     }
