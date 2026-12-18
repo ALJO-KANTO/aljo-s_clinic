@@ -281,28 +281,75 @@ namespace Clinic.Patient
             frm.ShowDialog();
         }
 
+
         private void deleteToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            if (dgvPatient.CurrentRow == null) return;
+            if (dgvPatient.CurrentRow == null)
+                return;
 
             int PatientID = (int)dgvPatient.CurrentRow.Cells["PatientID"].Value;
 
-            if (MessageBox.Show("Are you sure you want to delete Patient [" + PatientID + "]?", "Confirm Delete", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) == DialogResult.OK)
+            bool isArabic = TranslationClass.IsArabic;
+
+            string title = isArabic
+                ? "تأكيد الحذف"
+                : "Confirm Delete";
+
+            string message = isArabic
+                ? $"هل أنت متأكد أنك تريد حذف المريض [{PatientID}]؟"
+                : $"Are you sure you want to delete Patient [{PatientID}]?";
+
+            MessageBoxOptions options = isArabic
+                ? MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign
+                : (MessageBoxOptions)0;
+
+            DialogResult result = MessageBox.Show(
+                message,
+                title,
+                MessageBoxButtons.OKCancel,
+                MessageBoxIcon.Question,
+                MessageBoxDefaultButton.Button2,
+                options
+            );
+
+            if (result == DialogResult.OK)
             {
                 clsPatient patient = clsPatient.FindPatientByID(PatientID);
+
                 if (patient == null)
                     return;
+
                 if (patient.DeletePatient())
                 {
-                    MessageBox.Show("Patient Deleted Successfully.", "Successful", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show(
+                        isArabic
+                            ? "تم حذف المريض بنجاح."
+                            : "Patient Deleted Successfully.",
+                        isArabic ? "تم بنجاح" : "Successful",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information,
+                        MessageBoxDefaultButton.Button1,
+                        options
+                    );
+
                     _DataBackToDelete(PatientID);
                 }
                 else
                 {
-                    MessageBox.Show("Patient was not deleted because it has data linked to it in the system.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show(
+                        isArabic
+                            ? "لم يتم حذف المريض لوجود بيانات مرتبطة به في النظام."
+                            : "Patient was not deleted because it has data linked to it in the system.",
+                        isArabic ? "خطأ" : "Error",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error,
+                        MessageBoxDefaultButton.Button1,
+                        options
+                    );
                 }
             }
         }
+
 
         // ================== الـ DataBack Mechanism لسرعة وكفاءة التحديث بالذاكرة محلياً ==================
 
