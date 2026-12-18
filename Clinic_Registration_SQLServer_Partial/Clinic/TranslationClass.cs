@@ -710,7 +710,7 @@ namespace Clinic
 { "Purchase by Vendor Details", "تفاصيل المشتريات حسب المورد" },
 { "Vendor Balance Details", "تفاصيل أرصدة الموردين" },
 { "Vendor Summary", "ملخص الموردين" },
-
+{"PrescriptionStatus",  "حالة الوصفة الطبية" },
 { "Profit and Loss Detail", "تفاصيل الأرباح والخسائر" },
 { "Today's Revenue", "إيرادات اليوم" },
 { "Administrator", "مدير النظام" },

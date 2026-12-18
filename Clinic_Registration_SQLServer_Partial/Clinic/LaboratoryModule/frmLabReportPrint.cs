@@ -112,114 +112,166 @@ namespace Clinic.Medical_Services.Laboratory
         {
             try
             {
-                DataTable details = ClinicDatabase.GetLabReportDetails(_requestID);
+                _report = null;
+                _results = null;
+
+                DataTable details =
+                    ClinicDatabase.GetLabReportDetails(_requestID);
+
                 if (details == null || details.Rows.Count == 0)
-                    throw new Exception("Laboratory request not found.");
+                {
+                    throw new Exception(
+                        "Laboratory request not found.");
+                }
 
                 DataRow row = details.Rows[0];
-                string status = Convert.ToString(row["RequestStatus"]);
-                if (!string.Equals(status, "Completed", StringComparison.OrdinalIgnoreCase))
-                    throw new Exception("The laboratory result must be completed before printing.");
 
-                decimal price = Convert.ToDecimal(row["SavedTestPrice"]);
-                decimal paid = Convert.ToDecimal(row["PaidAmount"]);
+                // Validate request status.
+                string status =
+                    Convert.ToString(row["RequestStatus"]);
+
+                if (!string.Equals(
+                    status,
+                    "Completed",
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new Exception(
+                        "The laboratory result must be completed before printing.");
+                }
+
+                // Validate payment.
+                decimal price =
+                    Convert.ToDecimal(row["SavedTestPrice"]);
+
+                decimal paid =
+                    Convert.ToDecimal(row["PaidAmount"]);
+
                 if (price <= 0 || paid < price)
-                    throw new Exception("Full payment is required before printing the laboratory report.");
+                {
+                    throw new Exception(
+                        "Full payment is required before printing the laboratory report.");
+                }
 
-                // Load the parameters configured for the actual test in this request.
-                // Patient observations may exist in either result table, depending on
-                // which result-entry workflow saved them. Never manufacture observations.
+                // Load actual saved laboratory results.
                 DataTable entries = new DataTable();
-                using (var con = new MySqlConnection(clsDataAccessSettings.ConnectionString))
+
+                using (var con = new MySqlConnection(
+     clsDataAccessSettings.ConnectionString))
                 using (var cmd = new MySqlCommand(@"
-                  
-SELECT
-    p.ParameterID,
-    p.ParameterName,
 
-    COALESCE(
-        NULLIF(e.ObservedValue, ''),
-        NULLIF(r.ResultValue, ''),
-        ''
-    ) AS ObservedValue,
+    SELECT
+        p.ParameterID,
 
-    COALESCE(
-        NULLIF(e.SavedUnit, ''),
-        NULLIF(r.UnitSnapshot, ''),
-        p.Unit,
-        ''
-    ) AS Unit,
+        COALESCE(
+            NULLIF(e.SavedParameterName, ''),
+            NULLIF(r.SavedParameterName, ''),
+            p.ParameterName
+        ) AS ParameterName,
 
-    COALESCE(
-        NULLIF(e.SavedReferenceRange, ''),
-        NULLIF(r.ReferenceRangeSnapshot, ''),
-        NULLIF(p.ReferenceRange, ''),
-        CONCAT(
-            'Male: ', COALESCE(p.MaleReferenceRange, '-'),
-            ' / Female: ', COALESCE(p.FemaleReferenceRange, '-')
+        COALESCE(
+            NULLIF(e.ObservedValue, ''),
+            NULLIF(r.ObservedValue, ''),
+            ''
+        ) AS ObservedValue,
+
+        COALESCE(
+            NULLIF(e.SavedUnit, ''),
+            NULLIF(r.SavedUnit, ''),
+            p.Unit,
+            ''
+        ) AS Unit,
+
+        COALESCE(
+            NULLIF(e.SavedReferenceRange, ''),
+            NULLIF(r.SavedReferenceRange, ''),
+            NULLIF(p.ReferenceRange, ''),
+            CONCAT(
+                'Male: ',
+                COALESCE(p.MaleReferenceRange, '-'),
+                ' / Female: ',
+                COALESCE(p.FemaleReferenceRange, '-')
+            )
+        ) AS ReferenceRange,
+
+        COALESCE(
+            NULLIF(e.ResultFlag, ''),
+            NULLIF(r.ResultFlag, ''),
+            ''
+        ) AS ResultFlag,
+
+        COALESCE(
+            NULLIF(e.ResultNotes, ''),
+            NULLIF(r.ResultNotes, ''),
+            ''
+        ) AS ResultNotes
+
+    FROM labrequests lr
+
+    INNER JOIN laboratorytestparameters p
+        ON p.TestID = lr.TestID
+
+    LEFT JOIN labparameterresultentries e
+        ON e.LabRequestID = lr.LabRequestID
+        AND e.ParameterID = p.ParameterID
+
+    LEFT JOIN laboratoryparameterresults r
+        ON r.LabRequestID = lr.LabRequestID
+        AND r.ParameterID = p.ParameterID
+
+    WHERE lr.LabRequestID = @requestID
+
+        AND (
+            p.IsActive = 1
+            OR e.ParameterID IS NOT NULL
+            OR r.ParameterID IS NOT NULL
         )
-    ) AS ReferenceRange,
 
-    COALESCE(
-        NULLIF(e.ResultFlag, ''),
-        NULLIF(r.ResultFlag, ''),
-        ''
-    ) AS ResultFlag,
+    ORDER BY
+        p.DisplayOrder,
+        p.ParameterID;
 
-    COALESCE(
-        NULLIF(e.ResultNotes, ''),
-        ''
-    ) AS ResultNotes
-
-FROM labrequests lr
-
-INNER JOIN laboratorytestparameters p
-    ON p.TestID = lr.TestID
-    AND p.IsActive = 1
-
-LEFT JOIN labparameterresultentries e
-    ON e.LabRequestID = lr.LabRequestID
-    AND e.ParameterID = p.ParameterID
-
-LEFT JOIN laboratoryparameterresults r
-    ON r.LabRequestID = lr.LabRequestID
-    AND r.ParameterID = p.ParameterID
-
-WHERE lr.LabRequestID = @requestID
-
-ORDER BY p.DisplayOrder, p.ParameterID;
 ", con))
                 {
-                    cmd.Parameters.AddWithValue("@requestID", _requestID);
+                    cmd.Parameters.AddWithValue(
+                        "@requestID", _requestID);
+
                     using (var adapter = new MySqlDataAdapter(cmd))
+                    {
                         adapter.Fill(entries);
+                    }
                 }
 
                 if (entries.Rows.Count == 0)
-                    throw new Exception("No configured parameters found for the test in this request.");
+                {
+                    throw new Exception(
+                        "No configured parameters found for this laboratory test.");
+                }
 
-                int missing = 0;
+                // Identify missing results without generating
+                // artificial patient observations.
                 foreach (DataRow result in entries.Rows)
                 {
-                    if (string.IsNullOrWhiteSpace(Convert.ToString(result["ObservedValue"])))
+                    if (string.IsNullOrWhiteSpace(
+                        Convert.ToString(result["ObservedValue"])))
                     {
                         result["ObservedValue"] = "Not entered";
                         result["ResultFlag"] = "Pending";
-                        missing++;
                     }
                 }
 
                 _report = row;
                 _results = entries;
 
-               
-
                 return true;
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Unable to Load Laboratory Report",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(
+                    ex.Message,
+                    "Unable to Load Laboratory Report",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
                 return false;
             }
         }
