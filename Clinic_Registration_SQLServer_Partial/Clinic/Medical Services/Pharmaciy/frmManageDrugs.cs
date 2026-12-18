@@ -340,12 +340,11 @@ namespace Clinic.Medical_Services.Pharmaciy
                 if (!string.IsNullOrWhiteSpace(column.HeaderText))
                     column.HeaderText = T(column.HeaderText);
             }
-            if (dgMedicines.Columns.Contains("Actions"))
-            {
-                DataGridViewLinkColumn actionsColumn = dgMedicines.Columns["Actions"] as DataGridViewLinkColumn;
-                if (actionsColumn != null)
-                    actionsColumn.Text = T("Edit  |  Delete");
-            }
+            if (dgMedicines.Columns.Contains("Edit"))
+                dgMedicines.Columns["Edit"].HeaderText = T("Edit");
+
+            if (dgMedicines.Columns.Contains("Delete"))
+                dgMedicines.Columns["Delete"].HeaderText = T("Delete");
         }
 
         private void SetupMedicineGridDesign()
@@ -353,45 +352,121 @@ namespace Clinic.Medical_Services.Pharmaciy
             dgMedicines.AutoGenerateColumns = false;
             dgMedicines.Columns.Clear();
 
-            #region
-            // 1. عمود تعريفي (اختياري، مثلاً لعرض أيقونة)
-            //dgMedicines.Columns.Add(new DataGridViewTextBoxColumn
-            //{
-            //    Name = "Icon",
-            //    HeaderText = "",
-            //    Width = 45,
-            //    ReadOnly = true,
-            //    DefaultCellStyle = new DataGridViewCellStyle
-            //    {
-            //        Alignment = DataGridViewContentAlignment.MiddleCenter,
-            //        Font = new Font("Segoe UI", 12, FontStyle.Bold),
-            //        ForeColor = Color.FromArgb(0, 210, 190)
-            //    }
-            //});
-            #endregion
-            dgMedicines.Columns.Add(new DataGridViewTextBoxColumn { Name = "MedicineID", HeaderText = "ID", DataPropertyName = "MedicineID", ReadOnly = true, Width = 80 });
-            dgMedicines.Columns.Add(new DataGridViewTextBoxColumn { Name = "MedicineName", HeaderText = "Medicine Name", DataPropertyName = "MedicineName", ReadOnly = true, Width = 250 });
-            dgMedicines.Columns.Add(new DataGridViewTextBoxColumn { Name = "MedicinePrice", HeaderText = "Price", DataPropertyName = "MedicinePrice", ReadOnly = true, Width = 120 });
-            dgMedicines.Columns.Add(new DataGridViewTextBoxColumn { Name = "CurrentStock", HeaderText = "Stock", DataPropertyName = "CurrentStock", ReadOnly = true, Width = 100 });
-            dgMedicines.Columns.Add(new DataGridViewTextBoxColumn { Name = "ReorderLevel", HeaderText = "Reorder", DataPropertyName = "ReorderLevel", ReadOnly = true, Width = 100 });
-            dgMedicines.Columns.Add(new DataGridViewTextBoxColumn { Name = "TaxRate", HeaderText = "Tax %", DataPropertyName = "TaxRate", ReadOnly = true, Width = 100 });
-
-            // 3. عمود الإجراءات (Actions)
-            DataGridViewLinkColumn actionColumn = new DataGridViewLinkColumn
+            // MEDICINE INFORMATION COLUMNS
+            dgMedicines.Columns.Add(new DataGridViewTextBoxColumn
             {
-                Name = "Actions",
-                HeaderText = "Actions",
-                Text = "Edit  |  Delete",
-                UseColumnTextForLinkValue = true,
-                ActiveLinkColor = Color.Blue,
-                LinkColor = Color.Brown,
-                TrackVisitedState = false,
-                Width = 148
+                Name = "MedicineID",
+                HeaderText = "ID",
+                DataPropertyName = "MedicineID",
+                ReadOnly = true,
+                Width = 80
+            });
+
+            dgMedicines.Columns.Add(new DataGridViewTextBoxColumn
+            {
+                Name = "MedicineName",
+                HeaderText = "Medicine Name",
+                DataPropertyName = "MedicineName",
+                ReadOnly = true,
+                Width = 250
+            });
+
+            dgMedicines.Columns.Add(new DataGridViewTextBoxColumn
+            {
+                Name = "MedicinePrice",
+                HeaderText = "Price",
+                DataPropertyName = "MedicinePrice",
+                ReadOnly = true,
+                Width = 120
+            });
+
+            dgMedicines.Columns.Add(new DataGridViewTextBoxColumn
+            {
+                Name = "CurrentStock",
+                HeaderText = "Stock",
+                DataPropertyName = "CurrentStock",
+                ReadOnly = true,
+                Width = 100
+            });
+
+            dgMedicines.Columns.Add(new DataGridViewTextBoxColumn
+            {
+                Name = "ReorderLevel",
+                HeaderText = "Reorder",
+                DataPropertyName = "ReorderLevel",
+                ReadOnly = true,
+                Width = 100
+            });
+
+            dgMedicines.Columns.Add(new DataGridViewTextBoxColumn
+            {
+                Name = "TaxRate",
+                HeaderText = "Tax %",
+                DataPropertyName = "TaxRate",
+                ReadOnly = true,
+                Width = 100
+            });
+
+
+            // EDIT ICON BUTTON
+            DataGridViewButtonColumn editColumn = new DataGridViewButtonColumn
+            {
+                Name = "Edit",
+                HeaderText = "Edit",
+                Text = "✎",
+                UseColumnTextForButtonValue = true,
+                Width = 60,
+                FlatStyle = FlatStyle.Flat
             };
 
-            dgMedicines.Columns.Add(actionColumn);
+            editColumn.DefaultCellStyle.Font =
+                new Font("Segoe UI Symbol", 18F, FontStyle.Bold);
 
+            editColumn.DefaultCellStyle.ForeColor =
+                Color.FromArgb(37, 99, 235);
+
+            editColumn.DefaultCellStyle.BackColor = Color.White;
+
+            editColumn.DefaultCellStyle.SelectionBackColor =
+                Color.FromArgb(235, 243, 255);
+
+            editColumn.DefaultCellStyle.Alignment =
+                DataGridViewContentAlignment.MiddleCenter;
+
+            dgMedicines.Columns.Add(editColumn);
+
+
+            // DELETE ICON BUTTON
+            DataGridViewButtonColumn deleteColumn = new DataGridViewButtonColumn
+            {
+                Name = "Delete",
+                HeaderText = "Delete",
+                Text = "🗑",
+                UseColumnTextForButtonValue = true,
+                Width = 60,
+                FlatStyle = FlatStyle.Flat
+            };
+
+            deleteColumn.DefaultCellStyle.Font =
+                new Font("Segoe UI Emoji", 15F);
+
+            deleteColumn.DefaultCellStyle.ForeColor =
+                Color.FromArgb(220, 53, 69);
+
+            deleteColumn.DefaultCellStyle.BackColor = Color.White;
+
+            deleteColumn.DefaultCellStyle.SelectionBackColor =
+                Color.FromArgb(255, 240, 240);
+
+            deleteColumn.DefaultCellStyle.Alignment =
+                DataGridViewContentAlignment.MiddleCenter;
+
+            dgMedicines.Columns.Add(deleteColumn);
+
+
+            // BIND DATA
             dgMedicines.DataSource = _MedicineTable;
+
             TranslateMedicineGridHeaders();
         }
 
@@ -538,50 +613,46 @@ namespace Clinic.Medical_Services.Pharmaciy
             }
 
         }
-        private void dgMedicines_CellContentClick(object sender, DataGridViewCellEventArgs e)
+        private void dgMedicines_CellContentClick(
+      object sender,
+      DataGridViewCellEventArgs e)
         {
-            if (dgMedicines.Columns[e.ColumnIndex].Name == "Actions" && e.RowIndex >= 0)
+            if (e.RowIndex < 0 || e.ColumnIndex < 0)
+                return;
+
+            int medicineID = Convert.ToInt32(
+                dgMedicines.Rows[e.RowIndex].Cells["MedicineID"].Value);
+
+            string columnName = dgMedicines.Columns[e.ColumnIndex].Name;
+
+            // EDIT
+            if (columnName == "Edit")
             {
-                int medicineID = (int)dgMedicines.Rows[e.RowIndex].Cells["MedicineID"].Value;
+                _UpdateMedicine(medicineID);
+                return;
+            }
 
-                string action = dgMedicines.Rows[e.RowIndex].Cells["Actions"].Value.ToString();
-
-                DialogResult result = MessageBox.Show(
-     this,
-     T("Choose action: Yes for Edit, No for Delete"),
-     T("Medicine Action"),
-     MessageBoxButtons.YesNoCancel,
-     MessageBoxIcon.Question,
-     MessageBoxDefaultButton.Button3,
-     GetMessageOptions());
-
-                if (result == DialogResult.Yes)
+            // DELETE
+            if (columnName == "Delete")
+            {
+                if (clsMedicine.IsUsedInTransactions(medicineID))
                 {
-                    _UpdateMedicine(medicineID);
+                    ShowWarning(
+                        "This medicine cannot be deleted because it has inventory transactions.");
+                    return;
                 }
-                else if (result == DialogResult.No)
-                {
-                    // Block deletion if the medicine has inventory transactions
-                    if (clsMedicine.IsUsedInTransactions(medicineID))
-                    {
-                        ShowWarning(
-                            "This medicine cannot be deleted because it has inventory transactions."
-                        );
-                        return;
-                    }
 
-                    if (ConfirmAction("Are you sure you want to delete this medicine?")
-                        == DialogResult.Yes)
+                if (ConfirmAction("Are you sure you want to delete this medicine?")
+                    == DialogResult.Yes)
+                {
+                    if (clsMedicine.DeleteMedicine(medicineID))
                     {
-                        if (clsMedicine.DeleteMedicine(medicineID))
-                        {
-                            ShowSuccess("Deleted Successfully");
-                            _RefreshMedicinesList();
-                        }
-                        else
-                        {
-                            ShowError("Failed to delete medicine.");
-                        }
+                        ShowSuccess("Deleted Successfully");
+                        _RefreshMedicinesList();
+                    }
+                    else
+                    {
+                        ShowError("Failed to delete medicine.");
                     }
                 }
             }
