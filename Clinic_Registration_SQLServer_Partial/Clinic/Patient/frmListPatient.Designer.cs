@@ -380,78 +380,194 @@ namespace Clinic.Patient
             this.panel2.PerformLayout();
             this.ResumeLayout(false);
             this.PerformLayout();
-            this.ApplyPatientDashboardDesign();
+           // this.ApplyPatientDashboardDesign();
 
         }
 
 
         // Reference-inspired presentation. Existing patient logic and event handlers are retained.
+
         private void ApplyPatientDashboardDesign()
         {
+            bool isArabic = TranslationClass.IsArabic;
+
             var navy = System.Drawing.Color.FromArgb(5, 47, 85);
             var blue = System.Drawing.Color.FromArgb(13, 109, 215);
             var pale = System.Drawing.Color.FromArgb(240, 247, 255);
             var muted = System.Drawing.Color.FromArgb(86, 115, 145);
             var white = System.Drawing.Color.White;
+
             this.SuspendLayout();
             this.Controls.Clear();
             this.panel2.Controls.Clear();
+
             this.ClientSize = new System.Drawing.Size(1340, 760);
             this.MinimumSize = new System.Drawing.Size(1000, 650);
             this.BackColor = pale;
             this.Padding = new System.Windows.Forms.Padding(0);
 
-            // Header matching the supplied reference: glossy medical icon, navy gradient.
+            // ==========================================
+            // HEADER
+            // ==========================================
+
             panel2.Dock = System.Windows.Forms.DockStyle.None;
             panel2.Height = 108;
             panel2.BackColor = navy;
             panel2.Padding = new System.Windows.Forms.Padding(0);
+
             panel2.Paint += (sender, e) =>
             {
-                if (panel2.ClientRectangle.Width <= 0 || panel2.ClientRectangle.Height <= 0) return;
-                e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-                using (var brush = new System.Drawing.Drawing2D.LinearGradientBrush(
-                    panel2.ClientRectangle,
-                    System.Drawing.Color.FromArgb(3, 40, 75),
-                    System.Drawing.Color.FromArgb(3, 62, 106), 0F))
-                    e.Graphics.FillRectangle(brush, panel2.ClientRectangle);
+                if (panel2.ClientRectangle.Width <= 0 ||
+                    panel2.ClientRectangle.Height <= 0)
+                    return;
 
-                // Subtle lower-right blue sweep, as in the reference header.
-                using (var sweep = new System.Drawing.Drawing2D.GraphicsPath())
+                e.Graphics.SmoothingMode =
+                    System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+
+                using (var brush =
+                    new System.Drawing.Drawing2D.LinearGradientBrush(
+                        panel2.ClientRectangle,
+                        System.Drawing.Color.FromArgb(3, 40, 75),
+                        System.Drawing.Color.FromArgb(3, 62, 106), 0F))
+                {
+                    e.Graphics.FillRectangle(brush, panel2.ClientRectangle);
+                }
+
+                using (var sweep =
+                    new System.Drawing.Drawing2D.GraphicsPath())
                 {
                     int w = panel2.ClientSize.Width;
                     int h = panel2.ClientSize.Height;
-                    sweep.AddPolygon(new System.Drawing.Point[] {
-                        new System.Drawing.Point(System.Math.Max(0, w - 280), h),
-                        new System.Drawing.Point(w, System.Math.Max(0, h - 45)),
-                        new System.Drawing.Point(w, h)
+
+                    sweep.AddPolygon(new System.Drawing.Point[]
+                    {
+                new System.Drawing.Point(
+                    System.Math.Max(0, w - 280), h),
+
+                new System.Drawing.Point(w,
+                    System.Math.Max(0, h - 45)),
+
+                new System.Drawing.Point(w, h)
                     });
-                    using (var sb = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(25, 0, 128, 216)))
+
+                    using (var sb =
+                        new System.Drawing.SolidBrush(
+                            System.Drawing.Color.FromArgb(25, 0, 128, 216)))
+                    {
                         e.Graphics.FillPath(sb, sweep);
+                    }
                 }
             };
-            // Add ManagePatientsHeaderIcon.png to Project Properties > Resources
-            // with the exact resource name ManagePatientsHeaderIcon.
+
+            // Keep header coordinates predictable in both languages.
+            // RTL is applied to the text controls, not to the parent panel.
+            panel2.RightToLeft = System.Windows.Forms.RightToLeft.No;
+
             var medicalIcon = new System.Windows.Forms.PictureBox
             {
-                Location = new System.Drawing.Point(24, 10),
                 Size = new System.Drawing.Size(90, 90),
                 BackColor = System.Drawing.Color.Transparent,
                 SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom,
-                Image = global::Clinic.Properties.Resources.ManagePatientsHeaderIcon
+                Image = global::Clinic.Properties.Resources.ManagePatientsHeaderIcon,
+                Anchor = System.Windows.Forms.AnchorStyles.Top |
+                         System.Windows.Forms.AnchorStyles.Right
             };
+
             panel2.Controls.Add(medicalIcon);
+
             lblTitle.Text = "Manage Patients";
             lblTitle.AutoSize = true;
-            lblTitle.Location = new System.Drawing.Point(140, 13);
             lblTitle.BackColor = System.Drawing.Color.Transparent;
             lblTitle.ForeColor = white;
-            lblTitle.Font = new System.Drawing.Font("Segoe UI", 23F, System.Drawing.FontStyle.Bold);
+            lblTitle.Font = new System.Drawing.Font(
+                "Segoe UI", 23F, System.Drawing.FontStyle.Bold);
+
             panel2.Controls.Add(lblTitle);
-            var subtitle = UiLabel("View, search, add, update and manage patients in the clinic", 10F,
-                System.Drawing.Color.FromArgb(220, 232, 247), false);
-            subtitle.Location = new System.Drawing.Point(142, 69);
+
+            var subtitle = UiLabel(
+                "View, search, add, update and manage patients in the clinic",
+                10F,
+                System.Drawing.Color.FromArgb(220, 232, 247),
+                false);
+
             panel2.Controls.Add(subtitle);
+
+            // Header layout for both languages.
+            // Arabic: icon on the right; both text lines centered.
+            // English: retain the original icon-left / text-right layout.
+            System.Action ArrangeHeader = () =>
+            {
+                int headerWidth = panel2.ClientSize.Width;
+                if (headerWidth <= 0)
+                    return;
+
+                if (isArabic)
+                {
+                    // Medical icon at the far right with a fixed margin.
+                    medicalIcon.Location = new System.Drawing.Point(
+                        headerWidth - medicalIcon.Width - 24, 9);
+
+                    // Center the title in a fixed-width area around the
+                    // horizontal center, so it cannot collide with the icon.
+                    lblTitle.AutoSize = false;
+                    lblTitle.Size = new System.Drawing.Size(700, 55);
+                    lblTitle.Location = new System.Drawing.Point(
+                        (headerWidth - lblTitle.Width) / 2, 5);
+                    lblTitle.RightToLeft =
+                        System.Windows.Forms.RightToLeft.Yes;
+                    lblTitle.TextAlign =
+                        System.Drawing.ContentAlignment.MiddleCenter;
+                    lblTitle.Anchor =
+                        System.Windows.Forms.AnchorStyles.Top |
+                        System.Windows.Forms.AnchorStyles.Left |
+                        System.Windows.Forms.AnchorStyles.Right;
+
+                    // Center subtitle on the same horizontal center.
+                    subtitle.AutoSize = false;
+                    subtitle.Size = new System.Drawing.Size(
+                        System.Math.Max(200, headerWidth - 220), 32);
+                    subtitle.Location = new System.Drawing.Point(
+                        (headerWidth - subtitle.Width) / 2, 69);
+                    subtitle.RightToLeft =
+                        System.Windows.Forms.RightToLeft.Yes;
+                    subtitle.TextAlign =
+                        System.Drawing.ContentAlignment.MiddleCenter;
+                    subtitle.Anchor =
+                        System.Windows.Forms.AnchorStyles.Top |
+                        System.Windows.Forms.AnchorStyles.Left |
+                        System.Windows.Forms.AnchorStyles.Right;
+                }
+                else
+                {
+                    // Original English layout.
+                    medicalIcon.Location =
+                        new System.Drawing.Point(24, 9);
+
+                    lblTitle.AutoSize = true;
+                    lblTitle.RightToLeft =
+                        System.Windows.Forms.RightToLeft.No;
+                    lblTitle.TextAlign =
+                        System.Drawing.ContentAlignment.MiddleLeft;
+                    lblTitle.Location =
+                        new System.Drawing.Point(140, 13);
+
+                    subtitle.AutoSize = true;
+                    subtitle.RightToLeft =
+                        System.Windows.Forms.RightToLeft.No;
+                    subtitle.TextAlign =
+                        System.Drawing.ContentAlignment.MiddleLeft;
+                    subtitle.Location =
+                        new System.Drawing.Point(142, 69);
+                }
+            };
+
+            panel2.Resize += (sender, e) => ArrangeHeader();
+            lblTitle.TextChanged += (sender, e) => ArrangeHeader();
+            subtitle.TextChanged += (sender, e) => ArrangeHeader();
+
+            ArrangeHeader();
+
+            // EXIT BUTTON
             btnExit.Image = null;
             btnExit.Text = "×";
             btnExit.Font = new System.Drawing.Font("Segoe UI", 23F);
@@ -460,11 +576,18 @@ namespace Clinic.Patient
             btnExit.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             btnExit.FlatAppearance.BorderSize = 0;
             btnExit.Size = new System.Drawing.Size(50, 50);
-            btnExit.Location = new System.Drawing.Point(ClientSize.Width - 69, 25);
-            btnExit.Anchor = System.Windows.Forms.AnchorStyles.Right | System.Windows.Forms.AnchorStyles.Top;
+            btnExit.Anchor =
+                System.Windows.Forms.AnchorStyles.Top |
+                (isArabic
+                    ? System.Windows.Forms.AnchorStyles.Left
+                    : System.Windows.Forms.AnchorStyles.Right);
+
             panel2.Controls.Add(btnExit);
 
-            // Footer is outside the main content area and always visible.
+            // ==========================================
+            // FOOTER
+            // ==========================================
+
             var footer = new System.Windows.Forms.Panel
             {
                 Dock = System.Windows.Forms.DockStyle.None,
@@ -472,48 +595,90 @@ namespace Clinic.Patient
                 BackColor = pale,
                 Padding = new System.Windows.Forms.Padding(15, 10, 23, 10)
             };
-            btnClose.Dock = System.Windows.Forms.DockStyle.Right;
+
+            btnClose.Dock = isArabic
+                ? System.Windows.Forms.DockStyle.Left
+                : System.Windows.Forms.DockStyle.Right;
+
             btnClose.Width = 172;
             btnClose.Image = null;
             btnClose.Text = "Close";
-            btnClose.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            btnClose.RightToLeft = isArabic
+                ? System.Windows.Forms.RightToLeft.Yes
+                : System.Windows.Forms.RightToLeft.No;
+
+            btnClose.TextAlign =
+                System.Drawing.ContentAlignment.MiddleCenter;
+
             btnClose.BackColor = white;
             btnClose.ForeColor = navy;
-            btnClose.Font = new System.Drawing.Font("Segoe UI Semibold", 11F, System.Drawing.FontStyle.Bold);
-            btnClose.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            btnClose.Font = new System.Drawing.Font(
+                "Segoe UI Semibold", 11F,
+                System.Drawing.FontStyle.Bold);
+
+            btnClose.FlatStyle =
+                System.Windows.Forms.FlatStyle.Flat;
+
             btnClose.FlatAppearance.BorderSize = 0;
-            btnClose.FlatAppearance.MouseOverBackColor = white;
-            btnClose.FlatAppearance.MouseDownBackColor = white;
             btnClose.UseVisualStyleBackColor = false;
             btnClose.Margin = new System.Windows.Forms.Padding(0);
-            // Draw the entire rounded outline ourselves; no Region clipping of its edges.
+
             btnClose.Paint += (sender, e) =>
             {
                 var g = e.Graphics;
-                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-                var rect = new System.Drawing.Rectangle(2, 2, btnClose.Width - 5, btnClose.Height - 5);
+                g.SmoothingMode =
+                    System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+
+                var rect = new System.Drawing.Rectangle(
+                    2, 2, btnClose.Width - 5, btnClose.Height - 5);
+
                 using (var path = RoundedRectanglePath(rect, 13))
-                using (var fill = new System.Drawing.SolidBrush(System.Drawing.Color.White))
-                using (var outline = new System.Drawing.Pen(System.Drawing.Color.FromArgb(159, 192, 226), 1.5F))
+                using (var fill = new System.Drawing.SolidBrush(white))
+                using (var outline = new System.Drawing.Pen(
+                    System.Drawing.Color.FromArgb(159, 192, 226), 1.5F))
                 {
                     g.FillPath(fill, path);
                     g.DrawPath(outline, path);
                 }
-                using (var pen = new System.Drawing.Pen(System.Drawing.Color.FromArgb(12, 102, 189), 1.8F))
+
+                int cx = isArabic ? btnClose.Width - 38 : 38;
+                int cy = btnClose.Height / 2;
+
+                using (var pen = new System.Drawing.Pen(
+                    System.Drawing.Color.FromArgb(12, 102, 189), 1.8F))
                 {
-                    var cx = 38;
-                    var cy = btnClose.Height / 2;
                     g.DrawEllipse(pen, cx - 11, cy - 11, 22, 22);
                     g.DrawLine(pen, cx - 4, cy - 4, cx + 4, cy + 4);
                     g.DrawLine(pen, cx + 4, cy - 4, cx - 4, cy + 4);
                 }
-                System.Windows.Forms.TextRenderer.DrawText(g, "Close", btnClose.Font,
-                    new System.Drawing.Rectangle(60, 0, btnClose.Width - 68, btnClose.Height),
-                    navy, System.Windows.Forms.TextFormatFlags.VerticalCenter |
-                    System.Windows.Forms.TextFormatFlags.Left |
+
+                string closeText = TranslationClass.Translate(
+                    "Close", isArabic);
+
+                var textRect = isArabic
+                    ? new System.Drawing.Rectangle(5, 0,
+                        btnClose.Width - 65, btnClose.Height)
+                    : new System.Drawing.Rectangle(60, 0,
+                        btnClose.Width - 68, btnClose.Height);
+
+                System.Windows.Forms.TextRenderer.DrawText(
+                    g,
+                    closeText,
+                    btnClose.Font,
+                    textRect,
+                    navy,
+                    System.Windows.Forms.TextFormatFlags.VerticalCenter |
+                    (isArabic
+                        ? System.Windows.Forms.TextFormatFlags.Right
+                        : System.Windows.Forms.TextFormatFlags.Left) |
                     System.Windows.Forms.TextFormatFlags.SingleLine);
             };
+
             footer.Controls.Add(btnClose);
+
+            // ==========================================
+            // MAIN LAYOUT
+            // ==========================================
 
             var main = new System.Windows.Forms.TableLayoutPanel
             {
@@ -523,25 +688,63 @@ namespace Clinic.Patient
                 ColumnCount = 2,
                 RowCount = 1
             };
-            main.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 70F));
-            main.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 30F));
-            main.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+
+            // Arabic: actions on left, patient list on right.
+            // English: patient list on left, actions on right.
+
+            if (isArabic)
+            {
+                main.ColumnStyles.Add(
+                    new System.Windows.Forms.ColumnStyle(
+                        System.Windows.Forms.SizeType.Percent, 30F));
+
+                main.ColumnStyles.Add(
+                    new System.Windows.Forms.ColumnStyle(
+                        System.Windows.Forms.SizeType.Percent, 70F));
+            }
+            else
+            {
+                main.ColumnStyles.Add(
+                    new System.Windows.Forms.ColumnStyle(
+                        System.Windows.Forms.SizeType.Percent, 70F));
+
+                main.ColumnStyles.Add(
+                    new System.Windows.Forms.ColumnStyle(
+                        System.Windows.Forms.SizeType.Percent, 30F));
+            }
+
+            main.RowStyles.Add(
+                new System.Windows.Forms.RowStyle(
+                    System.Windows.Forms.SizeType.Percent, 100F));
+
             Controls.Add(main);
             Controls.Add(footer);
             Controls.Add(panel2);
-            // Explicit root layout avoids WinForms docking/z-order overlap.
-            // Header, main content, and footer never occupy the same pixels.
-            System.Action arrangeRoot = () =>
+
+            System.Action ArrangeRoot = () =>
             {
-                int w = this.ClientSize.Width;
-                int h = this.ClientSize.Height;
+                int w = ClientSize.Width;
+                int h = ClientSize.Height;
+
                 panel2.SetBounds(0, 0, w, 108);
                 footer.SetBounds(0, h - 67, w, 67);
-                main.SetBounds(0, 108, w, System.Math.Max(0, h - 175));
-                btnExit.Location = new System.Drawing.Point(panel2.ClientSize.Width - 69, 25);
+
+                main.SetBounds(
+                    0, 108, w,
+                    System.Math.Max(0, h - 175));
+
+                btnExit.Location = new System.Drawing.Point(
+                    isArabic ? 19 : panel2.ClientSize.Width - 69, 25);
+
+                ArrangeHeader();
             };
-            this.Resize += (sender, e) => arrangeRoot();
-            arrangeRoot();
+
+            this.Resize += (sender, e) => ArrangeRoot();
+            ArrangeRoot();
+
+            // ==========================================
+            // PATIENT LIST / SEARCH SIDE
+            // ==========================================
 
             var left = new System.Windows.Forms.TableLayoutPanel
             {
@@ -551,104 +754,249 @@ namespace Clinic.Patient
                 RowCount = 2,
                 Margin = new System.Windows.Forms.Padding(0, 0, 12, 0)
             };
-            left.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 155F));
-            left.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            main.Controls.Add(left, 0, 0);
 
+            left.RowStyles.Add(
+                new System.Windows.Forms.RowStyle(
+                    System.Windows.Forms.SizeType.Absolute, 155F));
+
+            left.RowStyles.Add(
+                new System.Windows.Forms.RowStyle(
+                    System.Windows.Forms.SizeType.Percent, 100F));
+
+            main.Controls.Add(left, isArabic ? 1 : 0, 0);
+
+            // SEARCH CARD
             var search = UiCard();
             search.Margin = new System.Windows.Forms.Padding(0, 0, 0, 14);
-            var searchHeading = UiHeading("⌕", "Search Filter", blue, navy);
+
+            var searchHeading = UiHeading(
+                "⌕", "Search Filter", blue, navy);
+
             searchHeading.Dock = System.Windows.Forms.DockStyle.Top;
             search.Controls.Add(searchHeading);
+
             label1.Text = "Filter By:";
             label1.AutoSize = true;
-            label1.Font = new System.Drawing.Font("Segoe UI Semibold", 11F);
+            label1.Font = new System.Drawing.Font(
+                "Segoe UI Semibold", 11F);
+
             label1.ForeColor = navy;
-            label1.Location = new System.Drawing.Point(24, 88);
-            search.Controls.Add(label1);
-            cbFilterBy.Location = new System.Drawing.Point(136, 81);
-            cbFilterBy.Size = new System.Drawing.Size(235, 34);
+
+            cbFilterBy.Size = new System.Drawing.Size(205, 34);
             cbFilterBy.Font = new System.Drawing.Font("Segoe UI", 11F);
             cbFilterBy.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            search.Controls.Add(cbFilterBy);
-            txtFilterValue.Location = new System.Drawing.Point(386, 81);
+
             txtFilterValue.Size = new System.Drawing.Size(235, 34);
             txtFilterValue.Font = new System.Drawing.Font("Segoe UI", 11F);
-            search.Controls.Add(txtFilterValue);
-            cbBloodType.Location = txtFilterValue.Location;
+
             cbBloodType.Size = txtFilterValue.Size;
+
+            label1.RightToLeft = isArabic
+                ? System.Windows.Forms.RightToLeft.Yes
+                : System.Windows.Forms.RightToLeft.No;
+
+            label1.TextAlign = isArabic
+                ? System.Drawing.ContentAlignment.MiddleRight
+                : System.Drawing.ContentAlignment.MiddleLeft;
+
+            cbFilterBy.RightToLeft = label1.RightToLeft;
+            txtFilterValue.RightToLeft = label1.RightToLeft;
+            cbBloodType.RightToLeft = label1.RightToLeft;
+
+            search.Controls.Add(label1);
+            search.Controls.Add(cbFilterBy);
+            search.Controls.Add(txtFilterValue);
             search.Controls.Add(cbBloodType);
-            search.Resize += (sender, e) =>
+
+            System.Action ArrangeSearch = () =>
             {
-                int width = System.Math.Max(120, search.ClientSize.Width - 413);
-                txtFilterValue.Width = width;
-                cbBloodType.Width = width;
+                int w = search.ClientSize.Width;
+
+                int labelWidth = label1.Width;
+                int comboWidth = 205;
+                int gap = 12;
+                int inputWidth = System.Math.Max(
+                    120, System.Math.Min(235,
+                        w - labelWidth - comboWidth - 4 * gap - 30));
+
+                if (isArabic)
+                {
+                    label1.Location = new System.Drawing.Point(
+                        w - labelWidth - 24, 88);
+
+                    cbFilterBy.Location = new System.Drawing.Point(
+                        label1.Left - gap - comboWidth, 81);
+
+                    txtFilterValue.Location = new System.Drawing.Point(
+                        cbFilterBy.Left - gap - inputWidth, 81);
+                }
+                else
+                {
+                    label1.Location =
+                        new System.Drawing.Point(24, 88);
+
+                    cbFilterBy.Location =
+                        new System.Drawing.Point(
+                            label1.Right + gap, 81);
+
+                    txtFilterValue.Location =
+                        new System.Drawing.Point(
+                            cbFilterBy.Right + gap, 81);
+                }
+
+                cbFilterBy.Width = comboWidth;
+                txtFilterValue.Width = inputWidth;
+                cbBloodType.Location = txtFilterValue.Location;
+                cbBloodType.Width = inputWidth;
             };
+
+            search.Resize += (sender, e) => ArrangeSearch();
+            ArrangeSearch();
+
             left.Controls.Add(search, 0, 0);
 
+            // PATIENT LIST CARD
             var list = UiCard();
             list.Margin = new System.Windows.Forms.Padding(0);
-            var listHeading = UiHeading("☷", "Patients List", blue, navy);
+
+            var listHeading = UiHeading(
+                "☷", "Patients List", blue, navy);
+
             listHeading.Dock = System.Windows.Forms.DockStyle.Top;
             list.Controls.Add(listHeading);
+
             var recordFooter = new System.Windows.Forms.Panel
             {
                 Dock = System.Windows.Forms.DockStyle.Bottom,
                 Height = 40,
                 BackColor = white
             };
+
             label2.Text = "# Records:";
-            label2.Location = new System.Drawing.Point(20, 9);
             label2.AutoSize = true;
             label2.ForeColor = muted;
-            lblRecordsCount.Location = new System.Drawing.Point(119, 9);
+
             lblRecordsCount.AutoSize = true;
             lblRecordsCount.ForeColor = blue;
+
+            label2.RightToLeft = isArabic
+                ? System.Windows.Forms.RightToLeft.Yes
+                : System.Windows.Forms.RightToLeft.No;
+
+            label2.TextAlign = isArabic
+                ? System.Drawing.ContentAlignment.MiddleRight
+                : System.Drawing.ContentAlignment.MiddleLeft;
+
             recordFooter.Controls.Add(label2);
             recordFooter.Controls.Add(lblRecordsCount);
+
+            System.Action ArrangeRecordFooter = () =>
+            {
+                if (isArabic)
+                {
+                    label2.Location = new System.Drawing.Point(
+                        recordFooter.ClientSize.Width - label2.Width - 20, 9);
+
+                    lblRecordsCount.Location = new System.Drawing.Point(
+                        label2.Left - lblRecordsCount.Width - 12, 9);
+                }
+                else
+                {
+                    label2.Location = new System.Drawing.Point(20, 9);
+
+                    lblRecordsCount.Location =
+                        new System.Drawing.Point(119, 9);
+                }
+            };
+
+            recordFooter.Resize += (sender, e) =>
+                ArrangeRecordFooter();
+
+            label2.TextChanged += (sender, e) =>
+                ArrangeRecordFooter();
+
+            ArrangeRecordFooter();
+
             list.Controls.Add(recordFooter);
+
+            // PATIENT GRID
             dgvPatient.Dock = System.Windows.Forms.DockStyle.Fill;
             dgvPatient.BorderStyle = System.Windows.Forms.BorderStyle.None;
             dgvPatient.BackgroundColor = white;
             dgvPatient.EnableHeadersVisualStyles = false;
-            dgvPatient.ColumnHeadersDefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(8, 95, 161);
+
+            dgvPatient.RightToLeft = isArabic
+                ? System.Windows.Forms.RightToLeft.Yes
+                : System.Windows.Forms.RightToLeft.No;
+
+            dgvPatient.ColumnHeadersDefaultCellStyle.BackColor =
+                System.Drawing.Color.FromArgb(8, 95, 161);
+
             dgvPatient.ColumnHeadersDefaultCellStyle.ForeColor = white;
-            dgvPatient.ColumnHeadersDefaultCellStyle.SelectionBackColor = System.Drawing.Color.FromArgb(8, 95, 161);
+
+            dgvPatient.ColumnHeadersDefaultCellStyle.SelectionBackColor =
+                System.Drawing.Color.FromArgb(8, 95, 161);
+
             dgvPatient.ColumnHeadersDefaultCellStyle.SelectionForeColor = white;
-            dgvPatient.ColumnHeadersDefaultCellStyle.Font = new System.Drawing.Font("Segoe UI Semibold", 10F, System.Drawing.FontStyle.Bold);
+
+            dgvPatient.ColumnHeadersDefaultCellStyle.Font =
+                new System.Drawing.Font(
+                    "Segoe UI Semibold", 10F,
+                    System.Drawing.FontStyle.Bold);
+
+            dgvPatient.ColumnHeadersDefaultCellStyle.Alignment =
+                isArabic
+                    ? System.Windows.Forms.DataGridViewContentAlignment.MiddleRight
+                    : System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
+
+            dgvPatient.DefaultCellStyle.Alignment =
+                isArabic
+                    ? System.Windows.Forms.DataGridViewContentAlignment.MiddleRight
+                    : System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
+
+            dgvPatient.RowsDefaultCellStyle.Alignment =
+                dgvPatient.DefaultCellStyle.Alignment;
+
             dgvPatient.ColumnHeadersHeight = 50;
             dgvPatient.RowTemplate.Height = 43;
-            dgvPatient.DefaultCellStyle.Font = new System.Drawing.Font("Segoe UI", 10F);
-            dgvPatient.DefaultCellStyle.SelectionBackColor = System.Drawing.Color.FromArgb(215, 235, 255);
+
+            dgvPatient.DefaultCellStyle.Font =
+                new System.Drawing.Font("Segoe UI", 10F);
+
+            dgvPatient.DefaultCellStyle.SelectionBackColor =
+                System.Drawing.Color.FromArgb(215, 235, 255);
+
             dgvPatient.DefaultCellStyle.SelectionForeColor = navy;
-            dgvPatient.AlternatingRowsDefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(237, 246, 255);
-            dgvPatient.GridColor = System.Drawing.Color.FromArgb(229, 239, 251);
-            dgvPatient.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
-            // CHANGED: Correct grid docking order.
-            list.Controls.Add(dgvPatient);
 
-            listHeading.Dock = System.Windows.Forms.DockStyle.Top;
-            recordFooter.Dock = System.Windows.Forms.DockStyle.Bottom;
-            dgvPatient.Dock = System.Windows.Forms.DockStyle.Fill;
+            dgvPatient.AlternatingRowsDefaultCellStyle.BackColor =
+                System.Drawing.Color.FromArgb(237, 246, 255);
 
-            // Fill control must be at index 0.
-            list.Controls.SetChildIndex(dgvPatient, 0);
-            list.Controls.SetChildIndex(recordFooter, 1);
-            list.Controls.SetChildIndex(listHeading, 2);
+            dgvPatient.GridColor =
+                System.Drawing.Color.FromArgb(229, 239, 251);
 
-            // CHANGED: Ensure column headers are visible.
+            dgvPatient.AutoSizeColumnsMode =
+                System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
+
             dgvPatient.ColumnHeadersVisible = true;
-            dgvPatient.ColumnHeadersHeight = 48;
 
             dgvPatient.ColumnHeadersHeightSizeMode =
-                System.Windows.Forms
-                .DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+                System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
 
             dgvPatient.ScrollBars =
                 System.Windows.Forms.ScrollBars.Both;
 
+            list.Controls.Add(dgvPatient);
+
+            list.Controls.SetChildIndex(dgvPatient, 0);
+            list.Controls.SetChildIndex(recordFooter, 1);
+            list.Controls.SetChildIndex(listHeading, 2);
+
             left.Controls.Add(list, 0, 1);
-            list.PerformLayout();
+
+            // ==========================================
+            // ACTIONS / SELECTED PATIENT SIDE
+            // ==========================================
+
             var right = new System.Windows.Forms.TableLayoutPanel
             {
                 Dock = System.Windows.Forms.DockStyle.Fill,
@@ -657,15 +1005,27 @@ namespace Clinic.Patient
                 RowCount = 2,
                 Margin = new System.Windows.Forms.Padding(0)
             };
-            right.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 278F));
-            right.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            main.Controls.Add(right, 1, 0);
 
+            right.RowStyles.Add(
+                new System.Windows.Forms.RowStyle(
+                    System.Windows.Forms.SizeType.Absolute, 278F));
+
+            right.RowStyles.Add(
+                new System.Windows.Forms.RowStyle(
+                    System.Windows.Forms.SizeType.Percent, 100F));
+
+            main.Controls.Add(right, isArabic ? 0 : 1, 0);
+
+            // ACTIONS CARD
             var actions = UiCard();
             actions.Margin = new System.Windows.Forms.Padding(0, 0, 0, 14);
-            var actionsHeading = UiHeading("⚙", "Patient Actions", blue, navy);
+
+            var actionsHeading = UiHeading(
+                "⚙", "Patient Actions", blue, navy);
+
             actionsHeading.Dock = System.Windows.Forms.DockStyle.Top;
             actions.Controls.Add(actionsHeading);
+
             var grid = new System.Windows.Forms.TableLayoutPanel
             {
                 Dock = System.Windows.Forms.DockStyle.Bottom,
@@ -673,62 +1033,163 @@ namespace Clinic.Patient
                 ColumnCount = 2,
                 RowCount = 2,
                 BackColor = white,
-                Padding = new System.Windows.Forms.Padding(12, 0, 12, 12)
+                Padding = new System.Windows.Forms.Padding(12, 0, 12, 12),
+                RightToLeft = isArabic
+                    ? System.Windows.Forms.RightToLeft.Yes
+                    : System.Windows.Forms.RightToLeft.No
             };
-            grid.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50));
-            grid.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50));
-            grid.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50));
-            grid.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50));
+
+            grid.ColumnStyles.Add(
+                new System.Windows.Forms.ColumnStyle(
+                    System.Windows.Forms.SizeType.Percent, 50));
+
+            grid.ColumnStyles.Add(
+                new System.Windows.Forms.ColumnStyle(
+                    System.Windows.Forms.SizeType.Percent, 50));
+
+            grid.RowStyles.Add(
+                new System.Windows.Forms.RowStyle(
+                    System.Windows.Forms.SizeType.Percent, 50));
+
+            grid.RowStyles.Add(
+                new System.Windows.Forms.RowStyle(
+                    System.Windows.Forms.SizeType.Percent, 50));
+
             btnAddPatient.Image = null;
             btnAddPatient.Text = "✚  Add New\nPatient";
-            StyleTile(btnAddPatient, System.Drawing.Color.FromArgb(218, 250, 237), System.Drawing.Color.FromArgb(0, 133, 76));
+
+            StyleTile(
+                btnAddPatient,
+                System.Drawing.Color.FromArgb(218, 250, 237),
+                System.Drawing.Color.FromArgb(0, 133, 76));
+
+            btnAddPatient.RightToLeft = grid.RightToLeft;
             grid.Controls.Add(btnAddPatient, 0, 0);
-            var edit = UiAction("✎  Update\nPatient", System.Drawing.Color.FromArgb(225, 239, 255), blue);
+
+            var edit = UiAction(
+                "✎  Update\nPatient",
+                System.Drawing.Color.FromArgb(225, 239, 255),
+                blue);
+
+            edit.RightToLeft = grid.RightToLeft;
             edit.Click += editToolStripMenuItem_Click;
+
             grid.Controls.Add(edit, 1, 0);
-            var view = UiAction("⌕  View\nDetails", System.Drawing.Color.FromArgb(255, 244, 220), System.Drawing.Color.FromArgb(199, 113, 0));
+
+            var view = UiAction(
+                "⌕  View\nDetails",
+                System.Drawing.Color.FromArgb(255, 244, 220),
+                System.Drawing.Color.FromArgb(199, 113, 0));
+
+            view.RightToLeft = grid.RightToLeft;
             view.Click += showDetailsToolStripMenuItem_Click;
+
             grid.Controls.Add(view, 0, 1);
-            var delete = UiAction("⊗  Delete\nPatient", System.Drawing.Color.FromArgb(255, 230, 237), System.Drawing.Color.FromArgb(192, 30, 59));
+
+            var delete = UiAction(
+                "⊗  Delete\nPatient",
+                System.Drawing.Color.FromArgb(255, 230, 237),
+                System.Drawing.Color.FromArgb(192, 30, 59));
+
+            delete.RightToLeft = grid.RightToLeft;
             delete.Click += deleteToolStripMenuItem_Click;
+
             grid.Controls.Add(delete, 1, 1);
+
             actions.Controls.Add(grid);
+
             actions.Controls.SetChildIndex(actionsHeading, 0);
             actions.Controls.SetChildIndex(grid, 1);
+
             right.Controls.Add(actions, 0, 0);
+
+            // ==========================================
+            // SELECTED PATIENT CARD
+            // ==========================================
 
             var selected = UiCard();
             selected.Margin = new System.Windows.Forms.Padding(0);
-            selected.Controls.Add(UiHeading("♙", "Selected Patient", blue, navy));
+
+            var selectedHeading = UiHeading(
+                "♙", "Selected Patient", blue, navy);
+
+            selectedHeading.Dock = System.Windows.Forms.DockStyle.Top;
+
+            selected.Controls.Add(selectedHeading);
+
             var selectedBody = new System.Windows.Forms.Label
             {
                 Dock = System.Windows.Forms.DockStyle.Fill,
-                Text = "Select a row to view patient information",
-                TextAlign = System.Drawing.ContentAlignment.MiddleCenter,
+
+                Text = TranslationClass.Translate(
+                    "Select a row to view patient information", isArabic),
+
+                TextAlign = isArabic
+                    ? System.Drawing.ContentAlignment.MiddleRight
+                    : System.Drawing.ContentAlignment.MiddleLeft,
+
+                RightToLeft = isArabic
+                    ? System.Windows.Forms.RightToLeft.Yes
+                    : System.Windows.Forms.RightToLeft.No,
+
                 ForeColor = muted,
+
                 Font = new System.Drawing.Font("Segoe UI", 11F),
-                Padding = new System.Windows.Forms.Padding(15),
+
+                Padding = new System.Windows.Forms.Padding(25),
+
                 BackColor = white
             };
+
             selected.Controls.Add(selectedBody);
-            // The heading must be docked and placed before the filling body.
-            var selectedHeading = selected.Controls[0];
-            selectedHeading.Dock = System.Windows.Forms.DockStyle.Top;
+
             selected.Controls.SetChildIndex(selectedHeading, 0);
             selected.Controls.SetChildIndex(selectedBody, 1);
+
+            // PATIENT SELECTION EVENT
             dgvPatient.SelectionChanged += (sender, e) =>
             {
-                if (dgvPatient.CurrentRow == null || dgvPatient.CurrentRow.IsNewRow) return;
+                if (dgvPatient.CurrentRow == null ||
+                    dgvPatient.CurrentRow.IsNewRow)
+                    return;
+
                 var row = dgvPatient.CurrentRow;
+
                 string id = dgvPatient.Columns.Contains("PatientID")
-                    ? System.Convert.ToString(row.Cells["PatientID"].Value) : "";
-                string name = dgvPatient.Columns.Contains("FullName")
-                    ? System.Convert.ToString(row.Cells["FullName"].Value) : "";
-                selectedBody.Text = "Patient ID: " + id + "\n" + name + "\n\nRight-click for more options";
+                    ? System.Convert.ToString(
+                        row.Cells["PatientID"].Value) : "";
+
+                if (isArabic)
+                {
+                    selectedBody.RightToLeft =
+                        System.Windows.Forms.RightToLeft.Yes;
+
+                    selectedBody.TextAlign =
+                        System.Drawing.ContentAlignment.MiddleRight;
+
+                    selectedBody.Text =
+                        "رقم المريض: " + id +
+                        "\n\nانقر بزر الفأرة الأيمن على صف لعرض المزيد من الخيارات";
+                }
+                else
+                {
+                    selectedBody.RightToLeft =
+                        System.Windows.Forms.RightToLeft.No;
+
+                    selectedBody.TextAlign =
+                        System.Drawing.ContentAlignment.MiddleLeft;
+
+                    selectedBody.Text =
+                        "Patient ID: " + id +
+                        "\n\nRight-click for more options";
+                }
             };
+
             right.Controls.Add(selected, 0, 1);
+
             this.ResumeLayout(true);
         }
+
 
         private static System.Windows.Forms.Panel UiCard()
         {
@@ -755,15 +1216,21 @@ namespace Clinic.Patient
             };
         }
 
-        private static System.Windows.Forms.Panel UiHeading(string icon, string title,
-            System.Drawing.Color iconColor, System.Drawing.Color textColor)
+
+        private static System.Windows.Forms.Panel UiHeading(
+            string icon,
+            string title,
+            System.Drawing.Color iconColor,
+            System.Drawing.Color textColor)
         {
+            bool isArabic = TranslationClass.IsArabic;
+
             var panel = new System.Windows.Forms.Panel
             {
                 Height = 66,
                 BackColor = System.Drawing.Color.FromArgb(233, 243, 255)
             };
-            // Docked row avoids the first letter being covered by the icon at DPI scaling.
+
             var layout = new System.Windows.Forms.TableLayoutPanel
             {
                 Dock = System.Windows.Forms.DockStyle.Fill,
@@ -771,40 +1238,76 @@ namespace Clinic.Patient
                 RowCount = 1,
                 BackColor = System.Drawing.Color.Transparent,
                 Padding = new System.Windows.Forms.Padding(18, 0, 10, 0),
-                Margin = new System.Windows.Forms.Padding(0)
+                Margin = new System.Windows.Forms.Padding(0),
+
+                RightToLeft = isArabic
+                    ? System.Windows.Forms.RightToLeft.Yes
+                    : System.Windows.Forms.RightToLeft.No
             };
-            layout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(
-                System.Windows.Forms.SizeType.Absolute, 52F));
-            layout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(
-                System.Windows.Forms.SizeType.Percent, 100F));
-            layout.RowStyles.Add(new System.Windows.Forms.RowStyle(
-                System.Windows.Forms.SizeType.Percent, 100F));
+
+            layout.ColumnStyles.Add(
+                new System.Windows.Forms.ColumnStyle(
+                    System.Windows.Forms.SizeType.Absolute, 52F));
+
+            layout.ColumnStyles.Add(
+                new System.Windows.Forms.ColumnStyle(
+                    System.Windows.Forms.SizeType.Percent, 100F));
+
+            layout.RowStyles.Add(
+                new System.Windows.Forms.RowStyle(
+                    System.Windows.Forms.SizeType.Percent, 100F));
+
             var symbol = new System.Windows.Forms.Label
             {
                 Text = icon,
                 Dock = System.Windows.Forms.DockStyle.Fill,
-                Font = new System.Drawing.Font("Segoe UI Symbol", 23F, System.Drawing.FontStyle.Regular),
+
+                Font = new System.Drawing.Font(
+                    "Segoe UI Symbol", 23F),
+
                 ForeColor = iconColor,
-                TextAlign = System.Drawing.ContentAlignment.MiddleCenter,
+
+                TextAlign =
+                    System.Drawing.ContentAlignment.MiddleCenter,
+
                 Margin = new System.Windows.Forms.Padding(0),
                 AutoSize = false
             };
+
             var heading = new System.Windows.Forms.Label
             {
-                Text = title,
+                Text = TranslationClass.Translate(title, isArabic),
+
                 Dock = System.Windows.Forms.DockStyle.Fill,
-                Font = new System.Drawing.Font("Segoe UI Semibold", 15F, System.Drawing.FontStyle.Bold),
+
+                Font = new System.Drawing.Font(
+                    "Segoe UI Semibold", 15F,
+                    System.Drawing.FontStyle.Bold),
+
                 ForeColor = textColor,
-                TextAlign = System.Drawing.ContentAlignment.MiddleLeft,
-                Margin = new System.Windows.Forms.Padding(8, 0, 0, 0),
+
+                RightToLeft = isArabic
+                    ? System.Windows.Forms.RightToLeft.Yes
+                    : System.Windows.Forms.RightToLeft.No,
+
+                TextAlign = isArabic
+                    ? System.Drawing.ContentAlignment.MiddleRight
+                    : System.Drawing.ContentAlignment.MiddleLeft,
+
+                Margin = new System.Windows.Forms.Padding(8, 0, 8, 0),
+
                 AutoSize = false,
                 AutoEllipsis = true
             };
+
             layout.Controls.Add(symbol, 0, 0);
             layout.Controls.Add(heading, 1, 0);
+
             panel.Controls.Add(layout);
+
             return panel;
         }
+
 
         private static System.Drawing.Drawing2D.GraphicsPath RoundedRectanglePath(
             System.Drawing.Rectangle rect, int radius)
