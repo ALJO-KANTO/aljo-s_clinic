@@ -16,6 +16,28 @@ namespace Clinic.Doctor
         public frmDoctorInfo(int DoctorID)
         {
             InitializeComponent();
+
+            bool isArabic = TranslationClass.IsArabic;
+
+            if (isArabic)
+            {
+                this.RightToLeft = RightToLeft.Yes;
+                this.RightToLeftLayout = true;
+
+                lblTitle.Text = "تفاصيل الطبيب";
+                lblTitle.TextAlign = ContentAlignment.MiddleCenter;
+
+                btnClose.Text = "إغلاق";
+            }
+            else
+            {
+                this.RightToLeft = RightToLeft.No;
+                this.RightToLeftLayout = false;
+
+                lblTitle.Text = "Doctor Details";
+                btnClose.Text = "Close";
+            }
+
             ctrDoctorCardInfo1.LoadDoctorInfo(DoctorID);
         }
 

@@ -1377,6 +1377,8 @@ namespace Clinic
             { "Employee Name", "اسم الموظف" },
             { "Salary", "الراتب" },
            {"Selected Tests", "الفحوصات المختارة" },
+            {"Selected Tests:", "الفحوصات المختارة" },
+
            {"Create Requests", "إنشاء طلبات" },
            {"Search Lab Tests", "البحث عن الفحوصات المخبرية" },
            {"Lab Tests", "الفحوصات المخبرية" },
@@ -1556,7 +1558,21 @@ namespace Clinic
            {"Radiology","الأشعة" },
            {"Employee updated successfully.","تم تحديث بيانات الموظف بنجاح" },
            {"Success", "نجاح"},
-           {"Update Patient Info","تحديث بيانات المريض" }
+           {"Update Patient Info","تحديث بيانات المريض" },
+           { "No Specialization Found", "لم يتم العثور على تخصص" },
+{ "Doctor ID :", "رقم الطبيب:" },
+{ "Specialization:", "التخصص:" },
+{ "Consultation Fees:", "رسوم الاستشارة:" },
+{ "License No:", "رقم الترخيص:" },
+{ "WorkingDays:", "أيام العمل:" },
+{ "Status:", "الحالة:" },
+{ "Doctor Information", "معلومات الطبيب" },
+{ "Doctor Details", "تفاصيل الطبيب" },
+{ "Close", "إغلاق" },
+{ "Active", "نشط" },
+{ "Inactive", "غير نشط" },
+           {"End Time","وقت الانتهاء" },
+           {"Start Time","وقت البدء" }
 
         };
         public static bool IsArabic { get; set; } = false;

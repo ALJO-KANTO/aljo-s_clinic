@@ -1,14 +1,8 @@
-﻿using Clinic_Business;
+﻿
+using Clinic_Business;
 using System;
-using System.Collections.Generic;
-using System.ComponentModel;
 using System.Data;
-using System.Diagnostics;
 using System.Drawing;
-using System.Globalization;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace Clinic.Controls
@@ -17,9 +11,23 @@ namespace Clinic.Controls
     {
         private int _DoctorID;
         private clsDoctor _Doctor;
+
+        private bool IsArabic
+        {
+            get { return TranslationClass.IsArabic; }
+        }
+
+        private string T(string text)
+        {
+            return TranslationClass.Translate(text, IsArabic);
+        }
+
         public ctrDoctorCardInfo()
         {
             InitializeComponent();
+
+            // Translate static labels when the control loads.
+            TranslateStaticLabels();
         }
 
         public int DoctorID
@@ -30,6 +38,66 @@ namespace Clinic.Controls
         public clsDoctor SelectedDoctor
         {
             get { return _Doctor; }
+        }
+
+        private void TranslateStaticLabels()
+        {
+            if (!IsArabic)
+                return;
+
+            // Translate all static labels.
+            // Add the actual designer label names here
+            // after checking ctrDoctorCardInfo.Designer.cs.
+
+            foreach (Control ctrl in GetAllControls(this))
+            {
+                if (ctrl is Label)
+                {
+                    string originalText = ctrl.Tag as string;
+
+                    if (originalText == null)
+                    {
+                        originalText = ctrl.Text;
+                        ctrl.Tag = originalText;
+                    }
+
+                    ctrl.Text = T(originalText);
+                    ctrl.RightToLeft = RightToLeft.Yes;
+                    ((Label)ctrl).TextAlign = ContentAlignment.MiddleCenter;
+                }
+
+                if (ctrl is GroupBox)
+                {
+                    ctrl.Text = T(ctrl.Text);
+                    ctrl.RightToLeft = RightToLeft.Yes;
+                }
+            }
+            if (IsArabic)
+            {
+                foreach (Control ctrl in GetAllControls(this))
+                {
+                    if (ctrl is Label lbl)
+                    {
+                        if (lbl.Text.Contains("Doctor ID"))
+                            lbl.Text = "رقم الطبيب";
+
+                        else if (lbl.Text.Contains("Consultation Fees"))
+                            lbl.Text = "رسوم الاستشارة";
+                    }
+                }
+            }
+        }
+
+        private System.Collections.Generic.IEnumerable<Control>
+            GetAllControls(Control parent)
+        {
+            foreach (Control child in parent.Controls)
+            {
+                yield return child;
+
+                foreach (Control nested in GetAllControls(child))
+                    yield return nested;
+            }
         }
 
         public void ResetDoctorInfo()
@@ -55,17 +123,21 @@ namespace Clinic.Controls
 
             _DoctorID = _Doctor.DoctorID;
 
-            // Load person information from database.
             ctrlPersonCard1.LoadPersonInfo(_Doctor.PersonID);
 
-            // Load doctor information.
             lblDoctorID.Text = _Doctor.DoctorID.ToString();
 
-            lblSpecialization.Text = _Doctor.GetSpecializations();
+            string specialization = _Doctor.GetSpecializations();
 
-            lblActiveStatus.Text = TranslationClass.Translate(
-                _Doctor.IsActive ? "Active" : "Inactive",
-                TranslationClass.IsArabic);
+            lblSpecialization.Text =
+                string.IsNullOrWhiteSpace(specialization) ||
+                specialization == "No Specialization Found"
+                ? T("No Specialization Found")
+                : specialization;
+
+            lblActiveStatus.Text = T(
+                _Doctor.IsActive ? "Active" : "Inactive"
+            );
 
             lblActiveStatus.ForeColor = _Doctor.IsActive
                 ? Color.Green
@@ -76,46 +148,84 @@ namespace Clinic.Controls
 
             lblLicenseNo.Text = _Doctor.LicenseNumber;
 
-            // Load working days.
             _LoadDoctorShiftInfo();
-
-            // IMPORTANT:
-            // Do not translate the entire UserControl after
-            // loading dynamic database values.
         }
+
         private void _LoadDoctorShiftInfo()
         {
-           
             if (_Doctor.dtWorkDays == null)
                 return;
+
             dgvShifts.DataSource = _Doctor.dtWorkDays;
+
             if (_Doctor.dtWorkDays.Rows.Count == 0)
                 return;
-            dgvShifts.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+
+            dgvShifts.AutoSizeColumnsMode =
+                DataGridViewAutoSizeColumnsMode.Fill;
+
+            dgvShifts.RightToLeft = IsArabic
+                ? RightToLeft.Yes
+                : RightToLeft.No;
+
             dgvShifts.Columns["DayID"].Visible = false;
-            dgvShifts.Columns["DayName"].HeaderText = "Day";
-            dgvShifts.Columns["DayName"].Width = 100;
 
-            dgvShifts.Columns["StartTime"].HeaderText = "Start Time";
-            dgvShifts.Columns["StartTime"].Width = 120;
+            dgvShifts.Columns["DayName"].HeaderText = T("Day");
 
-            dgvShifts.Columns["EndTime"].HeaderText = "End Time";
-            dgvShifts.Columns["EndTime"].Width = 120;
+            dgvShifts.Columns["StartTime"].HeaderText = T("Start Time");
+
+            dgvShifts.Columns["EndTime"].HeaderText = T("End Time");
+
+            dgvShifts.Columns["DayName"].DefaultCellStyle.Alignment =
+                DataGridViewContentAlignment.MiddleCenter;
+
+            dgvShifts.Columns["StartTime"].DefaultCellStyle.Alignment =
+                DataGridViewContentAlignment.MiddleCenter;
+
+            dgvShifts.Columns["EndTime"].DefaultCellStyle.Alignment =
+                DataGridViewContentAlignment.MiddleCenter;
+
+            dgvShifts.ColumnHeadersDefaultCellStyle.Alignment =
+                DataGridViewContentAlignment.MiddleCenter;
+
+            // Translate working day names.
+            dgvShifts.CellFormatting -= dgvShifts_CellFormatting;
+            dgvShifts.CellFormatting += dgvShifts_CellFormatting;
         }
+
+        private void dgvShifts_CellFormatting(
+            object sender,
+            DataGridViewCellFormattingEventArgs e)
+        {
+            if (!IsArabic || e.RowIndex < 0 || e.ColumnIndex < 0)
+                return;
+
+            if (dgvShifts.Columns[e.ColumnIndex].Name == "DayName"
+                && e.Value != null)
+            {
+                e.Value = T(e.Value.ToString());
+                e.FormattingApplied = true;
+            }
+        }
+
         public void LoadDoctorInfo(int DoctorID)
         {
-            _Doctor=clsDoctor.FindDoctorByID(DoctorID);
-            if(_Doctor==null)
+            _Doctor = clsDoctor.FindDoctorByID(DoctorID);
+
+            if (_Doctor == null)
             {
-                MessageBox.Show("Doctor not found.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(
+                    T("Doctor not found."),
+                    T("Error"),
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+
                 ResetDoctorInfo();
                 return;
             }
 
             _LoadDoctorInfo();
         }
-
-      
-        
     }
 }
