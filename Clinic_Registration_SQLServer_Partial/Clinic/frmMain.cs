@@ -302,16 +302,7 @@ namespace Clinic
 
             modernHeader.Controls.Add(btnTranslate);
 
-            btnTranslate.Click += (s, e) =>
-            {
-                bool newArabic = !ClinicLanguageManager.IsArabic;
-
-                ClinicLanguageManager.SetLanguage(newArabic);
-
-                isArabic = ClinicLanguageManager.IsArabic;
-
-                ChangeDashboardLanguage(false);
-            };
+            btnTranslate.Click += BtnTranslate_Click;
 
             this.Shown += (s, e) => PositionTranslateButton();
 
@@ -338,6 +329,38 @@ namespace Clinic
                                 - btnTranslate.Width - 20);
 
             btnTranslate.BringToFront();
+        }
+        private bool _changingLanguage = false;
+
+        private void BtnTranslate_Click(object sender, EventArgs e)
+        {
+            if (_changingLanguage)
+                return;
+
+            _changingLanguage = true;
+
+            try
+            {
+                bool newArabic = !ClinicLanguageManager.IsArabic;
+
+                // Save the new language.
+                ClinicLanguageManager.SetLanguage(newArabic);
+
+                Clinic.Properties.Settings.Default.ApplicationLanguage =
+                    newArabic ? "ar" : "en";
+
+                Clinic.Properties.Settings.Default.Save();
+
+                TranslationClass.IsArabic = newArabic;
+
+                // Use the existing logout functionality.
+                signOutToolStripMenuItem_Click(
+                    this, EventArgs.Empty);
+            }
+            finally
+            {
+                _changingLanguage = false;
+            }
         }
         private void peopleToolStripMenuItem_Click(object sender, EventArgs e)
         {

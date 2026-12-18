@@ -25,7 +25,13 @@ namespace Clinic.Login
         public frmLogin()
         {
             InitializeComponent();
-
+            this.VisibleChanged += (s, e) =>
+            {
+                if (this.Visible)
+                {
+                    RefreshLanguage();
+                }
+            };
             ClinicLanguageManager.Initialize();
 
             this.TopMost = false;
@@ -358,7 +364,33 @@ namespace Clinic.Login
             txtUserName.Focus();
             MessageBox.Show(message, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
+        public void RefreshLanguage()
+        {
+            string language =
+                Clinic.Properties.Settings.Default.ApplicationLanguage
+                ?? "en";
 
+            bool isArabic = language.Equals(
+                "ar",
+                StringComparison.OrdinalIgnoreCase);
+
+            TranslationClass.IsArabic = isArabic;
+
+            this.SuspendLayout();
+
+            try
+            {
+                TranslationHelper.TranslateAnyForm(this, isArabic);
+
+                this.Text = isArabic
+                    ? "تسجيل الدخول"
+                    : "Login";
+            }
+            finally
+            {
+                this.ResumeLayout(true);
+            }
+        }
         private void frmLogin_Load(object sender, EventArgs e)
         {
             defaultAccounts = BindCombos.LoadDefaultAccounts();
