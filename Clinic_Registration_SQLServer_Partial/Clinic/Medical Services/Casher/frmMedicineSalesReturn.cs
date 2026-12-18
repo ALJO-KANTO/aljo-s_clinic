@@ -144,6 +144,15 @@ namespace Clinic.Medical_Services.Casher
             dgvReturnItems.SelectionMode = DataGridViewSelectionMode.CellSelect;
             dgvReturnItems.AllowUserToAddRows = false;
             dgvReturnItems.RowHeadersVisible = false;
+            if (dgvReturnItems.Columns.Contains("PrescriptionStatus"))
+            {
+                var column = dgvReturnItems.Columns["PrescriptionStatus"];
+
+                column.ReadOnly = true;
+                column.MinimumWidth = 180;
+                column.AutoSizeMode =
+                    DataGridViewAutoSizeColumnMode.AllCells;
+            }
         }
 
         private void _ShowUpDownOnCurrentCell()
@@ -426,6 +435,7 @@ namespace Clinic.Medical_Services.Casher
         { "QtyBought", "Qty Bought" },
         { "QtyReturnedBefore", "Qty Returned Before" },
         { "UnitPrice", "Unit Price" },
+        { "PrescriptionStatus", "PrescriptionStatus" },
         { "QtyReturned", "Qty Returned" }
     };
 

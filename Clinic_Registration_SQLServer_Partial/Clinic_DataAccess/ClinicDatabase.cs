@@ -143,8 +143,11 @@ namespace Clinic_DataAccess
        //.InitializeRadiologyBilling();
         }
         // INSERT / UPDATE / DELETE
+
+        // INSERT / UPDATE / DELETE
         public static int ExecuteNonQuery(
-            string query, params MySqlParameter[] parameters)
+            string query,
+            params MySqlParameter[] parameters)
         {
             using (var connection = GetConnection())
             using (var command = new MySqlCommand(query, connection))
@@ -153,9 +156,33 @@ namespace Clinic_DataAccess
                     command.Parameters.AddRange(parameters);
 
                 connection.Open();
+
                 return command.ExecuteNonQuery();
             }
         }
+
+        // INSERT AND RETURN AUTO-GENERATED ID
+        public static int ExecuteInsertAndGetId(
+            string query,
+            params MySqlParameter[] parameters)
+        {
+            using (var connection = GetConnection())
+            using (var command = new MySqlCommand(query, connection))
+            {
+                if (parameters != null)
+                    command.Parameters.AddRange(parameters);
+
+                connection.Open();
+
+                int affectedRows = command.ExecuteNonQuery();
+
+                if (affectedRows <= 0)
+                    return 0;
+
+                return checked((int)command.LastInsertedId);
+            }
+        }
+
 
         // SELECT: Return DataTable
         public static DataTable ExecuteDataTable(

@@ -418,6 +418,12 @@ namespace YamyProject
                 {
                     BindEmployee();
                 }
+                else
+                {
+                    txtEmployeeCode.Text = GenerateNextEmployeeCode();
+                }
+
+                txtEmployeeCode.ReadOnly = true;
 
                 // =====================================================
                 // KEEP THE REST OF YOUR CURRENT LOAD CODE HERE.
@@ -583,7 +589,7 @@ namespace YamyProject
                 }
             }
         }
-
+       
         private bool updateEmployee()
         {
             if (!chkRequiredDate())
@@ -596,7 +602,7 @@ namespace YamyProject
                     return false;
                 }
             ClinicDatabase.ExecuteNonQuery(@"UPDATE `tbl_employee` SET
-                        `code` = @code, `name` = @name, `birth_day` = @birth_day, `Social_Status` = @Social_Status,
+    `name` = @name, `birth_day` = @birth_day, `Social_Status` = @Social_Status,
                         `city_id` = @city_id, `address` = @address, `phone` = @phone, `Email` = @Email,
                         `Social_Insurance_Number` = @Social_Insurance_Number, `EmergencyName` = @EmergencyName,
                         `EmergencyAddress` = @EmergencyAddress, `EmergencyPhone` = @EmergencyPhone, `Relation` = @Relation,
@@ -614,7 +620,6 @@ namespace YamyProject
                         `Accrued_Salaries_id` = @Accrued_Salaries_id, `Acroal_Leave_Salary_id` = @Acroal_Leave_Salary_id,
                         `Gratuit_id` = @Gratuit_id,Petty_Cash_id=@Petty_Cash_id, `sRole` = @sRole, `active` = @active, `state` = 0 WHERE `id` = @id;",
                 ClinicDatabase.CreateParameterNew("id", id),
-                ClinicDatabase.CreateParameterNew("code", txtEmployeeCode.Text),
                 ClinicDatabase.CreateParameterNew("name", txtEmpName.Text),
                 ClinicDatabase.CreateParameterNew("birth_day", dtOfBirth.Value.Date),
                 ClinicDatabase.CreateParameterNew("Social_Status", cmbSocialState.Text),
@@ -672,15 +677,15 @@ namespace YamyProject
         }
         private string GenerateNextEmployeeCode()
         {
-            int code;
-            using (var reader = ClinicDatabase.ExecuteReader("SELECT MAX(CAST(code AS UNSIGNED)) AS lastCode FROM tbl_employee"))
-            {
-                if (reader.Read() && reader["lastCode"] != DBNull.Value)
-                    code = int.Parse(reader["lastCode"].ToString()) + 1;
-                else
-                    code = 30001;
-            }
-            return code.ToString("D5");
+            object result = ClinicDatabase.ExecuteScalar(@"
+        SELECT COALESCE(MAX(CAST(code AS UNSIGNED)), 30000)
+        FROM tbl_employee;");
+
+            int lastCode = Convert.ToInt32(result);
+
+            int nextCode = Math.Max(lastCode, 30000) + 1;
+
+            return nextCode.ToString("D5");
         }
         private bool insertEmployee()
         {
@@ -694,8 +699,10 @@ namespace YamyProject
                     return false;
                 }
 
+            txtEmployeeCode.Text = GenerateNextEmployeeCode();
 
-            int refId = ClinicDatabase.ExecuteNonQuery(@"INSERT INTO `tbl_employee`(`code`, `name`, `birth_day`, `Social_Status`, `city_id`, 
+            int employeeCode = Convert.ToInt32(txtEmployeeCode.Text);
+            int refId = ClinicDatabase.ExecuteInsertAndGetId(@"INSERT INTO `tbl_employee`(`code`, `name`, `birth_day`, `Social_Status`, `city_id`, 
                                 `address`, `phone`, `Email`, `Social_Insurance_Number`, `EmergencyName`, 
                                 `EmergencyAddress`, `EmergencyPhone`, `Relation`, `PassportNumber`, `CountryOfIssue`, 
                                 `PassportIssueDate`, `PassportExpiryDate`, `WorkContractNumber`, `Position_id`, 
@@ -718,7 +725,7 @@ namespace YamyProject
                                @Other, @account_id, @bank_id, @Iban_Number, @Bank_account_Number, 
                                @Employee_Recivable_id, @Accrued_Salaries_id, @Acroal_Leave_Salary_id, @Gratuit_id,@Petty_Cash_id, @sRole,
                                @active, 0);",
-                   ClinicDatabase.CreateParameterNew("code", GenerateNextEmployeeCode()),
+                  ClinicDatabase.CreateParameterNew("code", employeeCode),
                    ClinicDatabase.CreateParameterNew("name", txtEmpName.Text),
                    ClinicDatabase.CreateParameterNew("birth_day", dtOfBirth.Value.Date),
                    ClinicDatabase.CreateParameterNew("Social_Status", cmbSocialState.Text),
