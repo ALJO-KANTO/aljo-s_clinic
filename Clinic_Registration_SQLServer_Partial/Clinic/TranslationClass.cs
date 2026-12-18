@@ -1555,7 +1555,8 @@ namespace Clinic
            {"Bank","بنك" },
            {"Radiology","الأشعة" },
            {"Employee updated successfully.","تم تحديث بيانات الموظف بنجاح" },
-           {"Success", "نجاح"}
+           {"Success", "نجاح"},
+           {"Update Patient Info","تحديث بيانات المريض" }
 
         };
         public static bool IsArabic { get; set; } = false;

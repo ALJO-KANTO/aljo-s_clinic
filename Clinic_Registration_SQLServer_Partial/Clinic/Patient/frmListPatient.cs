@@ -20,11 +20,17 @@ namespace Clinic.Patient
         public frmListPatient()
         {
             InitializeComponent();
+
             ClinicLanguageManager.ApplyToForm(this);
+
+            // Create dashboard first
+            ApplyPatientDashboardDesign();
+
+            // Apply Arabic / English settings after creating controls
             ApplyPatientLanguage();
 
-            // CHANGED: Restore grid column headers.
             FixPatientGridHeaders();
+            ApplyPatientActionButtonLanguage();
         }
 
         private void btnClose_Click(object sender, EventArgs e)
@@ -275,28 +281,75 @@ namespace Clinic.Patient
             frm.ShowDialog();
         }
 
+
         private void deleteToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            if (dgvPatient.CurrentRow == null) return;
+            if (dgvPatient.CurrentRow == null)
+                return;
 
             int PatientID = (int)dgvPatient.CurrentRow.Cells["PatientID"].Value;
 
-            if (MessageBox.Show("Are you sure you want to delete Patient [" + PatientID + "]?", "Confirm Delete", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) == DialogResult.OK)
+            bool isArabic = TranslationClass.IsArabic;
+
+            string title = isArabic
+                ? "تأكيد الحذف"
+                : "Confirm Delete";
+
+            string message = isArabic
+                ? $"هل أنت متأكد أنك تريد حذف المريض [{PatientID}]؟"
+                : $"Are you sure you want to delete Patient [{PatientID}]?";
+
+            MessageBoxOptions options = isArabic
+                ? MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign
+                : (MessageBoxOptions)0;
+
+            DialogResult result = MessageBox.Show(
+                message,
+                title,
+                MessageBoxButtons.OKCancel,
+                MessageBoxIcon.Question,
+                MessageBoxDefaultButton.Button2,
+                options
+            );
+
+            if (result == DialogResult.OK)
             {
                 clsPatient patient = clsPatient.FindPatientByID(PatientID);
+
                 if (patient == null)
                     return;
+
                 if (patient.DeletePatient())
                 {
-                    MessageBox.Show("Patient Deleted Successfully.", "Successful", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show(
+                        isArabic
+                            ? "تم حذف المريض بنجاح."
+                            : "Patient Deleted Successfully.",
+                        isArabic ? "تم بنجاح" : "Successful",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information,
+                        MessageBoxDefaultButton.Button1,
+                        options
+                    );
+
                     _DataBackToDelete(PatientID);
                 }
                 else
                 {
-                    MessageBox.Show("Patient was not deleted because it has data linked to it in the system.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show(
+                        isArabic
+                            ? "لم يتم حذف المريض لوجود بيانات مرتبطة به في النظام."
+                            : "Patient was not deleted because it has data linked to it in the system.",
+                        isArabic ? "خطأ" : "Error",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error,
+                        MessageBoxDefaultButton.Button1,
+                        options
+                    );
                 }
             }
         }
+
 
         // ================== الـ DataBack Mechanism لسرعة وكفاءة التحديث بالذاكرة محلياً ==================
 
@@ -359,15 +412,12 @@ namespace Clinic.Patient
                 : RightToLeft.No;
 
             this.RightToLeftLayout = isArabic;
-            AlignControlsToRight(this, isArabic);
-            // Translate ordinary controls and dynamically created labels.
+
+            // Do not manually change control.Left positions.
             TranslatePatientControls(this);
 
-
-            // Translate context menu items.
             TranslatePatientMenuItems(cmsPeople.Items, isArabic);
 
-            // Translate grid headers after the columns exist.
             SetColumn("PatientID", "Patient ID", 100);
             SetColumn("PersonID", "Person ID", 100);
             SetColumn("FullName", "Full Name", 220);
@@ -382,12 +432,14 @@ namespace Clinic.Patient
                 : RightToLeft.No;
 
             dgvPatient.ColumnHeadersDefaultCellStyle.Alignment =
+                DataGridViewContentAlignment.MiddleCenter;
+
+            dgvPatient.DefaultCellStyle.Alignment =
                 isArabic
-                    ? DataGridViewContentAlignment.MiddleRight
-                    : DataGridViewContentAlignment.MiddleLeft;
+                ? DataGridViewContentAlignment.MiddleRight
+                : DataGridViewContentAlignment.MiddleLeft;
 
-
-
+            ApplyPatientActionButtonLanguage();
         }
 
         private void TranslatePatientControls(Control parent)
@@ -420,8 +472,8 @@ namespace Clinic.Patient
                         : RightToLeft.No;
 
                     label.TextAlign = isArabic
-                        ? ContentAlignment.MiddleRight
-                        : ContentAlignment.MiddleLeft;
+    ? System.Drawing.ContentAlignment.MiddleCenter
+    : System.Drawing.ContentAlignment.MiddleLeft;
                 }
 
                 if (control is Button)
@@ -488,23 +540,68 @@ namespace Clinic.Patient
         }
 
 
-        private void AlignControlsToRight(Control parent, bool isArabic)
+       
+
+        private void ApplyPatientActionButtonLanguage()
+        {
+            bool isArabic = TranslationClass.IsArabic;
+
+            ApplyButtonLanguageRecursive(this, isArabic);
+        }
+
+        private void ApplyButtonLanguageRecursive(Control parent, bool isArabic)
         {
             foreach (Control control in parent.Controls)
             {
-                if (isArabic)
+                if (control is Button btn)
                 {
-                    // Mirror each control's horizontal position.
-                    control.Left = parent.ClientSize.Width
-                        - control.Left
-                        - control.Width;
+                    string text = btn.Text
+                        .Replace("\r", " ")
+                        .Replace("\n", " ")
+                        .Trim();
+
+                    if (text.IndexOf("Update", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        text.Contains("تحديث بيانات المريض"))
+                    {
+                        btn.Text = isArabic
+                            ? "تحديث بيانات\nالمريض"
+                            : "Update\nPatient";
+                    }
+                    else if (text.IndexOf("Add New", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                             text.Contains("إضافة مريض جديد"))
+                    {
+                        btn.Text = isArabic
+                            ? "إضافة مريض جديد"
+                            : "Add New\nPatient";
+                    }
+                    else if (text.IndexOf("Delete", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                             text.Contains("حذف المريض"))
+                    {
+                        btn.Text = isArabic
+                            ? "حذف المريض"
+                            : "Delete\nPatient";
+                    }
+                    else if (text.IndexOf("View Details", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                             text.Contains("عرض التفاصيل"))
+                    {
+                        btn.Text = isArabic
+                            ? "عرض التفاصيل"
+                            : "View\nDetails";
+                    }
+
+                    btn.RightToLeft = isArabic
+                        ? RightToLeft.Yes
+                        : RightToLeft.No;
+
+                    btn.TextAlign = ContentAlignment.MiddleCenter;
                 }
 
                 if (control.HasChildren)
                 {
-                    AlignControlsToRight(control, isArabic);
+                    ApplyButtonLanguageRecursive(control, isArabic);
                 }
             }
         }
+
     }
 }
