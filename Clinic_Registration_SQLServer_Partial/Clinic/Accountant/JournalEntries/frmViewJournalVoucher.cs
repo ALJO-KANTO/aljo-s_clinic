@@ -172,90 +172,169 @@ namespace YamyProject
         private void loadNameList(DataGridViewCell buttonColumn)
         {
             string param = "";
-            string query = @"SELECT id,CONCAT(CODE ,' - ' , Name) as NAME FROM tbl_employee
-                             UNION ALL
-                             SELECT id,CONCAT(CODE ,' - ' , NAME) as NAME FROM tbl_vendor
-                             UNION ALL
-                             SELECT personid id,CONCAT(personid,' - ', fullNAME) as NAME FROM persons";
 
-            if(dgvJV.CurrentRow != null && dgvJV.CurrentRow.Cells["account_name"].Value != null)
+            string query = @"
+        SELECT
+            id,
+            CONVERT(CONCAT(CODE, ' - ', Name)
+                USING utf8mb4)
+                COLLATE utf8mb4_unicode_ci AS NAME
+        FROM tbl_employee
+
+        UNION ALL
+
+        SELECT
+            id,
+            CONVERT(CONCAT(CODE, ' - ', NAME)
+                USING utf8mb4)
+                COLLATE utf8mb4_unicode_ci AS NAME
+        FROM tbl_vendor
+
+        UNION ALL
+
+        SELECT
+            PersonID AS id,
+            CONVERT(CONCAT(PersonID, ' - ', FullName)
+                USING utf8mb4)
+                COLLATE utf8mb4_unicode_ci AS NAME
+        FROM persons";
+
+            if (dgvJV.CurrentRow != null &&
+                dgvJV.CurrentRow.Cells["account_name"].Value != null)
             {
-                string accountName = dgvJV.CurrentRow.Cells["account_name"].Value.ToString();
-                DataGridViewComboBoxCell comboCell = dgvJV.CurrentRow.Cells["account_name"] as DataGridViewComboBoxCell;
+                string accountName =
+                    dgvJV.CurrentRow.Cells["account_name"]
+                        .Value.ToString();
+
+                DataGridViewComboBoxCell comboCell =
+                    dgvJV.CurrentRow.Cells["account_name"]
+                        as DataGridViewComboBoxCell;
 
                 if (comboCell != null && comboCell.Value != null)
                 {
-                    string accountId = comboCell.Value.ToString();
-                    accountName = comboCell.FormattedValue.ToString();
+                    accountName =
+                        Convert.ToString(comboCell.FormattedValue);
                 }
+
                 if (accountName != "▼")
                 {
-                    param = string.IsNullOrEmpty(accountName) ? "" : accountName;
-                    query = @"SELECT id,CONCAT(CODE ,' - ' , NAME) as NAME FROM tbl_vendor WHERE account_id = (SELECT id FROM tbl_coa_level_4 WHERE NAME = @accountName)
-                            UNION ALL
-                            SELECT PersonID id,CONCAT(PersonID,' - ', fullNAME) as NAME FROM persons WHERE PersonID <0
-                            UNION ALL
-                            SELECT id,CONCAT(CODE ,' - ' , Name) as NAME FROM tbl_employee WHERE account_id = (SELECT id FROM tbl_coa_level_4 WHERE NAME = @accountName)";
+                    param = string.IsNullOrEmpty(accountName)
+                        ? ""
+                        : accountName;
+
+                    query = @"
+                SELECT
+                    id,
+                    CONVERT(CONCAT(CODE, ' - ', NAME)
+                        USING utf8mb4)
+                        COLLATE utf8mb4_unicode_ci AS NAME
+                FROM tbl_vendor
+                WHERE account_id = (
+                    SELECT id
+                    FROM tbl_coa_level_4
+                    WHERE NAME = @accountName
+                )
+
+                UNION ALL
+
+                SELECT
+                    PersonID AS id,
+                    CONVERT(CONCAT(PersonID, ' - ', FullName)
+                        USING utf8mb4)
+                        COLLATE utf8mb4_unicode_ci AS NAME
+                FROM persons
+                WHERE PersonID < 0
+
+                UNION ALL
+
+                SELECT
+                    id,
+                    CONVERT(CONCAT(CODE, ' - ', Name)
+                        USING utf8mb4)
+                        COLLATE utf8mb4_unicode_ci AS NAME
+                FROM tbl_employee
+                WHERE account_id = (
+                    SELECT id
+                    FROM tbl_coa_level_4
+                    WHERE NAME = @accountName
+                )";
                 }
             }
 
-            if (buttonColumn.Value == null || buttonColumn.Value.ToString() == "")
+            if (buttonColumn.Value == null ||
+                buttonColumn.Value.ToString() == "")
             {
                 buttonColumn.Value = "▼";
-                //dgvJV.Columns["partner_name"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
             }
-            else if (buttonColumn.Value.ToString() == "▼")
+            else if (buttonColumn.Value.ToString() != "▼")
             {
-                //dgvJV.Columns["partner_name"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+                dgvJV.Columns["partner_name"]
+                    .DefaultCellStyle.Alignment =
+                    DataGridViewContentAlignment.MiddleCenter;
             }
-            else
-            {
-                dgvJV.Columns["partner_name"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            }
+
             loadDataToListView(query, param);
         }
-        private void loadDataToListView(string query,string arguments)
+        private void loadDataToListView(
+      string query, string arguments)
         {
-            nameslistView.Visible = true;
-            nameslistView.BringToFront();
+            nameslistView.Visible = false;
 
-            // Optional: Position it near the clicked cell
-            if (dgvJV.CurrentCell != null)
-            {
-                Rectangle cellRect = dgvJV.GetCellDisplayRectangle(dgvJV.CurrentCell.ColumnIndex, dgvJV.CurrentCell.RowIndex, true);
-                Point cellLocation = dgvJV.PointToScreen(cellRect.Location);
-                Point listLocation = this.PointToClient(cellLocation);
+            nameslistView.BeginUpdate();
 
-                nameslistView.SetBounds(listLocation.X, listLocation.Y + dgvJV.CurrentCell.Size.Height, 250, 120);
-            }
             try
             {
-                DataTable dt = ClinicDatabase.ExecuteDataTable(query, ClinicDatabase.CreateParameterNew("@accountName", arguments));
+                DataTable dt = ClinicDatabase.ExecuteDataTable(
+                    query,
+                    ClinicDatabase.CreateParameterNew(
+                        "@accountName", arguments));
 
                 nameslistView.Clear();
-                nameslistView.View = System.Windows.Forms.View.Details;
+
+                nameslistView.View =
+                    System.Windows.Forms.View.Details;
+
                 nameslistView.FullRowSelect = true;
-                nameslistView.Columns.Add(" Name", 250);
+                nameslistView.MultiSelect = false;
+                nameslistView.HideSelection = false;
+
+                nameslistView.Font =
+                    new System.Drawing.Font("Segoe UI", 9F);
+
+                nameslistView.Columns.Add(
+                    isArabic ? "الاسم" : "Name", 350);
 
                 if (dt.Rows.Count == 0)
-                {
-                    nameslistView.Visible = false;
-                    nameslistView.SendToBack();
                     return;
-                }
 
                 foreach (DataRow row in dt.Rows)
                 {
-                    ListViewItem item = new ListViewItem(row["name"].ToString());
-                    item.Font = new System.Drawing.Font("Segoe UI", 9F);
-                    item.SubItems.Add(row["id"].ToString());
+                    ListViewItem item = new ListViewItem(
+                        row["name"].ToString());
+
+                    item.SubItems.Add(
+                        row["id"].ToString());
+
                     nameslistView.Items.Add(item);
                 }
 
+                PositionPartnerList();
             }
             catch (Exception ex)
             {
-                ex.ToString();
+                nameslistView.Visible = false;
+
+                MessageBox.Show(
+                    ex.Message,
+                    isArabic
+                        ? "خطأ في تحميل قائمة الشركاء"
+                        : "Error Loading Partner List",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+            finally
+            {
+                nameslistView.EndUpdate();
             }
         }
         private void BindJournal()
@@ -878,46 +957,46 @@ namespace YamyProject
                 }
         }
 
-        private void dgvJV_CellClick(object sender, DataGridViewCellEventArgs e)
+        private void dgvJV_CellClick(
+      object sender, DataGridViewCellEventArgs e)
         {
-            if (dgvJV.Rows.Count > 1 && dgvJV.CurrentRow.Cells["delete"].ColumnIndex == e.ColumnIndex)
+            if (e.RowIndex < 0 || e.ColumnIndex < 0)
+                return;
+
+            nameslistView.Visible = false;
+
+            DataGridViewRow row = dgvJV.Rows[e.RowIndex];
+
+            string columnName =
+                dgvJV.Columns[e.ColumnIndex].Name;
+
+            if (columnName == "delete")
             {
-                try
+                if (!row.IsNewRow)
                 {
-                    dgvJV.Rows.Remove(dgvJV.CurrentRow);
+                    dgvJV.Rows.Remove(row);
                     calculateTotal();
-                }catch(Exception ex)
-                {
-                    ex.ToString();
                 }
+
+                return;
             }
-            if (dgvJV.Rows.Count > 1 && dgvJV.CurrentRow.Cells["partner_name"].ColumnIndex == e.ColumnIndex)
+
+            if (columnName == "partner_name")
             {
-                nameslistView.Visible = true;
-                nameslistView.BringToFront();
-                DataGridViewCell buttonColumn = dgvJV.CurrentRow.Cells["partner_name"];
-                if (buttonColumn.Value == null || buttonColumn.Value.ToString() == "")
+                dgvJV.CurrentCell =
+                    row.Cells["partner_name"];
+
+                DataGridViewCell buttonColumn =
+                    row.Cells["partner_name"];
+
+                if (string.IsNullOrEmpty(
+                    Convert.ToString(buttonColumn.Value)))
                 {
                     buttonColumn.Value = "▼";
-                    //dgvJV.Columns["partner_name"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
                 }
+
                 loadNameList(buttonColumn);
-
-                Rectangle cellRect = dgvJV.GetCellDisplayRectangle(e.ColumnIndex, e.RowIndex, true);
-                Point screenPoint = dgvJV.PointToScreen(new Point(cellRect.X, cellRect.Y + cellRect.Height - 160));
-                Point formPoint = this.PointToClient(screenPoint);
-
-                nameslistView.Location = formPoint;
-                nameslistView.Width = 400;
-                nameslistView.Height = 180;
-                nameslistView.Columns[0].AutoResize(ColumnHeaderAutoResizeStyle.ColumnContent);
             }
-
-           else if (dgvJV.CurrentCell.OwningColumn.Name == "delete")
-            {
-                RemoveSelectedRows();
-            }
-
         }
 
 
@@ -1126,7 +1205,73 @@ namespace YamyProject
                 MessageBox.Show("Debit Total and Credit Total are not equal.");
             }
         }
+        private void PositionPartnerList()
+        {
+            if (dgvJV.CurrentCell == null ||
+                nameslistView.Parent == null)
+                return;
 
+            DataGridViewCell cell =
+                dgvJV.CurrentCell;
+
+            Rectangle cellRect =
+                dgvJV.GetCellDisplayRectangle(
+                    cell.ColumnIndex,
+                    cell.RowIndex,
+                    true);
+
+            if (cellRect.Width <= 0 || cellRect.Height <= 0)
+                return;
+
+            System.Windows.Forms.Control parent =
+                nameslistView.Parent;
+
+            Point screenPoint = dgvJV.PointToScreen(
+                new Point(cellRect.Left, cellRect.Bottom));
+
+            Point location = parent.PointToClient(screenPoint);
+
+            int width = Math.Min(400, parent.ClientSize.Width);
+            int height = Math.Min(180, parent.ClientSize.Height);
+
+            // Prevent the dropdown from going outside
+            // the right side of the parent.
+            if (location.X + width > parent.ClientSize.Width)
+            {
+                location.X = parent.ClientSize.Width - width;
+            }
+
+            // Show above the cell if there is insufficient
+            // space below.
+            if (location.Y + height > parent.ClientSize.Height)
+            {
+                Point topPoint = dgvJV.PointToScreen(
+                    new Point(cellRect.Left, cellRect.Top));
+
+                location.Y =
+                    parent.PointToClient(topPoint).Y - height;
+            }
+
+            location.X = Math.Max(0, location.X);
+            location.Y = Math.Max(0, location.Y);
+
+            nameslistView.Dock = DockStyle.None;
+
+            nameslistView.SetBounds(
+                location.X,
+                location.Y,
+                width,
+                height);
+
+            if (nameslistView.Columns.Count > 0)
+            {
+                nameslistView.Columns[0].Width =
+                    Math.Max(0, nameslistView.ClientSize.Width - 25);
+            }
+
+            nameslistView.BringToFront();
+            nameslistView.Visible = true;
+        }
         private void guna2ImageButton1_Click(object sender, EventArgs e)
         {
             new frmAddAccount().ShowDialog();
