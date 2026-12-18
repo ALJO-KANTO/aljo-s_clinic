@@ -778,12 +778,30 @@ namespace Clinic.Medical_Services.Casher
             }
             else if (columnName == "btnCancelAction")
             {
-                bool isLabBill = Regex.IsMatch(itemsTotal ?? "", @"\d+\s+Lab Tests?", RegexOptions.IgnoreCase);
-                bool canCancel = status == "Pending" && hasItemDetails && !hasServices && !isLabBill;
+                bool isLabBill = Regex.IsMatch(
+                    itemsTotal ?? "",
+                    @"\b[1-9]\d*\s+Lab Tests?\b",
+                    RegexOptions.IgnoreCase);
+
+                bool isRadiologyBill =
+                    HasRadiologyTests(itemsTotal);
+
+                bool canCancel =
+                    status == "Pending" &&
+                    hasItemDetails &&
+                    !hasServices &&
+                    !isLabBill &&
+                    !isRadiologyBill;
+
                 e.Value = canCancel ? "Cancel" : "N/A";
+
                 e.CellStyle.BackColor = canCancel
-                    ? Color.FromArgb(120, 40, 40) : Color.FromArgb(20, 43, 50);
-                e.CellStyle.ForeColor = canCancel ? Color.White : Color.DarkGray;
+                    ? Color.FromArgb(120, 40, 40)
+                    : Color.FromArgb(20, 43, 50);
+
+                e.CellStyle.ForeColor = canCancel
+                    ? Color.White
+                    : Color.DarkGray;
             }
 
             // Translate button-cell captions for display only; internal status values remain English.
@@ -872,42 +890,91 @@ namespace Clinic.Medical_Services.Casher
             // CANCEL (requires actual item details)
             if (columnName == "btnCancelAction")
             {
+                bool isArabic = TranslationClass.IsArabic;
+
+                bool isLabBill = Regex.IsMatch(
+                    itemsTotal ?? "",
+                    @"\b[1-9]\d*\s+Lab Tests?\b",
+                    RegexOptions.IgnoreCase);
+
+                bool isRadiologyBill =
+                    HasRadiologyTests(itemsTotal);
+
                 if (currentStatus != "Pending")
                 {
-                    MessageBox.Show("Only pending bills can be cancelled.");
+                    MessageBox.Show(
+                        isArabic
+                            ? "يمكن إلغاء الفواتير المعلقة فقط."
+                            : "Only pending bills can be cancelled.");
+
                     return;
                 }
 
                 if (!hasItemDetails)
+                    return;
+
+                if (hasServices || isLabBill || isRadiologyBill)
                 {
                     MessageBox.Show(
-                        "Bill item information is not available. Cancellation is disabled until item details are loaded.",
-                        "Action Unavailable", MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
+                        isArabic
+                            ? "يجب إلغاء هذه الفاتورة من القسم المختص."
+                            : "This bill must be cancelled from its respective department.",
+                        isArabic
+                            ? "الإلغاء غير متاح"
+                            : "Cancellation Unavailable",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
+
                     return;
                 }
 
-                if (hasServices)
+                DialogResult result = MessageBox.Show(
+                    isArabic
+                        ? $"هل تريد إلغاء الفاتورة رقم {billID}؟"
+                        : $"Cancel bill {billID}?",
+                    isArabic ? "تأكيد" : "Confirm",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question);
+
+                if (result != DialogResult.Yes)
+                    return;
+
+                try
                 {
-                    MessageBox.Show("Bills containing services cannot be cancelled.");
-                    return;
+                    bool isCancelled =
+                        clsBillingService.CancelBill(
+                            billID,
+                            clsGlobal.CurrentUser.UserID);
+
+                    MessageBox.Show(
+                        isCancelled
+                            ? (isArabic
+                                ? "تم إلغاء الفاتورة بنجاح."
+                                : "The bill has been cancelled successfully.")
+                            : (isArabic
+                                ? "فشل إلغاء الفاتورة."
+                                : "Failed to cancel the bill."),
+                        isCancelled
+                            ? (isArabic ? "نجاح" : "Success")
+                            : (isArabic ? "خطأ" : "Error"),
+                        MessageBoxButtons.OK,
+                        isCancelled
+                            ? MessageBoxIcon.Information
+                            : MessageBoxIcon.Error);
+
+                    if (isCancelled)
+                        _RefreshBillsList();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(
+                        ex.Message,
+                        isArabic ? "خطأ" : "Cancellation Error",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
                 }
 
-                if (MessageBox.Show($"Cancel bill {billID}?", "Confirm",
-                    MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
-                    return;
-
-                bool isCancelled = clsBillingService.CancelBill(
-                    billID, clsGlobal.CurrentUser.UserID);
-
-                MessageBox.Show(isCancelled
-                    ? "The bill has been cancelled successfully."
-                    : "Failed to cancel the bill.",
-                    isCancelled ? "Success" : "Error", MessageBoxButtons.OK,
-                    isCancelled ? MessageBoxIcon.Information : MessageBoxIcon.Error);
-
-                if (isCancelled)
-                    _RefreshBillsList();
+                return;
             }
         }
 

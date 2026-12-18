@@ -667,14 +667,23 @@ namespace Clinic_DataAccess
                     {
                         // 1. إرجاع المخزون
                         string query1 = @"
-                    UPDATE M
-                    SET M.CurrentStock = M.CurrentStock + PD.DispensedQuantity
-                    FROM Medicines M
-                    INNER JOIN PrescriptionDetails PD ON M.MedicineID = PD.MedicineID
-                    INNER JOIN Prescriptions P ON P.PrescriptionID = PD.PrescriptionID
-                    WHERE P.BillID = @BillID
-                    AND PD.DispensedQuantity > 0;
-                ";
+    UPDATE Medicines M
+    INNER JOIN
+    (
+        SELECT
+            PD.MedicineID,
+            SUM(PD.DispensedQuantity) AS RestoreQuantity
+        FROM PrescriptionDetails PD
+        INNER JOIN Prescriptions P
+            ON P.PrescriptionID = PD.PrescriptionID
+        WHERE P.BillID = @BillID
+          AND PD.DispensedQuantity > 0
+        GROUP BY PD.MedicineID
+    ) R ON R.MedicineID = M.MedicineID
+
+    SET M.CurrentStock =
+        COALESCE(M.CurrentStock, 0) + R.RestoreQuantity;
+";
 
                         using (MySqlCommand cmd1 = new MySqlCommand(query1, connection, transaction))
                         {
@@ -772,8 +781,10 @@ namespace Clinic_DataAccess
             }
             catch (MySqlException ex)
             {
-                clsGlobalLogger.LogMySqlException(ex, clsGlobalLogger.LogLevel.Error, billID);
-                isCancelled = false;
+                clsGlobalLogger.LogMySqlException(
+                    ex, clsGlobalLogger.LogLevel.Error, billID);
+
+                throw;
             }
 
             return isCancelled;
