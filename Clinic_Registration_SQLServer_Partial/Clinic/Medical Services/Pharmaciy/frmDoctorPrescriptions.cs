@@ -304,13 +304,17 @@ namespace Clinic.Medical_Services.Pharmaciy
             lbX.Text = "✕";
             lbStatus.Text = PharmacyT(Status);
 
-            // Disable all actions by default.
+            // Disable all actions initially.
+            panbtnSendToAccounting.Enabled = false;
+            btnSendToAccounting.Enabled = false;
+
             panbtnDispense.Enabled = false;
             btnDispense.Enabled = false;
-            panbtnSendToAccounting.Enabled = false;
+
             panbtnCancelOrder.Enabled = false;
 
             dgPrescriptionDetails.ReadOnly = true;
+
             dgPrescriptionDetails.EditMode =
                 DataGridViewEditMode.EditProgrammatically;
 
@@ -320,19 +324,25 @@ namespace Clinic.Medical_Services.Pharmaciy
 
             switch (Status)
             {
+                case "1":
                 case "Pending":
 
                     statusColor = Color.Teal;
 
+                    // Enable Send to Billing.
                     panbtnSendToAccounting.Enabled = true;
+                    btnSendToAccounting.Enabled = true;
+
                     panbtnCancelOrder.Enabled = true;
 
                     dgPrescriptionDetails.ReadOnly = false;
+
                     dgPrescriptionDetails.EditMode =
                         DataGridViewEditMode.EditOnEnter;
 
                     break;
 
+                case "2":
                 case "Waiting For Payment":
 
                     statusColor = Color.Brown;
@@ -342,6 +352,7 @@ namespace Clinic.Medical_Services.Pharmaciy
 
                     break;
 
+                case "3":
                 case "Ready For Dispensing":
 
                     statusColor = Color.Green;
@@ -351,11 +362,13 @@ namespace Clinic.Medical_Services.Pharmaciy
 
                     lbX.Text = "✓";
 
+                    // Enable Dispense Medication.
                     panbtnDispense.Enabled = true;
                     btnDispense.Enabled = true;
 
                     break;
 
+                case "5":
                 case "Partially Dispensed":
                 case "PartiallyDispensed":
 
@@ -366,6 +379,7 @@ namespace Clinic.Medical_Services.Pharmaciy
 
                     break;
 
+                case "4":
                 case "Dispensed":
 
                     statusColor = Color.Green;
@@ -377,9 +391,14 @@ namespace Clinic.Medical_Services.Pharmaciy
 
                     break;
 
+                case "6":
                 case "Cancelled":
 
                     statusColor = Color.Red;
+
+                    lbNotReady.Text =
+                        PharmacyT("(Cancelled)");
+
                     break;
             }
 
@@ -387,16 +406,6 @@ namespace Clinic.Medical_Services.Pharmaciy
             lbNotReady.ForeColor = statusColor;
             lbX.ForeColor = statusColor;
             lbContainer.BackColor = statusColor;
-
-            Status = (Status ?? "").Trim();
-
-            panbtnSendToAccounting.Enabled = false;
-            btnSendToAccounting.Enabled = false;
-
-            panbtnDispense.Enabled = false;
-            btnDispense.Enabled = false;
-
-            panbtnCancelOrder.Enabled = false;
         }
 
         private void _SetupPrescriptionGrid()
@@ -642,8 +651,8 @@ namespace Clinic.Medical_Services.Pharmaciy
                 return;
             }
 
-            if (!clsPrescriptionData.IsPrescriptionPending(
-                _currentPrescriptionId))
+            if (!clsPrescription.IsPrescriptionPending(
+      _currentPrescriptionId))
             {
                 MessageBox.Show(
                     TranslationClass.IsArabic
