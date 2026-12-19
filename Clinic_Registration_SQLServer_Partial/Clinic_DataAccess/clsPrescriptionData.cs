@@ -1076,7 +1076,41 @@ END AS PatientName,
                         cmdLink.Parameters.AddWithValue("@PID", prescriptionId);
                         cmdLink.ExecuteNonQuery();
                     }
+                    // Recalculate the bill total after linking the prescription.
+                    decimal billSubtotal = 0m;
 
+                    string getBillSubtotal = @"
+    SELECT COALESCE(Subtotal, 0)
+    FROM view_billsummaries
+    WHERE BillID = @BillID;";
+
+                    using (MySqlCommand cmdTotal = new MySqlCommand(
+                        getBillSubtotal, conn, transaction))
+                    {
+                        cmdTotal.Parameters.AddWithValue("@BillID", BillID);
+
+                        object result = cmdTotal.ExecuteScalar();
+
+                        if (result != null && result != DBNull.Value)
+                            billSubtotal = Convert.ToDecimal(result);
+                    }
+
+                    // Save the complete invoice total, including medicines.
+                    string updateBillTotal = @"
+    UPDATE Bills
+    SET TotalAmount = @TotalAmount
+    WHERE BillID = @BillID;";
+
+                    using (MySqlCommand cmdUpdateTotal = new MySqlCommand(
+                        updateBillTotal, conn, transaction))
+                    {
+                        cmdUpdateTotal.Parameters.AddWithValue(
+                            "@TotalAmount", billSubtotal);
+
+                        cmdUpdateTotal.Parameters.AddWithValue("@BillID", BillID);
+
+                        cmdUpdateTotal.ExecuteNonQuery();
+                    }
                     //string updateStockQuery = @"
                     //            UPDATE M
                     //            SET M.CurrentStock = M.CurrentStock - T.DispensedQty
