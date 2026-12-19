@@ -162,7 +162,7 @@ namespace Clinic
 { "Phone:", "الهاتف:" },
 { "Email:", "البريد الإلكتروني:" },
 { "Country:", "الدولة:" },
-{ "Address:", "العنوان:" },
+{ "Address:", "العنوان:" }, 
 { "Male", "ذكر" },
 { "Female", "أنثى" },
 { "Edit Person Info", "تعديل معلومات الشخص" },
