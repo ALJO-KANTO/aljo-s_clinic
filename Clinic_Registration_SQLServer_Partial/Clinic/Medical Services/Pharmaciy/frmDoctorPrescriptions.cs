@@ -1,4 +1,5 @@
 ﻿using Clinic_Business;
+using Clinic_DataAccess;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -386,6 +387,16 @@ namespace Clinic.Medical_Services.Pharmaciy
             lbNotReady.ForeColor = statusColor;
             lbX.ForeColor = statusColor;
             lbContainer.BackColor = statusColor;
+
+            Status = (Status ?? "").Trim();
+
+            panbtnSendToAccounting.Enabled = false;
+            btnSendToAccounting.Enabled = false;
+
+            panbtnDispense.Enabled = false;
+            btnDispense.Enabled = false;
+
+            panbtnCancelOrder.Enabled = false;
         }
 
         private void _SetupPrescriptionGrid()
@@ -623,6 +634,31 @@ namespace Clinic.Medical_Services.Pharmaciy
 
         private void btnSendToAccounting_Click(object sender, EventArgs e)
         {
+            if (_currentPrescriptionId <= 0)
+            {
+                MessageBox.Show(
+                    PharmacyT("Please select a prescription."));
+
+                return;
+            }
+
+            if (!clsPrescriptionData.IsPrescriptionPending(
+                _currentPrescriptionId))
+            {
+                MessageBox.Show(
+                    TranslationClass.IsArabic
+                        ? "تم إرسال هذه الوصفة إلى الفوترة مسبقاً."
+                        : "This prescription has already been sent to billing.",
+                    TranslationClass.IsArabic
+                        ? "تنبيه"
+                        : "Information",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+
+                _RefrashData();
+
+                return;
+            }
             if (dgPrescriptionDetails.DataSource == null)
             {
                 MessageBox.Show(

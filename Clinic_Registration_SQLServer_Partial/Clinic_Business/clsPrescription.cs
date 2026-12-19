@@ -252,7 +252,11 @@ namespace Clinic_Business
                     return false;
             }
         }
-
+        public static bool IsPrescriptionPending(int prescriptionId)
+        {
+            return clsPrescriptionData.IsPrescriptionPending(
+                prescriptionId);
+        }
         private DataTable GetVisitMedicines()
         {
 
