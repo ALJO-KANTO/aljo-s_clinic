@@ -48,12 +48,18 @@ namespace Clinic_Business
             this.PrescriptionID = -1;
             this.PrescriptionNotes = string.Empty;
             this.PrescriptionDate = DateTime.Now;
-            this.VisitID = -1;
-            dtMedicines = new DataTable();
-            this.PrescriptionStatus = (byte)enPrescriptionStatus.Pending;
-           
-            _Mode = enMode.AddNew;
 
+            this.VisitID = null;
+
+            this.PrescriptionStatus =
+                (byte)enPrescriptionStatus.Pending;
+
+            this.Prescriptiontype =
+                (byte)enPrescriptionType.DoctorPrescription;
+
+            InitializePrescriptionsTable();
+
+            _Mode = enMode.AddNew;
         }
 
         public clsPrescription(int PrescriptionID, int VisitID, string PrescriptionNotes, DateTime PrescriptionDate, byte PrescriptionStatus)
@@ -81,26 +87,80 @@ namespace Clinic_Business
         public void InitializePrescriptionsTable()
         {
             dtMedicines = new DataTable();
-            dtMedicines.Columns.Clear(); // تنظيف الجدول أولاً
 
-            dtMedicines.Columns.Add("MedicineID", typeof(int));
-            dtMedicines.Columns.Add("Quantity", typeof(int)).DefaultValue = 1;
-            dtMedicines.Columns.Add("Dosage", typeof(string));
-            dtMedicines.Columns.Add("Frequency", typeof(int));
-            dtMedicines.Columns.Add("Instructions", typeof(string));
-            dtMedicines.Columns.Add("DiscountAmount", typeof(decimal));
-            dtMedicines.Columns.Add("SavedMedicineName", typeof(string));
-            dtMedicines.Columns.Add("SavedMedicinePrice", typeof(decimal)).DefaultValue = 0m;
-            dtMedicines.Columns.Add("TaxRate", typeof(decimal));
+            dtMedicines.Columns.Add(
+                "MedicineID", typeof(int));
+
+            dtMedicines.Columns.Add(
+                "Quantity", typeof(decimal)).DefaultValue = 1m;
+
+            dtMedicines.Columns.Add(
+                "Dosage", typeof(string));
+
+            dtMedicines.Columns.Add(
+                "Frequency", typeof(string));
+
+            dtMedicines.Columns.Add(
+                "Instructions", typeof(string));
+
+            dtMedicines.Columns.Add(
+                "DiscountAmount", typeof(decimal)).DefaultValue = 0m;
+
+            dtMedicines.Columns.Add(
+                "SavedMedicineName", typeof(string));
+
+            dtMedicines.Columns.Add(
+                "SavedMedicinePrice", typeof(decimal)).DefaultValue = 0m;
+
+            dtMedicines.Columns.Add(
+                "TaxRate", typeof(decimal)).DefaultValue = 0m;
 
             string expression =
-                          "((SavedMedicinePrice * Quantity) - (DiscountAmount * Quantity)) + " +
-                          "((SavedMedicinePrice * Quantity) * (TaxRate / 100))";
-            dtMedicines.Columns.Add("Total", typeof(decimal), expression);
+                "((SavedMedicinePrice * Quantity) - DiscountAmount) " +
+                "* (1 + (TaxRate / 100))";
+
+            dtMedicines.Columns.Add(
+                "Total", typeof(decimal), expression);
         }
         private bool _AddNewPrescription()
         {
-            this.PrescriptionID = clsPrescriptionData.SavePrescription(VisitID, PrescriptionNotes, PrescriptionDate, dtMedicines, (byte)enPrescriptionStatus.Pending,this.Prescriptiontype);
+            if (dtMedicines == null ||
+                dtMedicines.Rows.Count == 0)
+            {
+                throw new InvalidOperationException(
+                    "Please add at least one medicine.");
+            }
+
+            if (Prescriptiontype ==
+                (byte)enPrescriptionType.DoctorPrescription)
+            {
+                if (!VisitID.HasValue || VisitID.Value <= 0)
+                {
+                    throw new InvalidOperationException(
+                        "A valid patient visit is required.");
+                }
+            }
+            else if (Prescriptiontype ==
+                (byte)enPrescriptionType.PharmacyDirect)
+            {
+                if (VisitID.HasValue && VisitID.Value <= 0)
+                    VisitID = null;
+            }
+            else
+            {
+                throw new InvalidOperationException(
+                    "Invalid prescription type.");
+            }
+
+            this.PrescriptionID =
+                clsPrescriptionData.SavePrescription(
+                    VisitID,
+                    PrescriptionNotes,
+                    PrescriptionDate,
+                    dtMedicines,
+                    (byte)enPrescriptionStatus.Pending,
+                    Prescriptiontype);
+
             return this.PrescriptionID > 0;
         }
         private bool _UpdatePrescription()
@@ -140,7 +200,11 @@ namespace Clinic_Business
 
 
         }
-
+        public static bool ConfirmDispensing(int prescriptionId)
+        {
+            return clsPrescriptionData.ConfirmDispensing(
+                prescriptionId);
+        }
         public static DataTable GetAllActivePrescriptions()
         {
             return clsPrescriptionData.GetAllActivePrescriptions();
