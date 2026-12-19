@@ -816,19 +816,21 @@ namespace Clinic_DataAccess
             dtBillDetails.Columns.Clear();
 
             const string summaryQuery = @"
-        SELECT
-            BillNumber,
-            PatientName,
-            AppointmentFees,
-            MedicinesTotal,
-            ServicesTotal,
-            TotalDiscount,
-            TotalTax,
-            Subtotal,
-            PaymentAmount,
-            BalanceDue
-        FROM view_billsummaries
-        WHERE BillID = @BillID;";
+SELECT
+    V.BillNumber,
+    V.PatientName,
+    V.AppointmentFees,
+    V.MedicinesTotal,
+    V.ServicesTotal,
+    V.TotalDiscount,
+    V.TotalTax,
+    V.Subtotal,
+    V.PaymentAmount,
+    V.BalanceDue,
+    B.TotalAmount AS SavedFinalTotal
+FROM view_billsummaries V
+INNER JOIN bills B ON B.BillID = V.BillID
+WHERE V.BillID = @BillID;";
 
             const string detailsQuery = @"
         SELECT
@@ -886,39 +888,40 @@ namespace Clinic_DataAccess
                                 }
 
                                 billNumber =
-                                    Convert.ToString(reader["BillNumber"]) ?? "";
+      Convert.ToString(reader["BillNumber"]) ?? "";
 
                                 patientName =
                                     Convert.ToString(reader["PatientName"]) ?? "";
 
-                                appointmentFees =
-                                    ReadAmount("AppointmentFees");
+                                appointmentFees = ReadAmount("AppointmentFees");
+                                totalMedicines = ReadAmount("MedicinesTotal");
+                                totalServices = ReadAmount("ServicesTotal");
 
-                                totalMedicines =
-                                    ReadAmount("MedicinesTotal");
+                                decimal existingDiscount = ReadAmount("TotalDiscount");
+                                totalTax = ReadAmount("TotalTax");
 
-                                totalServices =
-                                    ReadAmount("ServicesTotal");
+                                decimal originalSubtotal = ReadAmount("Subtotal");
+                                decimal savedFinalTotal = ReadAmount("SavedFinalTotal");
 
-                                totalDiscount =
-                                    ReadAmount("TotalDiscount");
+                                paymentAmount = ReadAmount("PaymentAmount");
 
-                                totalTax =
-                                    ReadAmount("TotalTax");
+                                // Use the saved invoice total, including the payment-screen discount.
+                                if (savedFinalTotal <= 0m && originalSubtotal > 0m)
+                                    savedFinalTotal = originalSubtotal;
 
-                                paymentAmount =
-                                    ReadAmount("PaymentAmount");
+                                decimal paymentScreenDiscount = Math.Max(
+                                    originalSubtotal - savedFinalTotal, 0m);
 
-                                finalTotalIncludingAll =
-                                    ReadAmount("Subtotal");
+                                totalDiscount = existingDiscount + paymentScreenDiscount;
 
-                                balanceDue =
-                                    ReadAmount("BalanceDue");
+                                finalTotalIncludingAll = savedFinalTotal;
 
+                                balanceDue = Math.Max(
+                                    finalTotalIncludingAll - paymentAmount, 0m);
+
+                                // Preserve the original calculation for the pre-discount, pre-tax amount.
                                 totalBeforeDiscountAndTax =
-                                    finalTotalIncludingAll
-                                    + totalDiscount
-                                    - totalTax;
+                                    originalSubtotal + existingDiscount - totalTax;
                             }
                         }
 

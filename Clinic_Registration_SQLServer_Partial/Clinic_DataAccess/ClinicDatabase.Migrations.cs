@@ -6963,11 +6963,25 @@ new DatabaseMigration
 
                                     COALESCE(S.TotalServicesOnly, 0) AS ServicesTotal,
 
-                                    (
-                                        COALESCE(S.ServiceDiscount, 0) +
-                                        COALESCE(M.MedsDiscount, 0)
-                                    ) AS TotalDiscount,
-
+                                  (
+    COALESCE(S.ServiceDiscount, 0) +
+    COALESCE(M.MedsDiscount, 0) +
+    GREATEST(
+        (
+            COALESCE(A.AppointmentFees, 0) +
+            COALESCE(M.TotalMedicinesNet, 0) +
+            COALESCE(S.TotalServicesNet, 0) +
+            COALESCE(L.TotalLaboratory, 0) -
+            COALESCE(NULLIF(B.TotalAmount, 0),
+                COALESCE(A.AppointmentFees, 0) +
+                COALESCE(M.TotalMedicinesNet, 0) +
+                COALESCE(S.TotalServicesNet, 0) +
+                COALESCE(L.TotalLaboratory, 0)
+            )
+        ),
+        0
+    )
+) AS TotalDiscount,
                                     COALESCE(M.TotalTax, 0) AS TotalTax,
 
                                     (
@@ -6979,16 +6993,18 @@ new DatabaseMigration
 
                                     COALESCE(PAY.TotalPaid, 0) AS PaymentAmount,
 
-                                    GREATEST(
-                                        (
-                                            COALESCE(A.AppointmentFees, 0) +
-                                            COALESCE(M.TotalMedicinesNet, 0) +
-                                            COALESCE(S.TotalServicesNet, 0) +
-                                            COALESCE(L.TotalLaboratory, 0) -
-                                            COALESCE(PAY.TotalPaid, 0)
-                                        ),
-                                        0
-                                    ) AS BalanceDue
+                                   GREATEST(
+    COALESCE(
+        NULLIF(B.TotalAmount, 0),
+        (
+            COALESCE(A.AppointmentFees, 0) +
+            COALESCE(M.TotalMedicinesNet, 0) +
+            COALESCE(S.TotalServicesNet, 0) +
+            COALESCE(L.TotalLaboratory, 0)
+        )
+    ) - COALESCE(PAY.TotalPaid, 0),
+    0
+) AS BalanceDue
 
                                 FROM bills B
 

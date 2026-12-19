@@ -68,7 +68,6 @@
             this.label15 = new System.Windows.Forms.Label();
             this.label16 = new System.Windows.Forms.Label();
             this.lbAmmountToPay = new System.Windows.Forms.Label();
-            this.pictureBox2 = new System.Windows.Forms.PictureBox();
             this.label10 = new System.Windows.Forms.Label();
             this.label12 = new System.Windows.Forms.Label();
             this.label14 = new System.Windows.Forms.Label();
@@ -93,7 +92,6 @@
             ((System.ComponentModel.ISupportInitialize)(this.dgvBillDetails)).BeginInit();
             this.panel4.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox1)).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)(this.pictureBox2)).BeginInit();
             this.pnlPaymentMethods.SuspendLayout();
             this.SuspendLayout();
             // 
@@ -255,7 +253,7 @@
             this.panel5.Font = new System.Drawing.Font("Segoe UI", 7.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.panel5.Location = new System.Drawing.Point(375, 3);
             this.panel5.Name = "panel5";
-            this.panel5.Size = new System.Drawing.Size(3, 113);
+            this.panel5.Size = new System.Drawing.Size(1, 113);
             this.panel5.TabIndex = 263;
             // 
             // panel4
@@ -298,7 +296,7 @@
             this.panel3.Dock = System.Windows.Forms.DockStyle.Top;
             this.panel3.Location = new System.Drawing.Point(20, 253);
             this.panel3.Name = "panel3";
-            this.panel3.Size = new System.Drawing.Size(1398, 3);
+            this.panel3.Size = new System.Drawing.Size(1398, 1);
             this.panel3.TabIndex = 260;
             // 
             // txtAmountToPay
@@ -323,7 +321,7 @@
             this.label4.Name = "label4";
             this.label4.Size = new System.Drawing.Size(187, 31);
             this.label4.TabIndex = 264;
-            this.label4.Text = "Ammount to Pay";
+            this.label4.Text = "Amount to Pay";
             // 
             // label1
             // 
@@ -339,14 +337,14 @@
             // rdbCash
             // 
             this.rdbCash.AutoSize = true;
-            this.rdbCash.Checked = true;
+            this.rdbCash.Checked = false;
             this.rdbCash.Font = new System.Drawing.Font("Segoe UI Semibold", 13.8F, System.Drawing.FontStyle.Bold);
             this.rdbCash.ForeColor = System.Drawing.Color.White;
             this.rdbCash.Location = new System.Drawing.Point(125, 328);
             this.rdbCash.Name = "rdbCash";
             this.rdbCash.Size = new System.Drawing.Size(84, 35);
             this.rdbCash.TabIndex = 271;
-            this.rdbCash.TabStop = true;
+            this.rdbCash.TabStop = false;
             this.rdbCash.Text = "Cash";
             this.rdbCash.UseVisualStyleBackColor = true;
             this.rdbCash.CheckedChanged += new System.EventHandler(this.RadioB_CheckedChanged);
@@ -397,7 +395,7 @@
             this.panel2.Font = new System.Drawing.Font("Segoe UI", 7.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.panel2.Location = new System.Drawing.Point(947, 317);
             this.panel2.Name = "panel2";
-            this.panel2.Size = new System.Drawing.Size(3, 377);
+            this.panel2.Size = new System.Drawing.Size(1, 377);
             this.panel2.TabIndex = 275;
             // 
             // label6
@@ -429,7 +427,7 @@
             this.panel6.Font = new System.Drawing.Font("Segoe UI", 7.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.panel6.Location = new System.Drawing.Point(248, 372);
             this.panel6.Name = "panel6";
-            this.panel6.Size = new System.Drawing.Size(3, 331);
+            this.panel6.Size = new System.Drawing.Size(1, 331);
             this.panel6.TabIndex = 276;
             // 
             // label7
@@ -450,7 +448,7 @@
             this.txtDiscount.ForeColor = System.Drawing.Color.White;
             this.txtDiscount.Location = new System.Drawing.Point(277, 548);
             this.txtDiscount.Name = "txtDiscount";
-            this.txtDiscount.ReadOnly = true;
+            this.txtDiscount.ReadOnly = false;
             this.txtDiscount.Size = new System.Drawing.Size(644, 38);
             this.txtDiscount.TabIndex = 278;
             this.txtDiscount.Text = "$ 0.0";
@@ -520,7 +518,7 @@
             this.label13.ForeColor = System.Drawing.Color.White;
             this.label13.Location = new System.Drawing.Point(956, 394);
             this.label13.Name = "label13";
-            this.label13.Size = new System.Drawing.Size(87, 31);
+            this.label13.Size = new System.Drawing.Size(110, 31);
             this.label13.TabIndex = 286;
             this.label13.Text = "Discount";
             // 
@@ -530,7 +528,7 @@
             this.panel7.Font = new System.Drawing.Font("Segoe UI", 7.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.panel7.Location = new System.Drawing.Point(956, 620);
             this.panel7.Name = "panel7";
-            this.panel7.Size = new System.Drawing.Size(446, 5);
+            this.panel7.Size = new System.Drawing.Size(446, 2);
             this.panel7.TabIndex = 276;
             // 
             // lblFinalPaymentDue
@@ -576,17 +574,6 @@
             this.lbAmmountToPay.Size = new System.Drawing.Size(33, 31);
             this.lbAmmountToPay.TabIndex = 291;
             this.lbAmmountToPay.Text = " 0";
-            // 
-            // pictureBox2
-            // 
-            this.pictureBox2.BackColor = System.Drawing.Color.Transparent;
-            this.pictureBox2.Image = global::Clinic.Properties.Resources.Financials;
-            this.pictureBox2.Location = new System.Drawing.Point(1209, 654);
-            this.pictureBox2.Name = "pictureBox2";
-            this.pictureBox2.Size = new System.Drawing.Size(70, 49);
-            this.pictureBox2.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
-            this.pictureBox2.TabIndex = 256;
-            this.pictureBox2.TabStop = false;
             // 
             // label10
             // 
@@ -693,7 +680,7 @@
             this.panel8.Font = new System.Drawing.Font("Segoe UI", 7.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.panel8.Location = new System.Drawing.Point(956, 428);
             this.panel8.Name = "panel8";
-            this.panel8.Size = new System.Drawing.Size(446, 5);
+            this.panel8.Size = new System.Drawing.Size(446, 2);
             this.panel8.TabIndex = 277;
             // 
             // panel9
@@ -702,7 +689,7 @@
             this.panel9.Font = new System.Drawing.Font("Segoe UI", 7.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.panel9.Location = new System.Drawing.Point(956, 540);
             this.panel9.Name = "panel9";
-            this.panel9.Size = new System.Drawing.Size(446, 5);
+            this.panel9.Size = new System.Drawing.Size(446, 2);
             this.panel9.TabIndex = 277;
             // 
             // lblFinalTotal
@@ -778,7 +765,7 @@
             this.radioButton1.Name = "radioButton1";
             this.radioButton1.Size = new System.Drawing.Size(138, 35);
             this.radioButton1.TabIndex = 274;
-            this.radioButton1.Text = "InSurance";
+            this.radioButton1.Text = "Insurance";
             this.radioButton1.UseVisualStyleBackColor = true;
             // 
             // frmProcessPayments
@@ -803,7 +790,6 @@
             this.Controls.Add(this.label14);
             this.Controls.Add(this.label12);
             this.Controls.Add(this.label10);
-            this.Controls.Add(this.pictureBox2);
             this.Controls.Add(this.lbAmmountToPay);
             this.Controls.Add(this.label16);
             this.Controls.Add(this.lblFinalPaymentDue);
@@ -849,7 +835,6 @@
             this.panel4.ResumeLayout(false);
             this.panel4.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox1)).EndInit();
-            ((System.ComponentModel.ISupportInitialize)(this.pictureBox2)).EndInit();
             this.pnlPaymentMethods.ResumeLayout(false);
             this.pnlPaymentMethods.PerformLayout();
             this.ResumeLayout(false);
@@ -894,7 +879,6 @@
         private System.Windows.Forms.PictureBox pictureBox3;
         private System.Windows.Forms.Label label16;
         private System.Windows.Forms.Label lbAmmountToPay;
-        private System.Windows.Forms.PictureBox pictureBox2;
         private System.Windows.Forms.Label lbPlaceHolederBillID;
         private System.Windows.Forms.TextBox txtSerachByBillID;
         private System.Windows.Forms.Label label10;

@@ -1,5 +1,4 @@
-﻿
-using Clinic_DataAccess.SaveMySqlException;
+﻿using Clinic_DataAccess.SaveMySqlException;
 using System;
 using MySql.Data.MySqlClient;
 
@@ -7,7 +6,6 @@ namespace Clinic_DataAccess
 {
     public class clsPaymentData
     {
-
         public static bool AddPaymentAndSetStatus(
             int billID,
             decimal paymentAmount,
@@ -15,406 +13,215 @@ namespace Clinic_DataAccess
             int userID,
             byte newStatus,
             int debitAccountId,
-            int creditAccountId)
+            int creditAccountId,
+            decimal discountedTotal)
         {
             if (billID <= 0)
                 throw new ArgumentException("Invalid Bill ID.");
+            if (paymentAmount < 0m)
+                throw new ArgumentException("Payment amount cannot be negative.");
+            if (discountedTotal < 0m)
+                throw new ArgumentException("Invoice total cannot be negative.");
 
-            if (paymentAmount <= 0)
-                throw new ArgumentException(
-                    "Payment amount must be greater than zero.");
+            bool hasPayment = paymentAmount > 0m;
+            string methodName = null;
+            string journalType = null;
 
-            if (debitAccountId <= 0 || creditAccountId <= 0)
-                throw new ArgumentException(
-                    "Invalid accounting account IDs.");
-
-            if (debitAccountId == creditAccountId)
-                throw new ArgumentException(
-                    "Debit and credit accounts cannot be the same.");
-
-            // STEP 1: Determine payment method and journal type.
-            string normalizedMethod =
-                (paymentMethod ?? "").Trim().ToLowerInvariant();
-
-            string journalType;
-            string methodName;
-
-            switch (normalizedMethod)
+            if (hasPayment)
             {
-                case "cash":
-                    journalType = "By Cash";
-                    methodName = "Cash";
-                    break;
+                if (debitAccountId <= 0 || creditAccountId <= 0)
+                    throw new ArgumentException("Invalid accounting account IDs.");
+                if (debitAccountId == creditAccountId)
+                    throw new ArgumentException("Debit and credit accounts cannot be the same.");
 
-                case "bank":
-                    journalType = "By Bank";
-                    methodName = "Bank";
-                    break;
-
-                case "credit card":
-                    journalType = "By Credit Card";
-                    methodName = "Credit Card";
-                    break;
-
-                case "insurance":
-                    journalType = "By Insurance";
-                    methodName = "Insurance";
-                    break;
-
-                default:
-                    throw new InvalidOperationException(
-                        "Unsupported payment method: " + paymentMethod);
+                switch ((paymentMethod ?? string.Empty).Trim().ToLowerInvariant())
+                {
+                    case "cash": methodName = "Cash"; journalType = "By Cash"; break;
+                    case "bank": methodName = "Bank"; journalType = "By Bank"; break;
+                    case "credit card": methodName = "Credit Card"; journalType = "By Credit Card"; break;
+                    case "insurance": methodName = "Insurance"; journalType = "By Insurance"; break;
+                    default: throw new InvalidOperationException("Unsupported payment method: " + paymentMethod);
+                }
             }
 
-            using (MySqlConnection connection =
-                new MySqlConnection(
-                    clsDataAccessSettings.ConnectionString))
+            using (MySqlConnection connection = new MySqlConnection(clsDataAccessSettings.ConnectionString))
             {
                 connection.Open();
-
-                using (MySqlTransaction transaction =
-                    connection.BeginTransaction())
+                using (MySqlTransaction transaction = connection.BeginTransaction())
                 {
                     try
                     {
-                        decimal totalAmount = 0m;
-                        decimal paidBefore = 0m;
-
                         int? visitID = null;
-                        int? labOrderID = null;
-
-                        // STEP 2: Lock bill and read optional VisitID.
-                        string lockBillQuery = @"
-    SELECT BillID, VisitID, LabOrderID
-    FROM bills
-    WHERE BillID = @BillID
-    FOR UPDATE;";
-
-                        using (MySqlCommand cmd = new MySqlCommand(
-                            lockBillQuery, connection, transaction))
+                        const string lockBillQuery = @"
+SELECT BillID, VisitID
+FROM bills
+WHERE BillID = @BillID
+FOR UPDATE;";
+                        using (MySqlCommand cmd = new MySqlCommand(lockBillQuery, connection, transaction))
                         {
                             cmd.Parameters.AddWithValue("@BillID", billID);
-
                             using (MySqlDataReader reader = cmd.ExecuteReader())
                             {
                                 if (!reader.Read())
-                                {
-                                    throw new InvalidOperationException(
-                                        "Bill not found: " + billID);
-                                }
-
+                                    throw new InvalidOperationException("Bill not found: " + billID);
                                 visitID = reader["VisitID"] == DBNull.Value
-                                    ? (int?)null
-                                    : Convert.ToInt32(reader["VisitID"]);
-
-                                labOrderID = reader["LabOrderID"] == DBNull.Value
-                                    ? (int?)null
-                                    : Convert.ToInt32(reader["LabOrderID"]);
+                                    ? (int?)null : Convert.ToInt32(reader["VisitID"]);
                             }
                         }
 
-
-                        // STEP 3: Read bill total and existing payments.
-                        string billQuery = @"
-                    SELECT
-                        COALESCE(Subtotal, 0) AS TotalAmount,
-                        COALESCE(PaymentAmount, 0) AS PaidAmount
-                    FROM view_billsummaries
-                    WHERE BillID = @BillID;";
-
-                        using (MySqlCommand cmd = new MySqlCommand(
-                            billQuery, connection, transaction))
+                        // Read the paid amount from the payments table, not from the summary view.
+                        decimal paidBefore;
+                        const string paidQuery = @"
+SELECT COALESCE(SUM(PaymentAmount), 0)
+FROM payments
+WHERE BillID = @BillID;";
+                        using (MySqlCommand cmd = new MySqlCommand(paidQuery, connection, transaction))
                         {
-                            cmd.Parameters.AddWithValue(
-                                "@BillID", billID);
-
-                            using (MySqlDataReader reader =
-                                cmd.ExecuteReader())
-                            {
-                                if (!reader.Read())
-                                {
-                                    throw new InvalidOperationException(
-                                        "Bill summary not found: " + billID);
-                                }
-
-                                totalAmount = Convert.ToDecimal(
-                                    reader["TotalAmount"]);
-
-                                paidBefore = Convert.ToDecimal(
-                                    reader["PaidAmount"]);
-                            }
+                            cmd.Parameters.AddWithValue("@BillID", billID);
+                            paidBefore = Convert.ToDecimal(cmd.ExecuteScalar());
                         }
 
-                        // STEP 4: Validate balance due.
-                        decimal balanceDue = Math.Max(
-                            totalAmount - paidBefore, 0m);
-                        System.Diagnostics.Debug.WriteLine(
-    $"BillID: {billID}, " +
-    $"TotalAmount: {totalAmount}, " +
-    $"PaidBefore: {paidBefore}, " +
-    $"BalanceDue: {balanceDue}, " +
-    $"PaymentAmount: {paymentAmount}");
-                        if (paymentAmount > balanceDue)
+                        if (discountedTotal < paidBefore)
                         {
                             throw new InvalidOperationException(
-                                "Payment exceeds outstanding balance. " +
-                                "Remaining balance: " +
-                                balanceDue.ToString("N2"));
+                                "The discounted invoice total cannot be less than the amount already paid (" + paidBefore.ToString("N2") + ").");
                         }
 
-                        // STEP 5: Insert payment.
-                        string insertPayment = @"
-                    INSERT INTO payments
-                    (
-                        BillID,
-                        PaymentAmount,
-                        PaymentDate,
-                        PaymentMethod,
-                        DebitAccountID,
-                        CreatedByUserID
-                    )
-                    VALUES
-                    (
-                        @BillID,
-                        @PaymentAmount,
-                        NOW(),
-                        @PaymentMethod,
-                        @DebitAccountID,
-                        @UserID
-                    );";
-
-                        using (MySqlCommand cmd = new MySqlCommand(
-                            insertPayment, connection, transaction))
+                        decimal balanceBeforePayment = discountedTotal - paidBefore;
+                        if (paymentAmount > balanceBeforePayment)
                         {
-                            cmd.Parameters.AddWithValue(
-                                "@BillID", billID);
-
-                            cmd.Parameters.AddWithValue(
-                                "@PaymentAmount", paymentAmount);
-
-                            cmd.Parameters.AddWithValue(
-                                "@PaymentMethod", methodName);
-
-                            cmd.Parameters.AddWithValue("@DebitAccountID", debitAccountId);
-
-                            cmd.Parameters.AddWithValue(
-                                "@UserID", userID);
-
-                            cmd.ExecuteNonQuery();
+                            throw new InvalidOperationException(
+                                "Payment exceeds outstanding balance. Remaining balance: " + balanceBeforePayment.ToString("N2"));
                         }
 
-                        // STEP 6: Calculate new payment status.
+                        // Insert a payment row only when money is actually received.
+                        if (hasPayment)
+                        {
+                            const string insertPayment = @"
+INSERT INTO payments
+(
+    BillID, PaymentAmount, PaymentDate, PaymentMethod,
+    DebitAccountID, CreatedByUserID
+)
+VALUES
+(
+    @BillID, @PaymentAmount, NOW(), @PaymentMethod,
+    @DebitAccountID, @UserID
+);";
+                            using (MySqlCommand cmd = new MySqlCommand(insertPayment, connection, transaction))
+                            {
+                                cmd.Parameters.AddWithValue("@BillID", billID);
+                                cmd.Parameters.AddWithValue("@PaymentAmount", paymentAmount);
+                                cmd.Parameters.AddWithValue("@PaymentMethod", methodName);
+                                cmd.Parameters.AddWithValue("@DebitAccountID", debitAccountId);
+                                cmd.Parameters.AddWithValue("@UserID", userID);
+                                cmd.ExecuteNonQuery();
+                            }
+                        }
+
                         decimal totalPaid = paidBefore + paymentAmount;
+                        string statusText = totalPaid >= discountedTotal
+                            ? "Paid"
+                            : totalPaid > 0m ? "Partial" : "Pending";
 
-                        string statusText;
-
-                        if (totalPaid >= totalAmount)
-                            statusText = "Paid";
-                        else if (totalPaid > 0)
-                            statusText = "Partial";
-                        else
-                            statusText = "Pending";
-
-                        // STEP 7: Update bill.
-                        string updateBill = @"
-                    UPDATE bills
-                    SET
-                        TotalAmount = @TotalAmount,
-                        PaymentStatus = @Status
-                    WHERE BillID = @BillID;";
-
-                        using (MySqlCommand cmd = new MySqlCommand(
-                            updateBill, connection, transaction))
+                        const string updateBill = @"
+UPDATE bills
+SET TotalAmount = @TotalAmount,
+    PaymentStatus = @Status
+WHERE BillID = @BillID;";
+                        using (MySqlCommand cmd = new MySqlCommand(updateBill, connection, transaction))
                         {
-                            cmd.Parameters.AddWithValue(
-                                "@TotalAmount", totalAmount);
-
-                            cmd.Parameters.AddWithValue(
-                                "@Status", statusText);
-
-                            cmd.Parameters.AddWithValue(
-                                "@BillID", billID);
-
+                            cmd.Parameters.AddWithValue("@TotalAmount", discountedTotal);
+                            cmd.Parameters.AddWithValue("@Status", statusText);
+                            cmd.Parameters.AddWithValue("@BillID", billID);
                             cmd.ExecuteNonQuery();
                         }
-
-                        // STEP 8: Only visit-based bills complete a visit.
-                        // Direct laboratory orders have no visit/prescription.
-                        // STEP 8: Update prescription status only
-                        // when the bill is fully paid.
 
                         if (statusText == "Paid")
                         {
-                            bool hasPrescriptions;
-
                             const string prescriptionQuery = @"
-        SELECT EXISTS
-        (
-            SELECT 1
-            FROM prescriptions
-            WHERE BillID = @BillID
-        );";
-
-                            using (MySqlCommand cmd = new MySqlCommand(
-                                prescriptionQuery,
-                                connection,
-                                transaction))
+SELECT EXISTS
+(
+    SELECT 1 FROM prescriptions WHERE BillID = @BillID
+);";
+                            bool hasPrescriptions;
+                            using (MySqlCommand cmd = new MySqlCommand(prescriptionQuery, connection, transaction))
                             {
-                                cmd.Parameters.AddWithValue(
-                                    "@BillID", billID);
-
-                                hasPrescriptions =
-                                    Convert.ToInt32(
-                                        cmd.ExecuteScalar()) == 1;
+                                cmd.Parameters.AddWithValue("@BillID", billID);
+                                hasPrescriptions = Convert.ToInt32(cmd.ExecuteScalar()) == 1;
                             }
 
-                            if (hasPrescriptions)
-                            {
-                                if (!clsPrescriptionData
-                                    .UpdatePrescriptionStatusByBill(
-                                        billID, 3, transaction))
-                                {
-                                    throw new InvalidOperationException(
-                                        "Failed to update prescription status.");
-                                }
-                            }
-
-                            // Complete the visit only when all its bills
-                            // are fully paid.
-
-                            // Complete the visit only when all its bills
-                            // are fully paid.
+                            if (hasPrescriptions && !clsPrescriptionData.UpdatePrescriptionStatusByBill(billID, 3, transaction))
+                                throw new InvalidOperationException("Failed to update prescription status.");
 
                             if (visitID.HasValue)
                             {
-                                int outstandingBills;
-
-                                // STEP 8A: Check outstanding bills separately.
                                 const string checkOutstandingQuery = @"
-        SELECT COUNT(*)
-        FROM bills b
-        LEFT JOIN view_billsummaries bs
-            ON bs.BillID = b.BillID
-        WHERE b.VisitID = @VisitID
-          AND
-          (
-              bs.BillID IS NULL
-              OR bs.BalanceDue > 0
-          );";
-
-                                using (MySqlCommand cmd = new MySqlCommand(
-                                    checkOutstandingQuery,
-                                    connection,
-                                    transaction))
+SELECT COUNT(*)
+FROM bills b
+LEFT JOIN view_billsummaries bs ON bs.BillID = b.BillID
+WHERE b.VisitID = @VisitID
+  AND (bs.BillID IS NULL OR bs.BalanceDue > 0);";
+                                int outstandingBills;
+                                using (MySqlCommand cmd = new MySqlCommand(checkOutstandingQuery, connection, transaction))
                                 {
-                                    cmd.Parameters.AddWithValue(
-                                        "@VisitID", visitID.Value);
-
-                                    outstandingBills =
-                                        Convert.ToInt32(cmd.ExecuteScalar());
+                                    cmd.Parameters.AddWithValue("@VisitID", visitID.Value);
+                                    outstandingBills = Convert.ToInt32(cmd.ExecuteScalar());
                                 }
 
-                                // STEP 8B: Update visit separately.
                                 if (outstandingBills == 0)
                                 {
                                     const string updateVisitQuery = @"
-            UPDATE visits
-            SET VisitStatus = 'Completed'
-            WHERE VisitID = @VisitID
-              AND VisitStatus = 'Pending_Billing';";
-
-                                    using (MySqlCommand cmd = new MySqlCommand(
-                                        updateVisitQuery,
-                                        connection,
-                                        transaction))
+UPDATE visits
+SET VisitStatus = 'Completed'
+WHERE VisitID = @VisitID
+  AND VisitStatus = 'Pending_Billing';";
+                                    using (MySqlCommand cmd = new MySqlCommand(updateVisitQuery, connection, transaction))
                                     {
-                                        cmd.Parameters.AddWithValue(
-                                            "@VisitID", visitID.Value);
-
+                                        cmd.Parameters.AddWithValue("@VisitID", visitID.Value);
                                         cmd.ExecuteNonQuery();
                                     }
                                 }
                             }
-                        } // IMPORTANT: Close the Paid condition here.
+                        }
 
-                        // STEP 9: Prepare journal details.
-                        // STEP 9: Prepare journal details.
-                        string transactionId = billID.ToString();
+                        // Journal entries are created only for a positive payment.
+                        if (hasPayment)
+                        {
+                            string transactionId = billID.ToString();
+                            string journalDescription = "Payment by " + methodName + " for Bill #" + billID;
+                            DateTime journalDate = DateTime.Now;
+                            string amount = paymentAmount.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-                        string journalDescription =
-                            $"Payment by {methodName} for Bill #{billID}";
+                            CommonInsert.InsertTransactionEntryWithTransaction(
+                                connection, transaction, journalDate,
+                                debitAccountId.ToString(), amount, "0",
+                                transactionId, "0", journalType,
+                                journalDescription, userID, journalDate);
 
-                        DateTime journalDate = DateTime.Now;
+                            CommonInsert.InsertTransactionEntryWithTransaction(
+                                connection, transaction, journalDate,
+                                creditAccountId.ToString(), "0", amount,
+                                transactionId, "0", journalType,
+                                journalDescription, userID, journalDate);
+                        }
 
-                        string amount = paymentAmount.ToString(
-                            System.Globalization.CultureInfo.InvariantCulture);
-
-                        // STEP 10: DEBIT selected payment account.
-                        CommonInsert.InsertTransactionEntryWithTransaction(
-                            connection,
-                            transaction,
-                            journalDate,
-                            debitAccountId.ToString(),
-                            amount,
-                            "0",
-                            transactionId,
-                            "0",
-                            journalType,
-                            journalDescription,
-                            userID,
-                            journalDate);
-
-                        // STEP 11: CREDIT Accounts Receivable.
-                        CommonInsert.InsertTransactionEntryWithTransaction(
-                            connection,
-                            transaction,
-                            journalDate,
-                            creditAccountId.ToString(),
-                            "0",
-                            amount,
-                            transactionId,
-                            "0",
-                            journalType,
-                            journalDescription,
-                            userID,
-                            journalDate);
-
-                        // STEP 12: Commit everything together.
                         transaction.Commit();
-
                         return true;
                     }
                     catch (Exception ex)
                     {
-                        try
-                        {
-                            transaction.Rollback();
-                        }
-                        catch (Exception rollbackEx)
-                        {
-                            System.Diagnostics.Debug.WriteLine(
-                                "Payment rollback failed: " +
-                                rollbackEx);
-                        }
+                        try { transaction.Rollback(); }
+                        catch (Exception rollbackEx) { System.Diagnostics.Debug.WriteLine("Payment rollback failed: " + rollbackEx); }
 
                         if (ex is MySqlException mysqlEx)
-                        {
-                            clsGlobalLogger.LogMySqlException(
-                                mysqlEx,
-                                clsGlobalLogger.LogLevel.Error,
-                                userID);
-                        }
+                            clsGlobalLogger.LogMySqlException(mysqlEx, clsGlobalLogger.LogLevel.Error, userID);
 
                         throw new InvalidOperationException(
-     "Failed to save payment for BillID: " +
-     billID +
-     Environment.NewLine +
-     ex.Message,
-     ex);
+                            "Failed to save payment/discount for BillID: " + billID + Environment.NewLine + ex.Message, ex);
                     }
                 }
             }
         }
-
     }
 }
