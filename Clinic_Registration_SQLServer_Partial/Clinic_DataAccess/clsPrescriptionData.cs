@@ -385,7 +385,12 @@ namespace Clinic_DataAccess
                 P.PrescriptionID,
                 IFNULL(P.VisitID, -1) AS VisitID,
                 IFNULL(V.AppointmentID, -1) AS AppointmentID,
-                IFNULL(PP.FullName, 'Not Found') AS PatientName,
+               CASE
+    WHEN P.PrescriptionType = '2'
+         AND P.VisitID IS NULL
+    THEN 'Walk-in Customer'
+    ELSE COALESCE(PP.FullName, 'Not Found')
+END AS PatientName,
                 IFNULL(PD.FullName, 'Pharmacy') AS DoctorName,
 
                 DATE_FORMAT(P.PrescriptionDate, '%H:%i')
@@ -739,56 +744,37 @@ namespace Clinic_DataAccess
             }
         }
 
+      
         public static bool UpdatePrescriptionStatusByBill(
     int billId,
     int newStatus,
     MySqlTransaction transaction)
         {
-            if (transaction == null || transaction.Connection == null)
-                throw new ArgumentNullException(nameof(transaction));
-
-            string statusText;
-
-            switch (newStatus)
+            if (transaction == null ||
+                transaction.Connection == null)
             {
-                case 1:
-                    statusText = "Pending";
-                    break;
+                throw new ArgumentNullException(
+                    nameof(transaction));
+            }
 
-                case 2:
-                    statusText = "Waiting For Payment";
-                    break;
+            if (billId <= 0)
+                throw new ArgumentException("Invalid BillID.");
 
-                case 3:
-                    statusText = "Ready For Dispensing";
-                    break;
-
-                case 4:
-                    statusText = "Dispensed";
-                    break;
-
-                case 5:
-                    statusText = "Partially Dispensed";
-                    break;
-
-                default:
-                    throw new ArgumentOutOfRangeException(
-                        nameof(newStatus),
-                        "Invalid prescription status.");
+            if (newStatus != 3)
+            {
+                throw new InvalidOperationException(
+                    "Payment can only move a prescription " +
+                    "to Ready For Dispensing.");
             }
 
             string query = @"
-        UPDATE prescriptions P
-        INNER JOIN bills B
-            ON P.VisitID = B.VisitID
-        SET P.PrescriptionStatus = @Status
-        WHERE B.BillID = @BillID
-          AND P.PrescriptionStatus IN
+        UPDATE prescriptions
+        SET PrescriptionStatus = 3
+        WHERE BillID = @BillID
+          AND TRIM(PrescriptionStatus) IN
           (
-              'Pending',
-              'Waiting For Payment',
-              '1',
-              '2'
+              '2',
+              'Waiting For Payment'
           );";
 
             using (MySqlCommand command = new MySqlCommand(
@@ -796,13 +782,17 @@ namespace Clinic_DataAccess
                 transaction.Connection,
                 transaction))
             {
-                command.Parameters.AddWithValue("@BillID", billId);
-                command.Parameters.AddWithValue("@Status", statusText);
+                command.Parameters.AddWithValue(
+                    "@BillID", billId);
 
-                command.ExecuteNonQuery();
+                int affectedRows = command.ExecuteNonQuery();
+
+                System.Diagnostics.Debug.WriteLine(
+                    $"BillID: {billId}, " +
+                    $"Updated prescriptions: {affectedRows}");
+
+                return affectedRows > 0;
             }
-
-            return true;
         }
         public static bool UpdatePrescriptionStatus(int prescriptionId, byte newStatus)
         {
@@ -921,11 +911,11 @@ namespace Clinic_DataAccess
                     // 1. إنشاء الجدول المؤقت
                     conn.ExecuteNonQuery(@"
                         CREATE TEMPORARY TABLE TempDispensed
-                        (
-                            DetailsID INT,
-                            DispensedQty INT,
-                            IsDispensed BIT
-                        )", transaction);
+(
+    DetailsID INT PRIMARY KEY,
+    DispensedQty DECIMAL(12,3) NOT NULL,
+    IsDispensed BIT NOT NULL
+)", transaction);
 
                     // 2. نقل البيانات عبر SqlBulkCopy
                     string insertTempQuery = @"
@@ -1217,40 +1207,42 @@ namespace Clinic_DataAccess
                         userId);
 
 
-                    decimal serviceRevenue = 0m;
-
-                    string serviceTotalQuery = @"
-    SELECT
-        COALESCE(
-            SUM(
-                (VS.SavedServicePrice * VS.Quantity) - VS.Discount
-            ),
-            0
-        ) AS ServiceRevenue
-    FROM VisitServices VS
-    WHERE VS.VisitID = @VisitID;";
-
-                    using (MySqlCommand cmd = new MySqlCommand(
-                        serviceTotalQuery,
-                        conn,
-                        transaction))
+                    if (VisitID.HasValue && VisitID.Value > 0)
                     {
-                        cmd.Parameters.AddWithValue(
-                            "@VisitID", VisitID.Value);
+                        decimal serviceRevenue = 0m;
 
-                        serviceRevenue = Convert.ToDecimal(
-                            cmd.ExecuteScalar());
+                        string serviceTotalQuery = @"
+        SELECT COALESCE(
+            SUM(
+                (VS.SavedServicePrice * VS.Quantity)
+                - VS.Discount
+            ), 0
+        )
+        FROM VisitServices VS
+        WHERE VS.VisitID = @VisitID;";
+
+                        using (MySqlCommand cmd = new MySqlCommand(
+                            serviceTotalQuery,
+                            conn,
+                            transaction))
+                        {
+                            cmd.Parameters.AddWithValue(
+                                "@VisitID", VisitID.Value);
+
+                            serviceRevenue = Convert.ToDecimal(
+                                cmd.ExecuteScalar());
+                        }
+
+                        InsertServiceRevenueJournal(
+                            conn,
+                            transaction,
+                            BillID,
+                            VisitID.Value,
+                            serviceRevenue,
+                            receivableAccountID,
+                            serviceRevenueAccountID,
+                            userId);
                     }
-
-
-                    InsertServiceRevenueJournal(conn,transaction,
-                        BillID,
-                        VisitID ?? 0,
-                        serviceRevenue,
-                        receivableAccountID,
-                        serviceRevenueAccountID,
-                        userId);
-
                     transaction.Commit();
                     return true;
 
@@ -1284,6 +1276,37 @@ namespace Clinic_DataAccess
             }
         }
 
+        public static bool ConfirmDispensing(int prescriptionId)
+        {
+            if (prescriptionId <= 0)
+                return false;
+
+            using (MySqlConnection connection =
+                ClinicDatabase.GetConnection())
+            {
+                connection.Open();
+
+                string query = @"
+            UPDATE prescriptions
+            SET PrescriptionStatus = 'Dispensed'
+            WHERE PrescriptionID = @PrescriptionID
+              AND BillID IS NOT NULL
+              AND TRIM(PrescriptionStatus) IN
+              (
+                  '3',
+                  'Ready For Dispensing'
+              );";
+
+                using (MySqlCommand command =
+                    new MySqlCommand(query, connection))
+                {
+                    command.Parameters.AddWithValue(
+                        "@PrescriptionID", prescriptionId);
+
+                    return command.ExecuteNonQuery() == 1;
+                }
+            }
+        }
         public static bool IsPrescriptionPending(int prescriptionID)
         {
             using (MySqlConnection connection =

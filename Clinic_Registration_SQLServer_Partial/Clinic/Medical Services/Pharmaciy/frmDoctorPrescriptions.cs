@@ -26,6 +26,7 @@ namespace Clinic.Medical_Services.Pharmaciy
         public frmPrescriptionDispnsing()
         {
             InitializeComponent();
+            this.Activated += FrmPrescriptionDispnsing_Activated;
             dgPrescriptionDetails.CurrentCellDirtyStateChanged +=
     dgPrescriptionDetails_CurrentCellDirtyStateChanged;
 
@@ -45,7 +46,18 @@ namespace Clinic.Medical_Services.Pharmaciy
             // Hide numeric up-down control during scrolling to prevent visual glitches
             dgPrescriptionDetails.Scroll += (s, ev) => { _qtyNumericUpDown.Visible = false; };
         }
+        private void FrmPrescriptionDispnsing_Activated(
+    object sender, EventArgs e)
+        {
+            if (_isUpdating)
+                return;
 
+            if (dgvPrescription.Columns.Count == 0 ||
+                dgPrescriptionDetails.Columns.Count == 0)
+                return;
+
+            _RefrashData();
+        }
         private void dgPrescriptionDetails_CurrentCellDirtyStateChanged(
     object sender, EventArgs e)
         {
@@ -404,7 +416,7 @@ namespace Clinic.Medical_Services.Pharmaciy
             dgPrescriptionDetails.ReadOnly = false;
 
             _AddColumn("Status", "AvailableStatus", true, 30);
-            _AddColumn("ID", "PrescriptionDetailsID", false);
+            _AddColumn("ID", "PrescriptionDetailID", false);
             _AddColumn("PID", "PrescriptionID", false);
             _AddColumn("Medicine", "MedicineName", true, 20);
             _AddColumn("Price", "SavedMedicinePrice", true, 20);
@@ -427,7 +439,7 @@ namespace Clinic.Medical_Services.Pharmaciy
             DataGridViewCheckBoxColumn chk = new DataGridViewCheckBoxColumn
             {
                 Name = "IsDispensed",
-                HeaderText = "Dispensed",
+                HeaderText = "Selected",
                 DataPropertyName = "IsDispensed",
                 ReadOnly = false,
                 FillWeight = 10,
@@ -496,11 +508,72 @@ namespace Clinic.Medical_Services.Pharmaciy
 
         private void _RefrashData()
         {
-            dtAllDetails = clsPrescription.GetAllPrescriptionDetails();
-            dgPrescriptionDetails.DataSource = dtAllDetails;
+            int selectedId = _currentPrescriptionId;
 
-            dtAllActivePrescriptions = clsPrescription.GetAllActivePrescriptions();
-            dgvPrescription.DataSource = dtAllActivePrescriptions;
+            _isUpdating = true;
+
+            try
+            {
+                dgvPrescription.DataSource = null;
+                dgPrescriptionDetails.DataSource = null;
+
+                dtAllDetails =
+                    clsPrescription.GetAllPrescriptionDetails();
+
+                dtAllDetails.DefaultView.AllowEdit = true;
+
+                dtAllDetails.Columns["DispensedQuantity"]
+                    .ReadOnly = false;
+
+                dtAllDetails.Columns["IsDispensed"]
+                    .ReadOnly = false;
+
+                dtAllActivePrescriptions =
+                    clsPrescription.GetAllActivePrescriptions();
+
+                dgvPrescription.DataSource =
+                    dtAllActivePrescriptions;
+
+                dgvPrescription.ClearSelection();
+
+                _currentPrescriptionId = -1;
+
+                foreach (DataGridViewRow row
+                    in dgvPrescription.Rows)
+                {
+                    if (row.IsNewRow)
+                        continue;
+
+                    if (Convert.ToInt32(
+                        row.Cells["PrescriptionID"].Value)
+                        == selectedId)
+                    {
+                        row.Selected = true;
+
+                        dgvPrescription.CurrentCell =
+                            row.Cells["PrescriptionID"];
+
+                        break;
+                    }
+                }
+            }
+            finally
+            {
+                _isUpdating = false;
+            }
+
+            if (dgvPrescription.SelectedRows.Count > 0)
+            {
+                dgvPrescription_SelectionChanged(
+                    dgvPrescription,
+                    EventArgs.Empty);
+            }
+            else
+            {
+                _ResetFormat("");
+
+                lbTotalMedicen.Text = "$ 0.00";
+            }
         }
 
         private void frmPrescriptionDispnsing_Load(object sender, EventArgs e)
@@ -707,7 +780,13 @@ namespace Clinic.Medical_Services.Pharmaciy
 
         private void dgPrescriptionDetails_CellValueChanged(object sender, DataGridViewCellEventArgs e)
         {
-            if (_isUpdating || e.RowIndex < 0) return;
+            if (_isUpdating ||
+     e.RowIndex < 0 ||
+     e.ColumnIndex < 0 ||
+     dgPrescriptionDetails.ReadOnly)
+            {
+                return;
+            }
 
             _isUpdating = true;
 
@@ -956,9 +1035,7 @@ namespace Clinic.Medical_Services.Pharmaciy
                 }
 
                 bool success =
-                    clsPrescription.UpdatePrescriptionStatus(
-                        prescriptionId,
-                        clsPrescription.enPrescriptionStatus.Dispensed);
+     clsPrescription.ConfirmDispensing(prescriptionId);
 
                 if (success)
                 {
