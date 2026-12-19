@@ -283,63 +283,97 @@ namespace Clinic.Medical_Services.Pharmaciy
 
         private void _ResetFormat(string Status)
         {
-            lbNotReady.Text = PharmacyT("(Not Ready for Dispensing)");
+            Status = (Status ?? "").Trim();
+
+            lbNotReady.Text = PharmacyT(
+                "(Not Ready for Dispensing)");
+
             lbX.Text = "✕";
             lbStatus.Text = PharmacyT(Status);
+
+            // Disable all actions by default.
             panbtnDispense.Enabled = false;
+            btnDispense.Enabled = false;
             panbtnSendToAccounting.Enabled = false;
             panbtnCancelOrder.Enabled = false;
-            dgPrescriptionDetails.EditMode = DataGridViewEditMode.EditProgrammatically;
 
-            // Handle UI elements and workflow based on Prescription Status
-            if (Status == "Pending")
+            dgPrescriptionDetails.ReadOnly = true;
+            dgPrescriptionDetails.EditMode =
+                DataGridViewEditMode.EditProgrammatically;
+
+            _qtyNumericUpDown.Visible = false;
+
+            Color statusColor = Color.Gray;
+
+            switch (Status)
             {
-                lbStatus.ForeColor = Color.Teal;
-                lbNotReady.ForeColor = Color.Teal;
-                lbX.ForeColor = Color.Teal;
-                lbContainer.BackColor = Color.Teal;
+                case "Pending":
 
-                panbtnSendToAccounting.Enabled = true;
-                panbtnCancelOrder.Enabled = true;
+                    statusColor = Color.Teal;
 
-                dgPrescriptionDetails.ReadOnly = false;
-                dgPrescriptionDetails.EditMode = DataGridViewEditMode.EditOnEnter;
+                    panbtnSendToAccounting.Enabled = true;
+                    panbtnCancelOrder.Enabled = true;
+
+                    dgPrescriptionDetails.ReadOnly = false;
+                    dgPrescriptionDetails.EditMode =
+                        DataGridViewEditMode.EditOnEnter;
+
+                    break;
+
+                case "Waiting For Payment":
+
+                    statusColor = Color.Brown;
+
+                    lbNotReady.Text =
+                        PharmacyT("(Waiting For Payment)");
+
+                    break;
+
+                case "Ready For Dispensing":
+
+                    statusColor = Color.Green;
+
+                    lbNotReady.Text =
+                        PharmacyT("(Ready for Dispensing)");
+
+                    lbX.Text = "✓";
+
+                    panbtnDispense.Enabled = true;
+                    btnDispense.Enabled = true;
+
+                    break;
+
+                case "Partially Dispensed":
+                case "PartiallyDispensed":
+
+                    statusColor = Color.Orange;
+
+                    lbNotReady.Text =
+                        PharmacyT("(Partially Dispensed)");
+
+                    break;
+
+                case "Dispensed":
+
+                    statusColor = Color.Green;
+
+                    lbNotReady.Text =
+                        PharmacyT("(Dispensing Completed)");
+
+                    lbX.Text = "✓";
+
+                    break;
+
+                case "Cancelled":
+
+                    statusColor = Color.Red;
+                    break;
             }
-            else if (Status == "Waiting For Payment")
-            {
-                lbStatus.ForeColor = Color.Brown;
-                lbNotReady.ForeColor = Color.Brown;
-                lbX.ForeColor = Color.Brown;
-                lbContainer.BackColor = Color.Brown;
-                panbtnSendToAccounting.Enabled = false;
-            }
 
-            else if (Status == "Ready For Dispensing")
-            {
-                lbStatus.ForeColor = Color.Green;
-                lbNotReady.ForeColor = Color.Green;
-                lbX.ForeColor = Color.Green;
-                lbContainer.BackColor = Color.Green;
-                lbNotReady.Text = PharmacyT("(Ready for Dispensing)");
-                lbX.Text = "✓";
-
-                dgPrescriptionDetails.ReadOnly = false;
-                dgPrescriptionDetails.EditMode =
-                    DataGridViewEditMode.EditOnEnter;
-
-                panbtnDispense.Enabled = true;
-            }
-
-            else if (Status == "Partially Dispensed" ||
-           Status == "PartiallyDispensed")
-            {
-                lbStatus.ForeColor = Color.GreenYellow;
-                lbNotReady.ForeColor = Color.GreenYellow;
-                lbX.ForeColor = Color.GreenYellow;
-                lbContainer.ForeColor = Color.GreenYellow;
-                btnDispense.Enabled = true;
-                panbtnSendToAccounting.Enabled = true;
-            }
+            lbStatus.ForeColor = statusColor;
+            lbNotReady.ForeColor = statusColor;
+            lbX.ForeColor = statusColor;
+            lbContainer.BackColor = statusColor;
         }
 
         private void _SetupPrescriptionGrid()
@@ -848,23 +882,110 @@ namespace Clinic.Medical_Services.Pharmaciy
                 }
             }
         }
-
-        private void btnDispense_Click(object sender, EventArgs e)
+        private bool IsReadyForDispensing(int prescriptionId)
         {
-            if (_currentPrescriptionId == -1) return;
+            DataTable dt =
+                clsPrescription.GetAllActivePrescriptions();
 
-            if (MessageBox.Show(PharmacyT("Confirm final medicine fulfillment and closure of this order?"), PharmacyT("Confirm Dispense"),
-                MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+            if (dt == null)
+                return false;
+
+            foreach (DataRow row in dt.Rows)
             {
-                if (clsPrescription.UpdatePrescriptionStatus(_currentPrescriptionId, clsPrescription.enPrescriptionStatus.Dispensed))
+                if (Convert.ToInt32(row["PrescriptionID"])
+                    == prescriptionId)
                 {
-                    MessageBox.Show(PharmacyT("The items have been marked as fully dispensed, and inventory levels updated."), PharmacyT("Order Fulfilled"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    string status =
+                        Convert.ToString(row["Status"]);
+
+                    return string.Equals(
+                        status?.Trim(),
+                        "Ready For Dispensing",
+                        StringComparison.OrdinalIgnoreCase);
+                }
+            }
+
+            return false;
+        }
+        private void btnDispense_Click(
+      object sender, EventArgs e)
+        {
+            if (_currentPrescriptionId <= 0)
+                return;
+
+            int prescriptionId = _currentPrescriptionId;
+
+            try
+            {
+                // Check the latest status from the database.
+                if (!IsReadyForDispensing(prescriptionId))
+                {
+                    MessageBox.Show(
+                        PharmacyT(
+                            "This prescription is not ready for dispensing. " +
+                            "Please complete the payment first."),
+                        PharmacyT("Dispensing Not Allowed"),
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+
+                    _RefrashData();
+                    return;
+                }
+
+                DialogResult result = MessageBox.Show(
+                    PharmacyT(
+                        "Confirm that the medicines have been handed over to the patient?"),
+                    PharmacyT("Confirm Dispensing"),
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question);
+
+                if (result != DialogResult.Yes)
+                    return;
+
+                // Recheck after confirmation.
+                if (!IsReadyForDispensing(prescriptionId))
+                {
+                    MessageBox.Show(
+                        PharmacyT("Prescription status has changed."),
+                        PharmacyT("Warning"),
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+
+                    _RefrashData();
+                    return;
+                }
+
+                bool success =
+                    clsPrescription.UpdatePrescriptionStatus(
+                        prescriptionId,
+                        clsPrescription.enPrescriptionStatus.Dispensed);
+
+                if (success)
+                {
+                    MessageBox.Show(
+                        PharmacyT("Medicine dispensing confirmed successfully."),
+                        PharmacyT("Success"),
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
+
                     _RefrashData();
                 }
                 else
                 {
-                    MessageBox.Show(PharmacyT("Fulfillment request failed. Please verify medication stock balance values."), PharmacyT("Fulfillment Error"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show(
+                        PharmacyT("Failed to confirm dispensing."),
+                        PharmacyT("Error"),
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
                 }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    ex.Message,
+                    PharmacyT("Dispensing Error"),
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
             }
         }
 
