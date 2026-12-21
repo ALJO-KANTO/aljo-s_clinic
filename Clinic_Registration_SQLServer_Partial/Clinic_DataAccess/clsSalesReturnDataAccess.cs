@@ -75,45 +75,85 @@ namespace Clinic_DataAccess
                 // This query loads prescription details.
                 // It does NOT establish that medicine was dispensed.
                 string detailsQuery = @"
-    SELECT
-        PD.PrescriptionDetailID AS PrescriptionDetailsID,
-        PD.MedicineID,
+   
+SELECT
+    PD.PrescriptionDetailID AS PrescriptionDetailsID,
+    PD.MedicineID,
 
-        COALESCE(
-            PD.SavedMedicineName,
-            ''
-        ) AS SavedMedicineName,
+    COALESCE(PD.SavedMedicineName, '') AS SavedMedicineName,
 
-        PD.Quantity AS QtyBought,
+    PD.Quantity AS QtyBought,
 
-        COALESCE(
+    COALESCE(
+        (
+            SELECT SUM(SRD.QtyReturned)
+            FROM salesreturndetails SRD
+            INNER JOIN salesreturns SR
+                ON SR.SalesReturnID = SRD.ReturnID
+            WHERE SRD.PrescriptionDetailsID = PD.PrescriptionDetailID
+              AND SR.BillID = B.BillID
+              AND COALESCE(SRD.ReturnType, 'Medicine') = 'Medicine'
+        ), 0
+    ) AS QtyReturnedBefore,
+
+    PD.SavedMedicinePrice AS UnitPrice,
+
+    CAST(0 AS DECIMAL(10,2)) AS TaxRate,
+
+    P.PrescriptionStatus,
+
+    ROUND(
+        (
+            (PD.Quantity * PD.SavedMedicinePrice)
+            / NULLIF(B.TotalAmount, 0)
+        ) * COALESCE(PY.TotalPaid, 0),
+        2
+    ) AS PaidAllocation,
+
+    GREATEST(
+        0,
+        ROUND(
             (
-                SELECT SUM(SRD.QtyReturned)
-                FROM salesreturndetails SRD
-                INNER JOIN salesreturns SR
-                    ON SR.SalesReturnID = SRD.ReturnID
-                WHERE SRD.PrescriptionDetailsID =
-                    PD.PrescriptionDetailID
-                  AND SR.BillID = B.BillID
+                (
+                    (PD.Quantity * PD.SavedMedicinePrice)
+                    / NULLIF(B.TotalAmount, 0)
+                ) * COALESCE(PY.TotalPaid, 0)
+            )
+            -
+            COALESCE(
+                (
+                    SELECT SUM(SRD.UnitPrice * SRD.QtyReturned)
+                    FROM salesreturndetails SRD
+                    INNER JOIN salesreturns SR
+                        ON SR.SalesReturnID = SRD.ReturnID
+                    WHERE SRD.PrescriptionDetailsID =
+                          PD.PrescriptionDetailID
+                      AND SR.BillID = B.BillID
+                      AND COALESCE(SRD.ReturnType, 'Medicine') = 'Medicine'
+                ), 0
             ),
-            0
-        ) AS QtyReturnedBefore,
+            2
+        )
+    ) AS MaxRefundable
 
-        PD.SavedMedicinePrice AS UnitPrice,
+FROM bills B
 
-        CAST(0 AS DECIMAL(10,2)) AS TaxRate,
+INNER JOIN prescriptions P
+    ON P.VisitID = B.VisitID
 
-        P.PrescriptionStatus
+INNER JOIN prescriptiondetails PD
+    ON PD.PrescriptionID = P.PrescriptionID
 
-    FROM bills B
+LEFT JOIN
+(
+    SELECT BillID, SUM(PaymentAmount) AS TotalPaid
+    FROM payments
+    GROUP BY BillID
+) PY
+    ON PY.BillID = B.BillID
 
-    INNER JOIN prescriptions P
-        ON P.VisitID = B.VisitID
+WHERE B.BillID = @BillID;";
 
-    INNER JOIN prescriptiondetails PD
-        ON PD.PrescriptionID = P.PrescriptionID
-
-    WHERE B.BillID = @BillID;";
                 using (MySqlCommand command =
                     new MySqlCommand(detailsQuery, connection))
                 {
@@ -424,5 +464,677 @@ namespace Clinic_DataAccess
                 }
             }
         }
+        public static DataTable GetLabRefundDetails(int billID)
+        {
+            DataTable dt = new DataTable();
+
+            string query = @"
+        SELECT
+            'Laboratory' AS ItemType,
+            LR.LabRequestID,
+            CAST(NULL AS SIGNED) AS PrescriptionDetailsID,
+            CAST(NULL AS SIGNED) AS MedicineID,
+
+            LT.TestName AS SavedMedicineName,
+
+            1 AS QtyBought,
+
+            CASE
+                WHEN EXISTS
+                (
+                    SELECT 1
+                    FROM salesreturndetails SRD
+                    INNER JOIN salesreturns SR
+                        ON SR.SalesReturnID = SRD.ReturnID
+                    WHERE SRD.LabRequestID = LR.LabRequestID
+                      AND SR.BillID = B.BillID
+                      AND SRD.ReturnType = 'Laboratory'
+                )
+                THEN 1
+                ELSE 0
+            END AS QtyReturnedBefore,
+
+            COALESCE(LR.SavedTestPrice, LT.TestPrice, 0) AS UnitPrice,
+
+            CAST(0 AS DECIMAL(10,2)) AS TaxRate,
+
+            LR.Status AS PrescriptionStatus,
+
+            ROUND(
+                (
+                    COALESCE(LR.SavedTestPrice, LT.TestPrice, 0)
+                    / NULLIF(B.TotalAmount, 0)
+                ) * COALESCE(PY.TotalPaid, 0),
+                2
+            ) AS PaidAllocation,
+
+            GREATEST(
+                0,
+                ROUND(
+                    (
+                        (
+                            COALESCE(LR.SavedTestPrice, LT.TestPrice, 0)
+                            / NULLIF(B.TotalAmount, 0)
+                        ) * COALESCE(PY.TotalPaid, 0)
+                    ) -
+                    COALESCE(
+                        (
+                            SELECT SUM(SRD.UnitPrice * SRD.QtyReturned)
+                            FROM salesreturndetails SRD
+                            INNER JOIN salesreturns SR
+                                ON SR.SalesReturnID = SRD.ReturnID
+                            WHERE SRD.LabRequestID = LR.LabRequestID
+                              AND SR.BillID = B.BillID
+                              AND SRD.ReturnType = 'Laboratory'
+                        ), 0
+                    ),
+                    2
+                )
+            ) AS MaxRefundable
+
+        FROM labrequests LR
+
+        INNER JOIN laboratorytests LT
+            ON LT.TestID = LR.TestID
+
+        INNER JOIN bills B
+            ON B.BillID = LR.BillID
+
+        LEFT JOIN
+        (
+            SELECT BillID, SUM(PaymentAmount) AS TotalPaid
+            FROM payments
+            GROUP BY BillID
+        ) PY
+            ON PY.BillID = B.BillID
+
+        WHERE LR.BillID = @BillID
+        ORDER BY LR.LabRequestID;";
+
+            using (MySqlConnection connection =
+                new MySqlConnection(clsDataAccessSettings.ConnectionString))
+            using (MySqlCommand command =
+                new MySqlCommand(query, connection))
+            using (MySqlDataAdapter adapter =
+                new MySqlDataAdapter(command))
+            {
+                command.Parameters.AddWithValue("@BillID", billID);
+                adapter.Fill(dt);
+            }
+
+            return dt;
+        }
+        public static int SaveLaboratoryRefund(
+    int billID,
+    int cashierID,
+    DataTable dtLabRefundItems)
+        {
+            if (dtLabRefundItems == null ||
+                dtLabRefundItems.Rows.Count == 0)
+                return -1;
+
+            int returnID = -1;
+
+            using (MySqlConnection connection =
+                new MySqlConnection(clsDataAccessSettings.ConnectionString))
+            {
+                connection.Open();
+
+                using (MySqlTransaction transaction =
+                    connection.BeginTransaction())
+                {
+                    try
+                    {
+                        // Lock and validate the bill.
+                        string billQuery = @"
+                    SELECT
+                        B.TotalAmount,
+                        COALESCE(
+                            (
+                                SELECT SUM(P.PaymentAmount)
+                                FROM payments P
+                                WHERE P.BillID = B.BillID
+                            ), 0
+                        ) AS TotalPaid
+                    FROM bills B
+                    WHERE B.BillID = @BillID
+                      AND LOWER(TRIM(B.PaymentStatus))
+                          IN ('paid', 'partial')
+                    FOR UPDATE;";
+
+                        decimal billTotal;
+                        decimal totalPaid;
+
+                        using (MySqlCommand cmd =
+                            new MySqlCommand(
+                                billQuery, connection, transaction))
+                        {
+                            cmd.Parameters.AddWithValue("@BillID", billID);
+
+                            using (MySqlDataReader reader = cmd.ExecuteReader())
+                            {
+                                if (!reader.Read())
+                                    throw new Exception(
+                                        "Bill is not paid or partially paid.");
+
+                                billTotal = Convert.ToDecimal(reader["TotalAmount"]);
+                                totalPaid = Convert.ToDecimal(reader["TotalPaid"]);
+                            }
+                        }
+
+                        if (billTotal <= 0 || totalPaid <= 0)
+                            throw new Exception(
+                                "No paid amount is available for refund.");
+
+                        decimal totalRefund = 0;
+                        int selectedCount = 0;
+
+                        foreach (DataRow row in dtLabRefundItems.Rows)
+                        {
+                            if (!dtLabRefundItems.Columns.Contains("RefundAmount"))
+                                throw new Exception(
+                                    "RefundAmount column is missing.");
+
+                            decimal refundAmount =
+                                Convert.ToDecimal(row["RefundAmount"]);
+
+                            if (refundAmount <= 0)
+                                continue;
+
+                            selectedCount++;
+
+                            int labRequestID =
+                                Convert.ToInt32(row["LabRequestID"]);
+
+                            string reason =
+                                Convert.ToString(row["RefundReason"])?.Trim();
+
+                            if (string.IsNullOrWhiteSpace(reason))
+                                throw new Exception(
+                                    "Please provide a refund reason for every laboratory test.");
+
+                            // Lock the laboratory request and verify ownership/status.
+                            string labQuery = @"
+                        SELECT
+                            LR.Status,
+                            COALESCE(
+                                LR.SavedTestPrice,
+                                LT.TestPrice,
+                                0
+                            ) AS TestPrice
+                        FROM labrequests LR
+                        INNER JOIN laboratorytests LT
+                            ON LT.TestID = LR.TestID
+                        WHERE LR.LabRequestID = @LabRequestID
+                          AND LR.BillID = @BillID
+                        FOR UPDATE;";
+
+                            decimal testPrice;
+                            string status;
+
+                            using (MySqlCommand cmd =
+                                new MySqlCommand(
+                                    labQuery, connection, transaction))
+                            {
+                                cmd.Parameters.AddWithValue(
+                                    "@LabRequestID", labRequestID);
+
+                                cmd.Parameters.AddWithValue("@BillID", billID);
+
+                                using (MySqlDataReader reader = cmd.ExecuteReader())
+                                {
+                                    if (!reader.Read())
+                                        throw new Exception(
+                                            "Laboratory test does not belong to this bill.");
+
+                                    status = Convert.ToString(reader["Status"]);
+                                    testPrice = Convert.ToDecimal(reader["TestPrice"]);
+                                }
+                            }
+
+                            if (string.Equals(
+                                status?.Trim(),
+                                "Completed",
+                                StringComparison.OrdinalIgnoreCase))
+                            {
+                                throw new Exception(
+                                    "Refund is not allowed. This laboratory test has already been completed.");
+                            }
+
+                            if (string.Equals(
+                                status?.Trim(),
+                                "Cancelled",
+                                StringComparison.OrdinalIgnoreCase) == false &&
+                                string.Equals(
+                                    status?.Trim(),
+                                    "Ordered",
+                                    StringComparison.OrdinalIgnoreCase) == false)
+                            {
+                                throw new Exception(
+                                    "This laboratory test requires supervisor approval before a refund can be processed.");
+                            }
+
+                            decimal paidAllocation = Math.Round(
+                                (testPrice / billTotal) * totalPaid, 2);
+
+                            // Check previous refunds for this exact lab request.
+                            string previousRefundQuery = @"
+                        SELECT COALESCE(
+                            SUM(SRD.UnitPrice * SRD.QtyReturned), 0
+                        )
+                        FROM salesreturndetails SRD
+                        INNER JOIN salesreturns SR
+                            ON SR.SalesReturnID = SRD.ReturnID
+                        WHERE SR.BillID = @BillID
+                          AND SRD.LabRequestID = @LabRequestID
+                          AND SRD.ReturnType = 'Laboratory';";
+
+                            decimal previousRefund;
+
+                            using (MySqlCommand cmd =
+                                new MySqlCommand(
+                                    previousRefundQuery,
+                                    connection,
+                                    transaction))
+                            {
+                                cmd.Parameters.AddWithValue("@BillID", billID);
+                                cmd.Parameters.AddWithValue(
+                                    "@LabRequestID", labRequestID);
+
+                                previousRefund =
+                                    Convert.ToDecimal(cmd.ExecuteScalar());
+                            }
+
+                            decimal availableRefund =
+                                Math.Max(0, paidAllocation - previousRefund);
+
+                            if (refundAmount > availableRefund)
+                            {
+                                throw new Exception(
+                                    "The requested refund exceeds the remaining paid amount for laboratory test: " +
+                                    Convert.ToString(row["SavedMedicineName"]));
+                            }
+
+                            totalRefund += refundAmount;
+                        }
+
+                        if (selectedCount == 0 || totalRefund <= 0)
+                            throw new Exception(
+                                "Please select a valid laboratory refund amount.");
+
+                        // Create one return header for the selected lab refunds.
+                        string insertHeader = @"
+                    INSERT INTO salesreturns
+                    (
+                        BillID,
+                        ReturnDate,
+                        TotalRefund,
+                        CashierID
+                    )
+                    VALUES
+                    (
+                        @BillID,
+                        NOW(),
+                        @TotalRefund,
+                        @CashierID
+                    );";
+
+                        using (MySqlCommand cmd =
+                            new MySqlCommand(
+                                insertHeader, connection, transaction))
+                        {
+                            cmd.Parameters.AddWithValue("@BillID", billID);
+                            cmd.Parameters.AddWithValue("@TotalRefund", totalRefund);
+                            cmd.Parameters.AddWithValue("@CashierID", cashierID);
+
+                            cmd.ExecuteNonQuery();
+                            returnID = Convert.ToInt32(cmd.LastInsertedId);
+                        }
+
+                        // Save laboratory refund details only.
+                        foreach (DataRow row in dtLabRefundItems.Rows)
+                        {
+                            decimal refundAmount =
+                                Convert.ToDecimal(row["RefundAmount"]);
+
+                            if (refundAmount <= 0)
+                                continue;
+
+                            string reason =
+                                Convert.ToString(row["RefundReason"]).Trim();
+
+                            string insertDetail = @"
+                        INSERT INTO salesreturndetails
+                        (
+                            ReturnID,
+                            PrescriptionDetailsID,
+                            LabRequestID,
+                            ReturnType,
+                            QtyReturned,
+                            UnitPrice,
+                            RefundReason
+                        )
+                        VALUES
+                        (
+                            @ReturnID,
+                            NULL,
+                            @LabRequestID,
+                            'Laboratory',
+                            1,
+                            @RefundAmount,
+                            @RefundReason
+                        );";
+
+                            using (MySqlCommand cmd =
+                                new MySqlCommand(
+                                    insertDetail, connection, transaction))
+                            {
+                                cmd.Parameters.AddWithValue("@ReturnID", returnID);
+                                cmd.Parameters.AddWithValue(
+                                    "@LabRequestID",
+                                    Convert.ToInt32(row["LabRequestID"]));
+                                cmd.Parameters.AddWithValue(
+                                    "@RefundAmount", refundAmount);
+                                cmd.Parameters.AddWithValue(
+                                    "@RefundReason", reason);
+
+                                cmd.ExecuteNonQuery();
+                            }
+                        }
+
+                        transaction.Commit();
+                        return returnID;
+                    }
+                    catch (Exception ex)
+                    {
+                        transaction.Rollback();
+
+                        throw new InvalidOperationException(
+                            "Failed to save laboratory refund for BillID: " +
+                            billID, ex);
+                    }
+                }
+            }
+        }
+
+        public static int SaveMedicineRefund(
+            int billID,
+            int cashierID,
+            DataTable dtMedicineRefundItems)
+        {
+            if (dtMedicineRefundItems == null ||
+                dtMedicineRefundItems.Rows.Count == 0)
+                return -1;
+
+            int returnID = -1;
+
+            using (MySqlConnection connection =
+                new MySqlConnection(clsDataAccessSettings.ConnectionString))
+            {
+                connection.Open();
+
+                using (MySqlTransaction transaction =
+                    connection.BeginTransaction())
+                {
+                    try
+                    {
+                        // 1. Lock and validate the bill and its paid amount.
+                        string billQuery = @"
+                    SELECT
+                        B.TotalAmount,
+                        COALESCE(
+                            (
+                                SELECT SUM(P.PaymentAmount)
+                                FROM payments P
+                                WHERE P.BillID = B.BillID
+                            ), 0
+                        ) AS TotalPaid
+                    FROM bills B
+                    WHERE B.BillID = @BillID
+                      AND LOWER(TRIM(B.PaymentStatus))
+                          IN ('paid', 'partial')
+                    FOR UPDATE;";
+
+                        decimal billTotal;
+                        decimal totalPaid;
+
+                        using (MySqlCommand cmd =
+                            new MySqlCommand(
+                                billQuery, connection, transaction))
+                        {
+                            cmd.Parameters.AddWithValue("@BillID", billID);
+
+                            using (MySqlDataReader reader = cmd.ExecuteReader())
+                            {
+                                if (!reader.Read())
+                                    throw new Exception(
+                                        "Bill is not paid or partially paid.");
+
+                                billTotal =
+                                    Convert.ToDecimal(reader["TotalAmount"]);
+
+                                totalPaid =
+                                    Convert.ToDecimal(reader["TotalPaid"]);
+                            }
+                        }
+
+                        if (billTotal <= 0 || totalPaid <= 0)
+                            throw new Exception(
+                                "No paid amount is available for refund.");
+
+                        decimal totalRefund = 0m;
+                        int selectedCount = 0;
+
+                        // 2. Validate every selected medicine refund.
+                        foreach (DataRow row in dtMedicineRefundItems.Rows)
+                        {
+                            decimal refundAmount =
+                                Convert.ToDecimal(row["RefundAmount"]);
+
+                            if (refundAmount <= 0)
+                                continue;
+
+                            selectedCount++;
+
+                            int detailID =
+                                Convert.ToInt32(row["PrescriptionDetailsID"]);
+
+                            string reason =
+                                Convert.ToString(row["RefundReason"])?.Trim();
+
+                            if (string.IsNullOrWhiteSpace(reason))
+                                throw new Exception(
+                                    "Please provide a refund reason for every medicine.");
+
+                            // 3. Verify that the medicine belongs to this bill.
+                            string medicineQuery = @"
+                        SELECT
+                            PD.SavedMedicinePrice,
+                            PD.Quantity
+                        FROM prescriptiondetails PD
+                        INNER JOIN prescriptions P
+                            ON P.PrescriptionID = PD.PrescriptionID
+                        INNER JOIN bills B
+                            ON B.VisitID = P.VisitID
+                        WHERE B.BillID = @BillID
+                          AND PD.PrescriptionDetailID = @DetailID
+                        FOR UPDATE;";
+
+                            decimal unitPrice;
+                            decimal quantity;
+
+                            using (MySqlCommand cmd =
+                                new MySqlCommand(
+                                    medicineQuery, connection, transaction))
+                            {
+                                cmd.Parameters.AddWithValue("@BillID", billID);
+                                cmd.Parameters.AddWithValue("@DetailID", detailID);
+
+                                using (MySqlDataReader reader = cmd.ExecuteReader())
+                                {
+                                    if (!reader.Read())
+                                        throw new Exception(
+                                            "Medicine does not belong to this bill.");
+
+                                    unitPrice =
+                                        Convert.ToDecimal(reader["SavedMedicinePrice"]);
+
+                                    quantity =
+                                        Convert.ToDecimal(reader["Quantity"]);
+                                }
+                            }
+
+                            if (unitPrice <= 0 || quantity <= 0)
+                                throw new Exception(
+                                    "Invalid medicine price or quantity.");
+
+                            // 4. Calculate the medicine's share of the paid amount.
+                            decimal lineTotal = unitPrice * quantity;
+
+                            decimal paidAllocation = Math.Round(
+                                (lineTotal / billTotal) * totalPaid, 2);
+
+                            // 5. Get previous refunds for this medicine.
+                            string previousRefundQuery = @"
+                        SELECT COALESCE(
+                            SUM(SRD.UnitPrice * SRD.QtyReturned), 0
+                        )
+                        FROM salesreturndetails SRD
+                        INNER JOIN salesreturns SR
+                            ON SR.SalesReturnID = SRD.ReturnID
+                        WHERE SR.BillID = @BillID
+                          AND SRD.PrescriptionDetailsID = @DetailID
+                          AND COALESCE(SRD.ReturnType, 'Medicine')
+                              = 'Medicine';";
+
+                            decimal previousRefund;
+
+                            using (MySqlCommand cmd =
+                                new MySqlCommand(
+                                    previousRefundQuery,
+                                    connection,
+                                    transaction))
+                            {
+                                cmd.Parameters.AddWithValue("@BillID", billID);
+                                cmd.Parameters.AddWithValue("@DetailID", detailID);
+
+                                previousRefund =
+                                    Convert.ToDecimal(cmd.ExecuteScalar());
+                            }
+
+                            decimal availableRefund =
+                                Math.Max(0m, paidAllocation - previousRefund);
+
+                            if (refundAmount > availableRefund)
+                            {
+                                throw new Exception(
+                                    "The requested refund exceeds the remaining paid amount for medicine: " +
+                                    Convert.ToString(row["SavedMedicineName"]));
+                            }
+
+                            totalRefund += refundAmount;
+                        }
+
+                        if (selectedCount == 0 || totalRefund <= 0)
+                            throw new Exception(
+                                "Please enter a valid medicine refund amount.");
+
+                        // 6. Insert the refund master record.
+                        string insertHeader = @"
+                    INSERT INTO salesreturns
+                    (
+                        BillID,
+                        ReturnDate,
+                        TotalRefund,
+                        CashierID
+                    )
+                    VALUES
+                    (
+                        @BillID,
+                        NOW(),
+                        @TotalRefund,
+                        @CashierID
+                    );";
+
+                        using (MySqlCommand cmd =
+                            new MySqlCommand(
+                                insertHeader, connection, transaction))
+                        {
+                            cmd.Parameters.AddWithValue("@BillID", billID);
+                            cmd.Parameters.AddWithValue("@TotalRefund", totalRefund);
+                            cmd.Parameters.AddWithValue("@CashierID", cashierID);
+
+                            cmd.ExecuteNonQuery();
+
+                            returnID = Convert.ToInt32(cmd.LastInsertedId);
+                        }
+
+                        // 7. Insert amount-based medicine refund details.
+                        // No inventory or stock update is performed here.
+                        foreach (DataRow row in dtMedicineRefundItems.Rows)
+                        {
+                            decimal refundAmount =
+                                Convert.ToDecimal(row["RefundAmount"]);
+
+                            if (refundAmount <= 0)
+                                continue;
+
+                            string reason =
+                                Convert.ToString(row["RefundReason"])?.Trim();
+
+                            string insertDetail = @"
+                        INSERT INTO salesreturndetails
+                        (
+                            ReturnID,
+                            PrescriptionDetailsID,
+                            LabRequestID,
+                            ReturnType,
+                            QtyReturned,
+                            UnitPrice,
+                            RefundReason
+                        )
+                        VALUES
+                        (
+                            @ReturnID,
+                            @DetailID,
+                            NULL,
+                            'Medicine',
+                            1,
+                            @RefundAmount,
+                            @RefundReason
+                        );";
+
+                            using (MySqlCommand cmd =
+                                new MySqlCommand(
+                                    insertDetail, connection, transaction))
+                            {
+                                cmd.Parameters.AddWithValue("@ReturnID", returnID);
+                                cmd.Parameters.AddWithValue(
+                                    "@DetailID",
+                                    Convert.ToInt32(row["PrescriptionDetailsID"]));
+                                cmd.Parameters.AddWithValue(
+                                    "@RefundAmount", refundAmount);
+                                cmd.Parameters.AddWithValue(
+                                    "@RefundReason", reason);
+
+                                cmd.ExecuteNonQuery();
+                            }
+                        }
+
+                        transaction.Commit();
+                        return returnID;
+                    }
+                    catch (Exception ex)
+                    {
+                        transaction.Rollback();
+
+                        throw new InvalidOperationException(
+                            "Failed to save medicine refund for BillID: " +
+                            billID, ex);
+                    }
+                }
+            }
+        }
+
     }
 }

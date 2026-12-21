@@ -1,10 +1,13 @@
-﻿using Clinic_Business;
+﻿
+using Clinic_Business;
 using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
+using System.Globalization;
+
 namespace Clinic.Medical_Services.Casher
 {
     public partial class frmMedicineSalesReturn : Form
@@ -15,31 +18,39 @@ namespace Clinic.Medical_Services.Casher
 
         private NumericUpDown _qtyNumericUpDown = new NumericUpDown();
 
+        private readonly Dictionary<Control, string> _originalTexts =
+            new Dictionary<Control, string>();
+
         public frmMedicineSalesReturn(int BillID)
         {
             InitializeComponent();
-            this._BillID = BillID;
+
+            _BillID = BillID;
 
             txtBillIDSearch.Enter += txtBillIDSearch_Enter;
             txtBillIDSearch.Leave += txtBillIDSearch_Leave;
 
-            // 🎨 إعدادات المظهر المدمج
             _qtyNumericUpDown.Minimum = 0;
             _qtyNumericUpDown.Visible = false;
             _qtyNumericUpDown.BorderStyle = BorderStyle.None;
-
-            // ربط أحداث العداد للمزامنة الفورية
             _qtyNumericUpDown.ValueChanged += QtyNumericUpDown_ValueChanged;
             _qtyNumericUpDown.Leave += QtyNumericUpDown_Leave;
 
-            // إضافة العداد لعناصر الجدول
             dgvReturnItems.Controls.Add(_qtyNumericUpDown);
 
-            // 🔔 ربط أحداث الجدول لضمان الظهور التلقائي والثابت للعداد
             dgvReturnItems.SelectionChanged += dgvReturnItems_SelectionChanged;
             dgvReturnItems.Paint += dgvReturnItems_Paint;
-            dgvReturnItems.Scroll += (s, ev) => { _ShowUpDownOnCurrentCell(); };
-            dgvReturnItems.DataError += (s, ev) => { ev.ThrowException = false; };
+            dgvReturnItems.Scroll += (s, ev) => _ShowUpDownOnCurrentCell();
+            dgvReturnItems.DataError += (s, ev) =>
+            {
+                ev.ThrowException = false;
+            };
+
+            dgvReturnItems.CellValueChanged += dgvReturnItems_CellValueChanged;
+            dgvReturnItems.CellBeginEdit += dgvReturnItems_CellBeginEdit;
+            dgvReturnItems.CellValidating += dgvReturnItems_CellValidating;
+            dgvReturnItems.CellFormatting += dgvReturnItems_CellFormatting;
+
             ApplyReturnTranslations();
         }
 
@@ -56,235 +67,542 @@ namespace Clinic.Medical_Services.Casher
 
         private void btnSearch_Click(object sender, EventArgs e)
         {
-            if (string.IsNullOrEmpty(txtBillIDSearch.Text.Trim()) || !int.TryParse(txtBillIDSearch.Text.Trim(), out int billID))
+            if (string.IsNullOrWhiteSpace(txtBillIDSearch.Text) ||
+                !int.TryParse(txtBillIDSearch.Text.Trim(), out int billID))
             {
-                MessageBox.Show("Please enter a valid Bill ID.", "Warning", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(
+                    T("Please enter a valid Bill ID."),
+                    T("Warning"),
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
                 return;
             }
 
             _LoadBillData(billID);
         }
 
+        // =========================================================
+        // LOAD BILL: MEDICINE + LABORATORY
+        // =========================================================
+
         private void _LoadBillData(int billID)
         {
-            if (!clsSalesReturn.IsBillPaidOrPartiallyPaid(billID))
+            try
             {
-                MessageBox.Show(
-                    T("Cannot process return. This bill is either unpaid, cancelled, or does not exist."),
-                    T("Access Denied"),
+                _qtyNumericUpDown.Visible = false;
+
+                if (!clsSalesReturn.IsBillPaidOrPartiallyPaid(billID))
+                {
+                    MessageBox.Show(
+                        T("Cannot process return. This bill is either unpaid, cancelled, or does not exist."),
+                        T("Access Denied"),
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+
+                    _ResetForm();
+                    return;
+                }
+
+                clsSalesReturn.clsBillMasterInfo billMaster;
+
+                DataTable medicineItems =
+                    clsSalesReturn.GetBillCompleteDetails(
+                        billID, out billMaster);
+
+                if (!billMaster.IsFound)
+                {
+                    MessageBox.Show(
+                        T("Bill was not found."),
+                        T("Error"),
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
+
+                    _ResetForm();
+                    return;
+                }
+
+                DataTable labItems =
+                    clsSalesReturn.GetLabRefundDetails(billID);
+
+                if (medicineItems == null)
+                    medicineItems = new DataTable();
+
+                // Common columns for both item types.
+                AddColumnIfMissing(medicineItems, "ItemType", typeof(string));
+                AddColumnIfMissing(medicineItems, "LabRequestID", typeof(int));
+                AddColumnIfMissing(medicineItems, "MaxRefundable", typeof(decimal));
+                AddColumnIfMissing(medicineItems, "RefundAmount", typeof(decimal));
+                AddColumnIfMissing(medicineItems, "RefundReason", typeof(string));
+                AddColumnIfMissing(medicineItems, "QtyReturned", typeof(int));
+
+                // Initialize existing medicine rows.
+                foreach (DataRow row in medicineItems.Rows)
+                {
+                    row["ItemType"] = "Medicine";
+                    row["LabRequestID"] = DBNull.Value;
+
+                    // Preserve MaxRefundable returned by the SQL query.
+                    if (row["MaxRefundable"] == DBNull.Value)
+                        row["MaxRefundable"] = 0m;
+
+                    row["RefundAmount"] = 0m;
+                    row["RefundReason"] = DBNull.Value;
+
+                    if (row["QtyReturned"] == DBNull.Value)
+                        row["QtyReturned"] = 0;
+                }
+
+                // Append laboratory rows.
+                if (labItems != null)
+                {
+                    foreach (DataRow labRow in labItems.Rows)
+                    {
+                        DataRow newRow = medicineItems.NewRow();
+
+                        newRow["ItemType"] = "Laboratory";
+                        newRow["LabRequestID"] = labRow["LabRequestID"];
+
+                        if (medicineItems.Columns.Contains("PrescriptionDetailsID"))
+                            newRow["PrescriptionDetailsID"] = DBNull.Value;
+
+                        if (medicineItems.Columns.Contains("MedicineID"))
+                            newRow["MedicineID"] = DBNull.Value;
+
+                        newRow["SavedMedicineName"] =
+                            labRow["SavedMedicineName"];
+
+                        newRow["QtyBought"] = 1;
+                        newRow["QtyReturnedBefore"] =
+                            labRow["QtyReturnedBefore"] == DBNull.Value
+                                ? 0
+                                : Convert.ToInt32(labRow["QtyReturnedBefore"]); newRow["UnitPrice"] = labRow["UnitPrice"];
+                        newRow["TaxRate"] = 0;
+
+                        newRow["PrescriptionStatus"] =
+                            labRow["PrescriptionStatus"];
+
+                        newRow["MaxRefundable"] =
+                            labRow["MaxRefundable"];
+
+                        newRow["QtyReturned"] = 0;
+                        newRow["RefundAmount"] = 0m;
+                        newRow["RefundReason"] = DBNull.Value;
+
+                        medicineItems.Rows.Add(newRow);
+                    }
+                }
+
+                if (medicineItems.Rows.Count == 0)
+                {
+                    MessageBox.Show(
+                        T("No returnable items were found for this bill."),
+                        T("Information"),
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
+
+                    _ResetForm();
+                    return;
+                }
+
+                _BillID = billID;
+                _dtReturnItems = medicineItems;
+
+                lblBillNumber.Text = billMaster.BillNumber;
+                lblBillDate.Text = billMaster.BillDate.ToShortDateString();
+                lblPatientName.Text = billMaster.PatientName;
+
+                dgvReturnItems.DataSource = _dtReturnItems;
+
+                _SetupDataGridViewColumns();
+                SetupLaboratoryColumns();
+                TranslateReturnGridHeaders();
+
+                _CalculateTotalRefund();
+                _ShowUpDownOnCurrentCell();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(    
+                    ex.Message,
+                    T("Sales Return Error"),
                     MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
-
-                _ResetForm();
-                return;
+                    MessageBoxIcon.Error);
             }
-            _qtyNumericUpDown.Visible = false;
-            clsSalesReturn.clsBillMasterInfo billMaster;
-
-            _dtReturnItems = clsSalesReturn.GetBillCompleteDetails(billID, out billMaster);
-            if (!billMaster.IsFound || _dtReturnItems == null || _dtReturnItems.Rows.Count == 0)
-            {
-                MessageBox.Show("This bill was not found in the system, or its medicines have not been dispensed yet.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                _ResetForm();
-                this.Close();
-                return;
-            }
-
-            this._BillID = billID;
-            lblBillNumber.Text = billMaster.BillNumber;
-            lblBillDate.Text = billMaster.BillDate.ToShortDateString();
-            lblPatientName.Text = billMaster.PatientName;
-
-            if (!_dtReturnItems.Columns.Contains("QtyReturned"))
-            {
-                DataColumn dc = new DataColumn("QtyReturned", typeof(int));
-                dc.DefaultValue = 0;
-                _dtReturnItems.Columns.Add(dc);
-            }
-
-            dgvReturnItems.DataSource = _dtReturnItems;
-            _SetupDataGridViewColumns();
-            TranslateReturnGridHeaders();
-            _CalculateTotalRefund();
-
-            // 🎯 إظهار العداد فوراً على أول سطر بمجرد تحميل البيانات
-            _ShowUpDownOnCurrentCell();
         }
+
+        private void AddColumnIfMissing(
+            DataTable table, string columnName, Type type)
+        {
+            if (!table.Columns.Contains(columnName))
+                table.Columns.Add(columnName, type);
+        }
+
+        private bool IsLaboratoryRow(DataGridViewRow row)
+        {
+            return row.Cells["ItemType"].Value != null &&
+                   row.Cells["ItemType"].Value.ToString() == "Laboratory";
+        }
+
+        // =========================================================
+        // GRID SETUP
+        // =========================================================
 
         private void _SetupDataGridViewColumns()
         {
-            if (dgvReturnItems.Columns.Contains("PrescriptionDetailsID")) dgvReturnItems.Columns["PrescriptionDetailsID"].Visible = false;
-            if (dgvReturnItems.Columns.Contains("MedicineID")) dgvReturnItems.Columns["MedicineID"].Visible = false;
-            if (dgvReturnItems.Columns.Contains("TaxRate")) dgvReturnItems.Columns["TaxRate"].Visible = false;
+            HideColumn("PrescriptionDetailsID");
+            HideColumn("MedicineID");
+            HideColumn("TaxRate");
+            HideColumn("LabRequestID");
+            HideColumn("MaxRefundable");
+            HideColumn("PaidAllocation");
 
-            dgvReturnItems.Columns["SavedMedicineName"].HeaderText = "Medicine Name";
-            dgvReturnItems.Columns["SavedMedicineName"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-            dgvReturnItems.Columns["SavedMedicineName"].MinimumWidth = 350;
-            dgvReturnItems.Columns["SavedMedicineName"].ReadOnly = true;
+            // Quantity is no longer used for refund entry.
+            HideColumn("QtyReturned");
 
-            dgvReturnItems.Columns["QtyBought"].HeaderText = "Qty Bought";
-            dgvReturnItems.Columns["QtyBought"].Width = 140;
-            dgvReturnItems.Columns["QtyBought"].ReadOnly = true;
+            if (dgvReturnItems.Columns.Contains("SavedMedicineName"))
+            {
+                var column = dgvReturnItems.Columns["SavedMedicineName"];
+                column.HeaderText = T("Item Name");
+                column.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+                column.MinimumWidth = 220;
+                column.ReadOnly = true;
+            }
 
-            dgvReturnItems.Columns["QtyReturnedBefore"].HeaderText = "Qty Returned Before";
-            dgvReturnItems.Columns["QtyReturnedBefore"].Width = 180;
-            dgvReturnItems.Columns["QtyReturnedBefore"].ReadOnly = true;
+            SetColumn("QtyBought", T("Qty Bought"), 100, true);
+            SetColumn("QtyReturnedBefore", T("Qty Returned Before"), 140, true);
+            SetColumn("UnitPrice", T("Unit Price"), 110, true);
+            SetColumn("ItemType", T("Item Type"), 100, true);
+            SetColumn("PrescriptionStatus", T("Status"), 120, true);
 
-            dgvReturnItems.Columns["UnitPrice"].HeaderText = "Unit Price";
-            dgvReturnItems.Columns["UnitPrice"].Width = 130;
-            dgvReturnItems.Columns["UnitPrice"].ReadOnly = true;
+            dgvReturnItems.SelectionMode =
+                DataGridViewSelectionMode.CellSelect;
 
-            dgvReturnItems.Columns["QtyReturned"].HeaderText = "Qty Returned";
-            dgvReturnItems.Columns["QtyReturned"].Width = 140;
-            dgvReturnItems.Columns["QtyReturned"].ReadOnly = true;
-
-            dgvReturnItems.Columns["QtyReturned"].DefaultCellStyle.BackColor = Color.White;
-            dgvReturnItems.Columns["QtyReturned"].DefaultCellStyle.ForeColor = Color.FromArgb(11, 61, 107);
-            dgvReturnItems.Columns["QtyReturned"].DefaultCellStyle.SelectionBackColor = Color.White;
-            dgvReturnItems.Columns["QtyReturned"].DefaultCellStyle.SelectionForeColor = Color.FromArgb(11, 61, 107);
-
-            dgvReturnItems.SelectionMode = DataGridViewSelectionMode.CellSelect;
             dgvReturnItems.AllowUserToAddRows = false;
             dgvReturnItems.RowHeadersVisible = false;
-            if (dgvReturnItems.Columns.Contains("PrescriptionStatus"))
-            {
-                var column = dgvReturnItems.Columns["PrescriptionStatus"];
-
-                column.ReadOnly = true;
-                column.MinimumWidth = 180;
-                column.AutoSizeMode =
-                    DataGridViewAutoSizeColumnMode.AllCells;
-            }
         }
 
-        private void _ShowUpDownOnCurrentCell()
+        private void HideColumn(string columnName)
         {
-            if (dgvReturnItems.CurrentCell == null)
-            {
-                _qtyNumericUpDown.Visible = false;
+            if (dgvReturnItems.Columns.Contains(columnName))
+                dgvReturnItems.Columns[columnName].Visible = false;
+        }
+
+        private void SetColumn(
+            string name, string header, int width, bool readOnly)
+        {
+            if (!dgvReturnItems.Columns.Contains(name))
                 return;
+
+            var column = dgvReturnItems.Columns[name];
+
+            column.HeaderText = header;
+            column.Width = width;
+            column.ReadOnly = readOnly;
+        }
+
+        private void SetupLaboratoryColumns()
+        {
+            if (dgvReturnItems.Columns.Contains("RefundAmount"))
+            {
+                var amountColumn = dgvReturnItems.Columns["RefundAmount"];
+                amountColumn.HeaderText = T("Refund Amount");
+                amountColumn.Width = 130;
+                amountColumn.ReadOnly = false;
+                amountColumn.DefaultCellStyle.Format = "F2";
             }
 
-            // التحقق أن الخلية المحددة حالياً تنتمي لعمود الكمية المرتجعة
-            if (dgvReturnItems.CurrentCell.OwningColumn.Name == "QtyReturned")
+            if (dgvReturnItems.Columns.Contains("RefundReason"))
             {
-                int rowIndex = dgvReturnItems.CurrentCell.RowIndex;
-                int columnIndex = dgvReturnItems.CurrentCell.ColumnIndex;
-                DataGridViewRow row = dgvReturnItems.Rows[rowIndex];
+                var reasonColumn = dgvReturnItems.Columns["RefundReason"];
+                reasonColumn.HeaderText = T("Refund Reason");
+                reasonColumn.Width = 200;
+                reasonColumn.ReadOnly = false;
+            }
 
-                int qtyBought = Convert.ToInt32(row.Cells["QtyBought"].Value);
-                int qtyReturnedBefore = Convert.ToInt32(row.Cells["QtyReturnedBefore"].Value);
-                int maxAllowedForReturn = qtyBought - qtyReturnedBefore;
+            foreach (DataGridViewRow row in dgvReturnItems.Rows)
+            {
+                if (row.IsNewRow)
+                    continue;
 
-                if (maxAllowedForReturn <= 0)
+                // Quantity is no longer used for either refund type.
+                if (dgvReturnItems.Columns.Contains("QtyReturned"))
+                    row.Cells["QtyReturned"].ReadOnly = true;
+
+                decimal maxAmount = GetCellDecimal(row, "MaxRefundable");
+                decimal previousQty = GetCellDecimal(row, "QtyReturnedBefore");
+
+                bool alreadyFullyRefunded;
+
+                if (IsLaboratoryRow(row))
                 {
-                    _qtyNumericUpDown.Visible = false;
-                    return;
-                }
-
-                _qtyNumericUpDown.Maximum = maxAllowedForReturn;
-
-                // حساب وتحديد موقع الخلية الحالية بدقة هندسية
-                Rectangle rect = dgvReturnItems.GetCellDisplayRectangle(columnIndex, rowIndex, true);
-
-                // إذا كانت الخلية خارج نطاق الرؤية الحالي (بسبب السكرول مثلاً) إخفها
-                if (rect.Width == 0 || rect.Height == 0)
-                {
-                    _qtyNumericUpDown.Visible = false;
-                    return;
-                }
-
-                _qtyNumericUpDown.Location = rect.Location;
-                _qtyNumericUpDown.Size = rect.Size;
-
-                _qtyNumericUpDown.Font = new Font("Segoe UI", 17F, FontStyle.Bold); // ارفع الـ Size إلى 12 أو 14 حسب رغبتك
-                _qtyNumericUpDown.BorderStyle = BorderStyle.None;
-                _qtyNumericUpDown.TextAlign = HorizontalAlignment.Center;
-                // White-and-blue editing style for the Qty Returned cell.
-                _qtyNumericUpDown.BackColor = Color.White;
-                _qtyNumericUpDown.ForeColor = Color.FromArgb(11, 61, 107);
-
-                // تحميل القيمة برمجياً بدون إطلاق حدث التغيير بشكل دائري مكرر
-                if (row.Cells[columnIndex].Value != DBNull.Value && row.Cells[columnIndex].Value != null)
-                {
-                    _qtyNumericUpDown.Value = Convert.ToDecimal(row.Cells[columnIndex].Value);
+                    alreadyFullyRefunded =
+                        previousQty > 0m && maxAmount <= 0m;
                 }
                 else
                 {
-                    _qtyNumericUpDown.Value = 0;
+                    alreadyFullyRefunded = previousQty > 0m;
                 }
 
-                _qtyNumericUpDown.Visible = true;
-                _qtyNumericUpDown.Focus();
-                _qtyNumericUpDown.Select(0, _qtyNumericUpDown.Text.Length);
-            }
-            else
-            {
-                // إذا تحرك المستخدم لعمود آخر، قم بإخفاء العداد
-                _qtyNumericUpDown.Visible = false;
-            }
+                row.Cells["RefundAmount"].ReadOnly = alreadyFullyRefunded;
+                row.Cells["RefundReason"].ReadOnly = alreadyFullyRefunded;
 
+                row.Cells["RefundAmount"].Value = 0m;
+                row.Cells["RefundReason"].Value = DBNull.Value;
 
+                row.Cells["RefundAmount"].ToolTipText = alreadyFullyRefunded
+                    ? T("This item has already been fully refunded.")
+                    : T("Maximum refundable amount: ") + maxAmount.ToString("F2");
+
+                if (alreadyFullyRefunded)
+                {
+                    row.Cells["RefundAmount"].Style.BackColor = Color.Gainsboro;
+                    row.Cells["RefundReason"].Style.BackColor = Color.Gainsboro;
+                }
+            }
         }
 
-        private void dgvReturnItems_SelectionChanged(object sender, EventArgs e)
+        private decimal GetCellDecimal(DataGridViewRow row, string columnName)
+        {
+            if (!dgvReturnItems.Columns.Contains(columnName))
+                return 0m;
+
+            object value = row.Cells[columnName].Value;
+            return value == null || value == DBNull.Value
+                ? 0m
+                : Convert.ToDecimal(value);
+        }
+
+        private bool IsLaboratoryAlreadyRefunded(DataGridViewRow row)
+        {
+            if (!IsLaboratoryRow(row))
+                return false;
+
+            decimal previousQty = GetCellDecimal(row, "QtyReturnedBefore");
+            decimal remaining = GetCellDecimal(row, "MaxRefundable");
+            return previousQty > 0m && remaining <= 0m;
+        }
+
+        private void dgvReturnItems_CellBeginEdit(
+     object sender, DataGridViewCellCancelEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0)
+                return;
+
+            DataGridViewRow row = dgvReturnItems.Rows[e.RowIndex];
+            string columnName = dgvReturnItems.Columns[e.ColumnIndex].Name;
+
+            if (IsLaboratoryRow(row))
+            {
+                if (IsLaboratoryAlreadyRefunded(row))
+                {
+                    e.Cancel = true;
+                    return;
+                }
+            }
+
+            // Both Medicine and Laboratory use amount-based refunds.
+            e.Cancel = columnName != "RefundAmount" &&
+                       columnName != "RefundReason";
+        }
+
+        private void dgvReturnItems_CellFormatting(
+      object sender,
+      DataGridViewCellFormattingEventArgs e)
+        {
+            if (e.RowIndex < 0)
+                return;
+
+            if (dgvReturnItems.Columns[e.ColumnIndex].Name != "PrescriptionStatus")
+                return;
+
+            object returnedValue =
+                dgvReturnItems.Rows[e.RowIndex].Cells["QtyReturnedBefore"].Value;
+
+            decimal returned = 0;
+
+            if (returnedValue != null && returnedValue != DBNull.Value)
+            {
+                decimal.TryParse(
+                    returnedValue.ToString(),
+                    out returned);
+            }
+
+            e.Value = returned > 0
+                ? T("Refunded")
+                : T("Not Refunded");
+
+            e.FormattingApplied = true;
+        }
+        private void dgvReturnItems_CellValueChanged(
+            object sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex >= 0)
+                _CalculateTotalRefund();
+        }
+
+        private void dgvReturnItems_CellValidating(
+      object sender,
+      DataGridViewCellValidatingEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0)
+                return;
+
+            string columnName =
+                dgvReturnItems.Columns[e.ColumnIndex].Name;
+
+            if (columnName != "RefundAmount" &&
+                columnName != "RefundReason")
+                return;
+
+            DataGridViewRow row = dgvReturnItems.Rows[e.RowIndex];
+
+            // Already-refunded laboratory items cannot be edited.
+            // Do not cancel validation, so the user can leave the cell
+            // and close the form normally.
+            if (IsLaboratoryRow(row) &&
+                IsLaboratoryAlreadyRefunded(row))
+            {
+                return;
+            }
+
+            if (columnName == "RefundAmount")
+            {
+                string value = Convert.ToString(e.FormattedValue);
+
+                if (!decimal.TryParse(
+                    value,
+                    NumberStyles.Number,
+                    CultureInfo.CurrentCulture,
+                    out decimal amount))
+                {
+                    e.Cancel = true;
+
+                    MessageBox.Show(
+                        T("Please enter a valid refund amount."),
+                        T("Invalid Amount"),
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+
+                    return;
+                }
+
+                decimal maximum = Convert.ToDecimal(
+                    row.Cells["MaxRefundable"].Value ?? 0m);
+
+                if (amount < 0 || amount > maximum)
+                {
+                    e.Cancel = true;
+
+                    MessageBox.Show(
+                        T("Refund amount cannot exceed the maximum refundable amount: ") +
+                        maximum.ToString("F2"),
+                        T("Invalid Amount"),
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+
+                    return;
+                }
+            }
+
+            if (columnName == "RefundReason")
+            {
+                decimal refundAmount = 0m;
+
+                decimal.TryParse(
+                    Convert.ToString(row.Cells["RefundAmount"].Value),
+                    NumberStyles.Number,
+                    CultureInfo.CurrentCulture,
+                    out refundAmount);
+
+                string reason =
+                    Convert.ToString(e.FormattedValue)?.Trim();
+
+                if (refundAmount > 0 &&
+                    string.IsNullOrWhiteSpace(reason))
+                {
+                    e.Cancel = true;
+
+                    MessageBox.Show(
+                        T("Please provide a refund reason."),
+                        T("Refund Reason Required"),
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                }
+            }
+        }
+
+        // =========================================================
+        // MEDICINE QUANTITY CONTROL
+        // =========================================================
+
+        private void _ShowUpDownOnCurrentCell()
+        {
+            // Quantity-based refund entry is no longer used.
+            _qtyNumericUpDown.Visible = false;
+        }
+
+        private void dgvReturnItems_SelectionChanged(
+            object sender, EventArgs e)
         {
             _ShowUpDownOnCurrentCell();
         }
 
-        private void dgvReturnItems_Paint(object sender, PaintEventArgs e)
+        private void dgvReturnItems_Paint(
+            object sender, PaintEventArgs e)
         {
             if (_qtyNumericUpDown.Visible)
-            {
                 _ShowUpDownOnCurrentCell();
-            }
         }
 
-        private void QtyNumericUpDown_ValueChanged(object sender, EventArgs e)
+        private void QtyNumericUpDown_ValueChanged(
+            object sender, EventArgs e)
         {
-            if (dgvReturnItems.CurrentCell != null && dgvReturnItems.CurrentCell.OwningColumn.Name == "QtyReturned")
+            if (dgvReturnItems.CurrentCell != null &&
+                dgvReturnItems.CurrentCell.OwningColumn.Name == "QtyReturned")
             {
-                dgvReturnItems.CurrentCell.Value = (int)_qtyNumericUpDown.Value;
+                dgvReturnItems.CurrentCell.Value =
+                    (int)_qtyNumericUpDown.Value;
+
                 _CalculateTotalRefund();
             }
         }
 
-        private void QtyNumericUpDown_Leave(object sender, EventArgs e)
+        private void QtyNumericUpDown_Leave(
+            object sender, EventArgs e)
         {
-            // نترك العداد مرئياً طالما الخلية محددة لتجربة مستخدم ثابتة ومستقرة
+            // Keep the quantity selector visible while its cell is selected.
         }
+
+        // =========================================================
+        // CALCULATE REFUND
+        // =========================================================
 
         private void _CalculateTotalRefund()
         {
-            decimal totalRefund = 0;
+            decimal totalRefund = 0m;
 
             foreach (DataGridViewRow row in dgvReturnItems.Rows)
             {
-                if (row.IsNewRow) continue;
+                if (row.IsNewRow)
+                    continue;
 
-                int qtyReturnedNow = row.Cells["QtyReturned"].Value == DBNull.Value
-       ? 0
-       : Convert.ToInt32(row.Cells["QtyReturned"].Value);
+                decimal refundAmount =
+                    row.Cells["RefundAmount"].Value == null ||
+                    row.Cells["RefundAmount"].Value == DBNull.Value
+                        ? 0m
+                        : Convert.ToDecimal(
+                            row.Cells["RefundAmount"].Value);
 
-                decimal unitPrice = row.Cells["UnitPrice"].Value == DBNull.Value
-                    ? 0
-                    : Convert.ToDecimal(row.Cells["UnitPrice"].Value);
-
-                decimal taxRate = row.Cells["TaxRate"].Value == DBNull.Value
-                    ? 0
-                    : Convert.ToDecimal(row.Cells["TaxRate"].Value);
-
-                if (qtyReturnedNow > 0)
-                {
-                    decimal itemTotal = unitPrice * qtyReturnedNow;
-                    decimal itemTax = itemTotal * (taxRate / 100);
-                    totalRefund += (itemTotal + itemTax);
-                }
+                totalRefund += refundAmount;
             }
 
             lblTotalRefundAmount.Text = totalRefund.ToString("F2");
         }
 
+        // =========================================================
+        // CONFIRM RETURN
+        // =========================================================
 
         private void btnConfirmReturn_Click(object sender, EventArgs e)
         {
@@ -295,24 +613,26 @@ namespace Clinic.Medical_Services.Casher
                 if (_BillID == -1)
                 {
                     MessageBox.Show(
-                        "Please search and load a valid bill first.",
-                        "Warning",
+                        T("Please search and load a valid bill first."),
+                        T("Warning"),
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Warning);
+
                     return;
                 }
 
-                if (_dtReturnItems == null || dgvReturnItems.Rows.Count == 0)
+                if (_dtReturnItems == null ||
+                    dgvReturnItems.Rows.Count == 0)
                 {
                     MessageBox.Show(
-                        "No medicine items are available for return.",
-                        "Warning",
+                        T("No return items are available."),
+                        T("Warning"),
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Warning);
+
                     return;
                 }
 
-                // Commit the current grid cell before saving.
                 if (dgvReturnItems.IsCurrentCellInEditMode)
                     dgvReturnItems.EndEdit();
 
@@ -321,35 +641,76 @@ namespace Clinic.Medical_Services.Casher
 
                 _CalculateTotalRefund();
 
-                decimal totalRefund;
+                bool hasMedicine = false;
+                bool hasLaboratory = false;
 
-                if (!decimal.TryParse(
-                    lblTotalRefundAmount.Text,
-                    System.Globalization.NumberStyles.Number,
-                    System.Globalization.CultureInfo.CurrentCulture,
-                    out totalRefund))
+                foreach (DataGridViewRow row in dgvReturnItems.Rows)
                 {
-                    MessageBox.Show(
-                        "Unable to calculate the refund amount.",
-                        "Error",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Error);
-                    return;
+                    if (row.IsNewRow)
+                        continue;
+
+                    decimal amount = Convert.ToDecimal(
+                        row.Cells["RefundAmount"].Value ?? 0m);
+
+                    if (amount <= 0)
+                        continue;
+
+                    if (IsLaboratoryRow(row))
+                        hasLaboratory = true;
+                    else
+                        hasMedicine = true;
                 }
 
-                if (totalRefund <= 0)
+                if (!hasMedicine && !hasLaboratory)
                 {
                     MessageBox.Show(
-                        "Please select valid items and quantities to return first.",
-                        "Warning",
+                        T("Please enter a valid refund amount first."),
+                        T("Warning"),
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Warning);
+
                     return;
                 }
 
+                // Process one category at a time.
+                if (hasMedicine && hasLaboratory)
+                {
+                    MessageBox.Show(
+                        T("Please process medicine refunds and laboratory refunds separately. Complete one category first, then process the other."),
+                        T("Separate Returns Required"),
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
+
+                    return;
+                }
+
+                DataTable selectedItems =
+                    CreateSelectedItemsTable(hasLaboratory);
+
+                if (selectedItems.Rows.Count == 0)
+                {
+                    MessageBox.Show(
+                        T("No valid items were selected."),
+                        T("Warning"),
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+
+                    return;
+                }
+
+                decimal totalRefund = CalculateSelectedTotal(
+                    selectedItems, hasLaboratory);
+
+                if (totalRefund <= 0)
+                    return;
+
+                string confirmationMessage = hasLaboratory
+                    ? T("Are you sure you want to confirm this laboratory refund?")
+                    : T("Are you sure you want to confirm this medicine refund?");
+
                 DialogResult confirmation = MessageBox.Show(
-                    "Are you sure you want to confirm this sales return and refund the patient?",
-                    "Confirm Return",
+                    confirmationMessage,
+                    T("Confirm Refund"),
                     MessageBoxButtons.YesNo,
                     MessageBoxIcon.Question);
 
@@ -363,11 +724,31 @@ namespace Clinic.Medical_Services.Casher
                     CashierID = clsGlobal.CurrentUser.UserID
                 };
 
-                if (_SalesReturn.Save(_dtReturnItems))
+                bool saved;
+
+                if (hasLaboratory)
                 {
+                    saved = _SalesReturn.SaveLaboratoryRefund(
+                        selectedItems);
+                }
+                else
+                {
+                    saved = _SalesReturn.SaveMedicineRefund(
+                        selectedItems);
+                }
+
+                if (saved)
+                {
+                    string successMessage = hasLaboratory
+                        ? T("Laboratory refund saved successfully.")
+                        : T("Medicine refund saved successfully.");
+
                     MessageBox.Show(
-                        $"Sales return saved successfully. Inventories updated.\nReturn Receipt ID: {_SalesReturn.ReturnID}",
-                        "Success",
+                        successMessage +
+                        Environment.NewLine +
+                        T("Return Receipt ID: ") +
+                        _SalesReturn.ReturnID,
+                        T("Success"),
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Information);
 
@@ -376,8 +757,8 @@ namespace Clinic.Medical_Services.Casher
                 else
                 {
                     MessageBox.Show(
-                        "Failed to save the sales return. Please contact the system administrator.",
-                        "Error",
+                        T("Failed to save the refund. Please contact the system administrator."),
+                        T("Error"),
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error);
                 }
@@ -385,17 +766,67 @@ namespace Clinic.Medical_Services.Casher
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    ex.ToString(),
-                    "Sales Return Error",
+                    ex.Message,
+                    T("Sales Refund Error"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
         }
 
-        private readonly System.Collections.Generic.Dictionary<Control, string>
-    _originalTexts = new System.Collections.Generic.Dictionary<Control, string>();
+        private DataTable CreateSelectedItemsTable(bool laboratory)
+        {
+            DataTable selected = _dtReturnItems.Clone();
 
+            foreach (DataRow sourceRow in _dtReturnItems.Rows)
+            {
+                bool isLab =
+                    Convert.ToString(sourceRow["ItemType"]) == "Laboratory";
 
+                if (isLab != laboratory)
+                    continue;
+
+                decimal amount =
+                    sourceRow["RefundAmount"] == DBNull.Value
+                        ? 0m
+                        : Convert.ToDecimal(sourceRow["RefundAmount"]);
+
+                if (amount <= 0)
+                    continue;
+
+                string reason =
+                    Convert.ToString(sourceRow["RefundReason"])?.Trim();
+
+                if (string.IsNullOrWhiteSpace(reason))
+                    throw new Exception(
+                        T("Please provide a refund reason for every selected item."));
+
+                selected.ImportRow(sourceRow);
+            }
+
+            return selected;
+        }
+
+        private decimal CalculateSelectedTotal(
+     DataTable selectedItems, bool laboratory)
+        {
+            decimal total = 0m;
+
+            foreach (DataRow row in selectedItems.Rows)
+            {
+                decimal refundAmount =
+                    row["RefundAmount"] == DBNull.Value
+                        ? 0m
+                        : Convert.ToDecimal(row["RefundAmount"]);
+
+                total += refundAmount;
+            }
+
+            return total;
+        }
+
+        // =========================================================
+        // ARABIC TRANSLATION
+        // =========================================================
 
         private string T(string english)
         {
@@ -410,25 +841,25 @@ namespace Clinic.Medical_Services.Casher
                 string.IsNullOrWhiteSpace(value))
                 return value;
 
-            string normalized = System.Text.RegularExpressions.Regex
-                .Replace(value.Replace("\r", " ").Replace("\n", " "),
-                         @"\s+", " ")
-                .Trim();
+            string normalized =
+                System.Text.RegularExpressions.Regex.Replace(
+                    value.Replace("\r", " ").Replace("\n", " "),
+                    @"\s+", " ").Trim();
 
             string translated = T(normalized);
 
             if (translated != normalized)
                 return translated;
 
-            // Handles icons and extra spaces around English captions.
             foreach (var item in TranslationClass.sidebarTranslations
                          .OrderByDescending(x => x.Key.Length))
             {
-                translated = System.Text.RegularExpressions.Regex.Replace(
-                    translated,
-                    System.Text.RegularExpressions.Regex.Escape(item.Key),
-                    _ => item.Value,
-                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                translated =
+                    System.Text.RegularExpressions.Regex.Replace(
+                        translated,
+                        System.Text.RegularExpressions.Regex.Escape(item.Key),
+                        _ => item.Value,
+                        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
             }
 
             return translated;
@@ -442,15 +873,16 @@ namespace Clinic.Medical_Services.Casher
 
             try
             {
-                this.Text = arabic
-                    ? "مرتجعات مبيعات الأدوية"
+                Text = arabic
+                    ? "مرتجعات المبيعات"
                     : "Medicine Sales Return System";
 
-                this.RightToLeft = arabic
-                    ? RightToLeft.Yes : RightToLeft.No;
+                RightToLeft = arabic
+                    ? RightToLeft.Yes
+                    : RightToLeft.No;
 
-                // Keep existing panel positions unchanged.
-                this.RightToLeftLayout = false;
+                // Preserve the existing form layout.
+                RightToLeftLayout = false;
 
                 TranslateReturnControls(this, arabic);
                 TranslateReturnGridHeaders();
@@ -461,7 +893,8 @@ namespace Clinic.Medical_Services.Casher
             }
         }
 
-        private void TranslateReturnControls(Control parent, bool arabic)
+        private void TranslateReturnControls(
+            Control parent, bool arabic)
         {
             foreach (Control control in parent.Controls)
             {
@@ -492,6 +925,8 @@ namespace Clinic.Medical_Services.Casher
                     TranslateReturnControls(control, arabic);
             }
         }
+
+
         private void TranslateReturnGridHeaders()
         {
             bool arabic = TranslationClass.IsArabic;
@@ -502,20 +937,30 @@ namespace Clinic.Medical_Services.Casher
 
             var headers = new Dictionary<string, string>
     {
-        { "SavedMedicineName", "Medicine Name" },
+        { "SavedMedicineName", "Item Name" },
         { "QtyBought", "Qty Bought" },
         { "QtyReturnedBefore", "Qty Returned Before" },
         { "UnitPrice", "Unit Price" },
-        { "PrescriptionStatus", "PrescriptionStatus" },
-        { "QtyReturned", "Qty Returned" }
+        { "PrescriptionStatus", "Status" },
+        { "QtyReturned", "Qty Returned" },
+        { "ItemType", "Item Type" },
+        { "RefundAmount", "Refund Amount" },
+        { "RefundReason", "Refund Reason" }
     };
 
             foreach (var item in headers)
             {
                 if (dgvReturnItems.Columns.Contains(item.Key))
                 {
-                    dgvReturnItems.Columns[item.Key].HeaderText =
-                        T(item.Value);
+                    string headerText = T(item.Value);
+
+                    if (item.Key == "RefundAmount" ||
+                        item.Key == "RefundReason")
+                    {
+                        headerText += " ✎";
+                    }
+
+                    dgvReturnItems.Columns[item.Key].HeaderText = headerText;
                 }
             }
 
@@ -524,20 +969,40 @@ namespace Clinic.Medical_Services.Casher
                     ? DataGridViewContentAlignment.MiddleRight
                     : DataGridViewContentAlignment.MiddleLeft;
         }
+
+        // =========================================================
+        // RESET / CLOSE
+        // =========================================================
+
         private void _ResetForm()
         {
             _BillID = -1;
             _dtReturnItems = null;
+
             dgvReturnItems.DataSource = null;
+
             lblBillNumber.Text = "---";
             lblBillDate.Text = "---";
             lblPatientName.Text = "---";
             lblTotalRefundAmount.Text = "0.00";
+
             _qtyNumericUpDown.Visible = false;
         }
 
-        private void btnExit_Click(object sender, EventArgs e) => this.Close();
-        private void txtBillIDSearch_Enter(object sender, EventArgs e) => pnlSearchGlow.BackColor = Color.Cyan;
-        private void txtBillIDSearch_Leave(object sender, EventArgs e) => pnlSearchGlow.BackColor = Color.FromArgb(23, 73, 74);
+
+        private void btnExit_Click(object sender, EventArgs e)
+        {
+            Close();
+        }
+
+        private void txtBillIDSearch_Enter(object sender, EventArgs e)
+        {
+            pnlSearchGlow.BackColor = Color.Cyan;
+        }
+
+        private void txtBillIDSearch_Leave(object sender, EventArgs e)
+        {
+            pnlSearchGlow.BackColor = Color.FromArgb(23, 73, 74);
+        }
     }
 }
