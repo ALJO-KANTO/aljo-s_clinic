@@ -47,74 +47,1062 @@ namespace Clinic.Medical_Services.Visit
             _VisitID = visitID;
             _Mode = mode;
 
-            ApplyModernDoctorDesign();
+            ApplyDoctorStationRedesign();
 
             InitializeDoctorVitalsTab();
 
             ApplyDoctorArabicMirroring();
+            ApplyDoctorPremiumVisuals();
         }
 
         private void ApplyDoctorArabicMirroring()
         {
-            bool isArabic = TranslationClass.IsArabic;
-
-            // IMPORTANT:
-            // Do not mirror the complete form.
-            // Keep the original English layout coordinates.
-            this.RightToLeft = RightToLeft.No;
-            this.RightToLeftLayout = false;
-
-            // Apply Arabic text direction to text-based controls only.
-            ApplyArabicTextDirection(this, isArabic);
+            bool ar = TranslationClass.IsArabic;
+            // Mirror layout tables rather than the entire window.
+            RightToLeft = RightToLeft.No;
+            RightToLeftLayout = false;
+            pnlWaittingList.Dock = ar ? DockStyle.Right : DockStyle.Left;
+            pnlWaittingList.Padding = ar ? new Padding(8, 0, 0, 0) : new Padding(0, 0, 8, 0);
+            ApplyArabicTextDirection(this, ar);
+            if (_doctorVitalsTab != null)
+                ApplyArabicTextDirection(_doctorVitalsTab, ar);
         }
 
-        private void ApplyArabicTextDirection(Control parent, bool isArabic)
+        private void ApplyArabicTextDirection(Control parent, bool ar)
         {
-            if (parent == null)
-                return;
-
             foreach (Control control in parent.Controls)
             {
-                if (control is Label ||
-                    control is LinkLabel ||
-                    control is GroupBox ||
-                    control is TabPage ||
-                    control is Button)
+                if (control is TableLayoutPanel || control is Label ||
+                    control is GroupBox || control is TabPage ||
+                    control is ButtonBase || control is TextBoxBase ||
+                    control is ComboBox || control is CheckedListBox ||
+                    control is DateTimePicker || control is NumericUpDown ||
+                    control is TabControl || control is DataGridView)
                 {
-                    control.RightToLeft = isArabic
-                        ? RightToLeft.Yes
-                        : RightToLeft.No;
+                    control.RightToLeft = ar ? RightToLeft.Yes : RightToLeft.No;
                 }
 
-                if (control is TextBoxBase textBox)
-                {
-                    textBox.RightToLeft = isArabic
-                        ? RightToLeft.Yes
-                        : RightToLeft.No;
-                }
+                Label label = control as Label;
+                if (label != null && label.TextAlign != ContentAlignment.MiddleCenter)
+                    label.TextAlign = ar ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft;
 
                 if (control is DataGridView grid)
                 {
-                    grid.RightToLeft = isArabic
-                        ? RightToLeft.Yes
-                        : RightToLeft.No;
-
-                    // Keep grid columns inside the available width.
-                    grid.AutoSizeColumnsMode =
-                        DataGridViewAutoSizeColumnsMode.Fill;
-
-                    grid.ColumnHeadersDefaultCellStyle.WrapMode =
-                        DataGridViewTriState.True;
-
-                    grid.AutoSizeRowsMode =
-                        DataGridViewAutoSizeRowsMode.None;
+                    grid.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+                    grid.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.True;
                 }
 
-                // Do not change Dock, Size, Location, Anchor or WindowState.
                 if (control.HasChildren)
-                    ApplyArabicTextDirection(control, isArabic);
+                    ApplyArabicTextDirection(control, ar);
             }
         }
+
+        // All clinical actions remain attached to the original named controls.
+        private bool _doctorQueueFiltersReady;
+        private bool _doctorStationLayoutBusy;
+
+        private void ApplyDoctorStationRedesign()
+        {
+            // Double buffering of the form reduces repainting when layouts are mirrored.
+            DoubleBuffered = true;
+            SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint, true);
+            panel3.SizeChanged += (sender, args) => RefreshDoctorStationLayout();
+            // These events update presentation only, not the data source.
+            dgvServices.DataBindingComplete += (sender, args) => ApplyDoctorGridPresentation();
+            dgvMedicines.DataBindingComplete += (sender, args) => ApplyDoctorGridPresentation();
+            dgvDoctorQueue.CellFormatting += FormatDoctorQueueStatus;
+            RefreshDoctorStationLayout();
+            UpdateDoctorDateCaption();
+        }
+
+
+        // Presentation only: no clinical state or event handlers are replaced.
+        private static System.Drawing.Drawing2D.GraphicsPath DoctorRoundedPath(Rectangle r, int radius)
+        {
+            var p = new System.Drawing.Drawing2D.GraphicsPath();
+            int d = Math.Min(radius * 2, Math.Min(r.Width, r.Height));
+            if (d <= 1) { p.AddRectangle(r); return p; }
+            p.AddArc(r.X, r.Y, d, d, 180, 90);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure(); return p;
+        }
+        // A restrained, high-contrast clinical palette. All data and existing events are unchanged.
+        private static readonly Color DoctorCanvas = Color.FromArgb(242, 245, 248);
+        private static readonly Color DoctorInk = Color.FromArgb(28, 39, 53);
+        private static readonly Color DoctorMuted = Color.FromArgb(91, 105, 122);
+        private static readonly Color DoctorPurple = Color.FromArgb(63, 48, 112);
+        private static readonly Color DoctorBorder = Color.FromArgb(215, 223, 231);
+        private static readonly Color DoctorTeal = Color.FromArgb(0, 111, 112);
+        private static readonly Color DoctorTealLight = Color.FromArgb(232, 247, 246);
+        private static readonly Color DoctorHeader = Color.FromArgb(40, 35, 77);
+        private static readonly Color DoctorHeaderRow = Color.FromArgb(244, 247, 250);
+        private TableLayoutPanel _doctorWorkspace;
+        private TableLayoutPanel _doctorNavigation;
+        private readonly System.Collections.Generic.List<TabPage> _doctorNavPages =
+            new System.Collections.Generic.List<TabPage>();
+        private readonly System.Collections.Generic.Dictionary<TabPage, Button> _doctorNavButtons =
+            new System.Collections.Generic.Dictionary<TabPage, Button>();
+        private readonly System.Collections.Generic.Dictionary<TabPage, Panel> _doctorNavIndicators =
+            new System.Collections.Generic.Dictionary<TabPage, Panel>();
+        private readonly System.Collections.Generic.HashSet<TabPage> _doctorObservedPages =
+            new System.Collections.Generic.HashSet<TabPage>();
+        private bool _doctorNavigationPending;
+        private bool _doctorNavigationUpdating;
+        private ToolTip _doctorNavigationTip;
+        private readonly System.Collections.Generic.List<Font> _doctorOwnedFonts =
+            new System.Collections.Generic.List<Font>();
+
+        private Font NewDoctorFont(float size, bool emphasis = false)
+        {
+            var font = new Font(emphasis ? "Segoe UI Semibold" : "Segoe UI", size, FontStyle.Regular);
+            _doctorOwnedFonts.Add(font);
+            return font;
+        }
+
+        private void ApplyDoctorPremiumVisuals()
+        {
+            SuspendLayout();
+            try
+            {
+                bool ar = TranslationClass.IsArabic;
+                BackColor = DoctorCanvas;
+                panel3.BackColor = DoctorCanvas;
+                pnlWaittingList.BackColor = DoctorCanvas;
+                pnlActions.BackColor = DoctorCanvas;
+
+                // Solid title bar: no overpainted gradient, rounded region, or decorative ECG.
+                panTitle.BackColor = DoctorHeader;
+                docHeaderLayout.BackColor = DoctorHeader;
+                docHeaderTitle.BackColor = DoctorHeader;
+                docHeaderTitle.Paint += (s, e) =>
+                {
+                    Rectangle r = docHeaderTitle.ClientRectangle;
+                    int x = TranslationClass.IsArabic ? r.Width - 37 : 4;
+                    Rectangle tile = new Rectangle(x, Math.Max(2, (r.Height - 34) / 2), 34, 34);
+                    using (var path = DoctorRoundedPath(tile, 6))
+                    using (var brush = new SolidBrush(Color.FromArgb(67, 61, 108)))
+                        e.Graphics.FillPath(brush, path);
+                    DrawDoctorIcon(e.Graphics, Rectangle.Inflate(tile, -7, -7), Color.White, "doctor");
+                };
+                label24.BackColor = Color.Transparent;
+                lblTitle.BackColor = Color.Transparent;
+                lbDate.BackColor = Color.Transparent;
+                label24.ForeColor = Color.White;
+                label24.Font = NewDoctorFont(16F, true);
+                lblTitle.ForeColor = Color.FromArgb(215, 213, 235);
+                lblTitle.Font = NewDoctorFont(10F);
+                lblTitle.Dock = DockStyle.Fill;
+                lbDate.ForeColor = Color.White;
+                lbDate.Font = NewDoctorFont(10F, true);
+                docHeaderTitle.Padding = ar ? new Padding(0, 0, 44, 0) : new Padding(44, 0, 0, 0);
+                docHeaderLayout.RowStyles.Clear();
+                docHeaderLayout.RowCount = 1;
+                docHeaderLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+                docHeaderLayout.ColumnStyles[0].Width = 67F;
+                docHeaderLayout.ColumnStyles[1].Width = 22F;
+                docHeaderLayout.ColumnStyles[2].Width = 11F;
+                btnExit.Text = "Close";
+                btnExit.Image = null;
+                btnExit.Dock = DockStyle.Fill;
+                btnExit.Margin = new Padding(5, 8, 5, 8);
+                btnExit.Click -= btnExit_Click;
+                btnExit.Click += btnExit_Click;
+
+                gpPatientInfo.ForeColor = DoctorInk;
+                gpPatientInfo.Font = NewDoctorFont(10F, true);
+                gpPatientInfo.Paint += (s, e) => PaintDoctorSection((GroupBox)s, e, "person");
+                groupBox1.ForeColor = DoctorInk;
+                groupBox1.Font = NewDoctorFont(10F, true);
+                groupBox1.Paint += (s, e) => PaintDoctorSection((GroupBox)s, e, "pulse");
+                docPatientLayout.BackColor = Color.White;
+                docVitalSummary.BackColor = Color.White;
+
+                ApplyDoctorCard(docPatientCard, Color.FromArgb(233, 244, 250), Color.FromArgb(24, 101, 141), "person", true);
+                ApplyDoctorCard(docDoctorCard, Color.FromArgb(239, 235, 249), DoctorPurple, "doctor", true);
+                ApplyDoctorCard(docAppointmentCard, Color.FromArgb(251, 244, 226), Color.FromArgb(133, 83, 22), "calendar", true);
+                ApplyDoctorCard(docVisitCard, DoctorTealLight, DoctorTeal, "clipboard", true);
+                ApplyDoctorCard(docPulseCard, Color.FromArgb(252, 239, 243), Color.FromArgb(164, 47, 83), "pulse", false);
+                ApplyDoctorCard(docTempCard, Color.FromArgb(234, 244, 252), Color.FromArgb(25, 100, 156), "temperature", false);
+                ApplyDoctorCard(docBPCard, DoctorTealLight, DoctorTeal, "pressure", false);
+                ApplyDoctorCard(docWeightCard, Color.FromArgb(251, 244, 226), Color.FromArgb(133, 83, 22), "weight", false);
+
+                foreach (LinkLabel link in new[] { llPatientInfo, llDoctorInfo })
+                {
+                    link.Font = NewDoctorFont(9F, true);
+                    link.LinkColor = DoctorTeal;
+                    link.ActiveLinkColor = DoctorPurple;
+                    link.VisitedLinkColor = DoctorTeal;
+                    link.DisabledLinkColor = DoctorMuted;
+                    link.LinkBehavior = LinkBehavior.HoverUnderline;
+                }
+
+                docQueueLayout.BackColor = Color.White;
+                docQueueLayout.Paint += (s, e) => DrawDoctorOutline(docQueueLayout, e.Graphics, DoctorBorder);
+                docQueueHeader.BackColor = Color.White;
+                docQueueHeader.Paint += PaintDoctorQueueHeader;
+                label2.BackColor = Color.Transparent;
+                label2.ForeColor = DoctorInk;
+                label2.Font = NewDoctorFont(12F, true);
+                label2.Padding = ar ? new Padding(0, 0, 26, 0) : new Padding(26, 0, 0, 0);
+                docQueueCounter.BackColor = DoctorHeaderRow;
+                label22.ForeColor = DoctorMuted;
+                label22.Font = NewDoctorFont(9.5F, true);
+                lblRecordsCount.BackColor = DoctorTealLight;
+                lblRecordsCount.ForeColor = DoctorTeal;
+                lblRecordsCount.Font = NewDoctorFont(10F, true);
+                lblRecordsCount.Margin = new Padding(7, 4, 7, 4);
+                docQueueDate.Font = NewDoctorFont(10F);
+                docQueueDate.CalendarForeColor = DoctorInk;
+                docQueueDate.RightToLeftLayout = ar;
+
+                foreach (TabPage page in tcVisitInfo.TabPages)
+                    page.BackColor = Color.White;
+                foreach (Control content in new Control[] { pnlVisitInfo, pnlServicesInfo, pnlPrescriptionInfo, pnlLabTestInfo })
+                    content.BackColor = Color.White;
+
+                foreach (Label caption in new[] { label12, label4, docSearchCaption, lbServeces, lbQuality,
+                    label8, label15, lbPrescriptionDate, lblSearchTest, lblLabTests, lblSelected })
+                {
+                    caption.ForeColor = DoctorInk;
+                    caption.Font = NewDoctorFont(10F, true);
+                }
+
+                StyleDoctorCaption(label12, "clipboard");
+                StyleDoctorCaption(label4, "notes");
+                DoctorFrameInput(docConsultLayout, txtDiagnosis);
+                DoctorFrameInput(docConsultLayout, txtNotes);
+                DoctorFrameInput(docRxLayout, txtPrescriptionNotes);
+                DoctorFrameInput(docQueueLayout, docQueueSearch);
+                DoctorFrameInput(docLabLayout, txtSearchTest);
+                DoctorFrameInput(docServiceInputs, txtDiscount);
+                txtDiscount.TextAlign = HorizontalAlignment.Right;
+                cmbServices.FlatStyle = FlatStyle.Flat;
+                cmbServices.BackColor = Color.White;
+                cmbServices.ForeColor = DoctorInk;
+                cmbServices.Font = NewDoctorFont(10F);
+                nudQuality.BorderStyle = BorderStyle.FixedSingle;
+                nudQuality.BackColor = Color.White;
+                nudQuality.ForeColor = DoctorInk;
+                nudQuality.Font = NewDoctorFont(10F);
+                nudQuality.TextAlign = HorizontalAlignment.Right;
+                dtpPrescriptionDate.Font = NewDoctorFont(10F);
+                dtpPrescriptionDate.CalendarForeColor = DoctorInk;
+                dtpPrescriptionDate.RightToLeftLayout = ar;
+                btnSaveVisitServices.Dock = ar ? DockStyle.Left : DockStyle.Right;
+                lstTests.BackColor = Color.White;
+                lstTests.ForeColor = DoctorInk;
+                lstTests.Font = NewDoctorFont(10F);
+                lstTests.BorderStyle = BorderStyle.FixedSingle;
+                docRxHeader.BackColor = DoctorHeaderRow;
+                docRxHeader.Paint += (s, e) => DrawDoctorOutline(docRxHeader, e.Graphics, DoctorBorder);
+                label11.ForeColor = DoctorMuted;
+                lbPrescriptionID.ForeColor = DoctorInk;
+                label11.Font = NewDoctorFont(10F, true);
+                lbPrescriptionID.Font = NewDoctorFont(10F, true);
+
+                // Compact, consistent action widths and white surfaces around form inputs.
+                docConsultButtons.ColumnStyles[0].Width = 62F;
+                docConsultButtons.ColumnStyles[1].Width = 38F;
+                docServiceButtons.ColumnStyles[0].Width = 72F;
+                docServiceButtons.ColumnStyles[1].Width = 28F;
+                docRxInputs.ColumnStyles[0].Width = 30F;
+                docRxInputs.ColumnStyles[1].Width = 42F;
+                docRxInputs.ColumnStyles[2].Width = 28F;
+                docRxInputs.RowStyles[0].Height = 25F;
+                docRxInputs.RowStyles[1].Height = 35F;
+                docRxLayout.RowStyles[1].Height = 60F;
+                btnAddMedicen.Margin = new Padding(4, 12, 4, 8);
+                docFooterLayout.BackColor = Color.White;
+                docFooterLayout.Paint += (s, e) => DrawDoctorOutline(docFooterLayout, e.Graphics, DoctorBorder);
+
+                Color white = Color.White;
+                Color tealHover = Color.FromArgb(0, 91, 93);
+                StyleDoctorButton(btnFullSave, DoctorTeal, tealHover, white, DoctorTeal, "save");
+                StyleDoctorButton(btnSaveVisit, DoctorTeal, tealHover, white, DoctorTeal, "next");
+                StyleDoctorButton(btnSaveVisitServices, DoctorTeal, tealHover, white, DoctorTeal, "next");
+                StyleDoctorButton(btnAddService, DoctorTeal, tealHover, white, DoctorTeal, "plus");
+                StyleDoctorButton(btnAddMedicen, DoctorTeal, tealHover, white, DoctorTeal, "plus");
+                StyleDoctorButton(btnNewService, white, DoctorHeaderRow, DoctorInk, DoctorBorder, "plus");
+                StyleDoctorButton(btnClose, white, DoctorHeaderRow, DoctorInk, DoctorBorder, "close");
+                StyleDoctorButton(btnExit, Color.FromArgb(54, 48, 94), Color.FromArgb(68, 60, 117),
+                    white, Color.FromArgb(112, 104, 151), "close");
+                StyleDoctorButton(btnRefresh, white, DoctorHeaderRow, DoctorTeal, DoctorBorder, "refresh");
+                StyleDoctorButton(btnInProgress, Color.FromArgb(235, 244, 253), Color.FromArgb(217, 234, 250),
+                    Color.FromArgb(23, 77, 133), Color.FromArgb(195, 218, 241), "check");
+                StyleDoctorButton(btnNextPatient, white, DoctorHeaderRow, DoctorInk, DoctorBorder, "next");
+                StyleDoctorButton(btnPostpone, Color.FromArgb(255, 248, 234), Color.FromArgb(252, 238, 209),
+                    Color.FromArgb(124, 77, 12), Color.FromArgb(235, 214, 177), "calendar");
+                StyleDoctorButton(btnCalnceVisit, Color.FromArgb(253, 240, 242), Color.FromArgb(250, 225, 230),
+                    Color.FromArgb(159, 36, 62), Color.FromArgb(240, 197, 207), "close");
+                if (_doctorVitalsSave != null)
+                    StyleDoctorButton(_doctorVitalsSave, white, DoctorHeaderRow, DoctorTeal, DoctorBorder, "save");
+                if (_doctorVitalsNext != null)
+                    StyleDoctorButton(_doctorVitalsNext, DoctorTeal, tealHover, white, DoctorTeal, "next");
+
+                StyleDoctorVitalsFields();
+
+                Font gridFont = NewDoctorFont(9.5F);
+                Font gridHeaderFont = NewDoctorFont(9.5F, true);
+                foreach (DataGridView grid in new[] { dgvDoctorQueue, dgvServices, dgvMedicines })
+                {
+                    grid.BackgroundColor = Color.White;
+                    grid.BorderStyle = BorderStyle.None;
+                    grid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
+                    grid.GridColor = Color.FromArgb(233, 238, 242);
+                    grid.DefaultCellStyle.BackColor = Color.White;
+                    grid.DefaultCellStyle.ForeColor = DoctorInk;
+                    grid.DefaultCellStyle.Font = gridFont;
+                    grid.DefaultCellStyle.SelectionBackColor = DoctorTealLight;
+                    grid.DefaultCellStyle.SelectionForeColor = DoctorInk;
+                    grid.DefaultCellStyle.Padding = new Padding(4, 0, 4, 0);
+                    grid.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(250, 252, 253);
+                    grid.ColumnHeadersDefaultCellStyle.BackColor = DoctorHeaderRow;
+                    grid.ColumnHeadersDefaultCellStyle.ForeColor = DoctorInk;
+                    grid.ColumnHeadersDefaultCellStyle.Font = gridHeaderFont;
+                    grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = DoctorHeaderRow;
+                    grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = DoctorInk;
+                    grid.ColumnHeadersDefaultCellStyle.Padding = new Padding(3, 0, 3, 0);
+                    grid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
+                    grid.ColumnHeadersHeight = 40;
+                    grid.RowTemplate.Height = 40;
+                    grid.ShowCellToolTips = true;
+                }
+                dgvDoctorQueue.CellPainting += PaintDoctorQueueStatus;
+                AddDoctorGridEmptyState(dgvDoctorQueue, "No patients in queue", "لا يوجد مرضى في الانتظار");
+                AddDoctorGridEmptyState(dgvServices, "No services added", "لم تتم إضافة خدمات");
+                AddDoctorGridEmptyState(dgvMedicines, "No medicines added", "لم تتم إضافة أدوية");
+                BuildDoctorWorkspace();
+                Disposed += (s, e) =>
+                {
+                    if (_doctorNavigationTip != null) _doctorNavigationTip.Dispose();
+                    foreach (Font font in _doctorOwnedFonts) font.Dispose();
+                    _doctorOwnedFonts.Clear();
+                };
+            }
+            finally { ResumeLayout(true); }
+        }
+
+        private void AddDoctorGridEmptyState(DataGridView grid, string english, string arabic)
+        {
+            var message = new Label
+            {
+                AutoSize = false,
+                BackColor = Color.White,
+                ForeColor = DoctorMuted,
+                Font = NewDoctorFont(10F),
+                TextAlign = ContentAlignment.MiddleCenter,
+                Text = TranslationClass.IsArabic ? arabic : english,
+                TabStop = false
+            };
+            grid.Controls.Add(message);
+            Action refresh = () =>
+            {
+                if (grid.IsDisposed || message.IsDisposed) return;
+                bool hasRecords = grid.Rows.Count > (grid.NewRowIndex >= 0 ? 1 : 0);
+                int header = grid.ColumnHeadersVisible ? grid.ColumnHeadersHeight : 0;
+                int top = Math.Max(header + 12, (grid.ClientSize.Height + header - 38) / 2);
+                message.Bounds = new Rectangle(5, top, Math.Max(1, grid.ClientSize.Width - 10), 38);
+                message.Visible = !hasRecords && grid.ClientSize.Height > header + 72;
+                if (message.Visible) message.BringToFront();
+            };
+            grid.DataBindingComplete += (sender, args) => refresh();
+            grid.RowsAdded += (sender, args) => refresh();
+            grid.RowsRemoved += (sender, args) => refresh();
+            grid.SizeChanged += (sender, args) => refresh();
+            grid.VisibleChanged += (sender, args) => refresh();
+            refresh();
+        }
+
+        private void ApplyDoctorCard(TableLayoutPanel card, Color background, Color accent, string symbol, bool large)
+        {
+            bool ar = TranslationClass.IsArabic;
+            card.BackColor = Color.White;
+            card.Margin = new Padding(4, 3, 4, 3);
+            int gutter = large ? 52 : 33;
+            card.Padding = ar ? new Padding(8, 2, gutter, 2) : new Padding(gutter, 2, 8, 2);
+            card.Paint += (s, e) =>
+            {
+                DrawDoctorOutline(card, e.Graphics, DoctorBorder);
+                int iconSize = large ? 23 : 17;
+                int tileSize = large ? 35 : 25;
+                int x = ar ? card.Width - gutter + (gutter - tileSize) / 2 : (gutter - tileSize) / 2;
+                int y = large ? 12 : 5;
+                Rectangle tile = new Rectangle(x, y, tileSize, tileSize);
+                e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                using (var path = DoctorRoundedPath(tile, 5))
+                using (var brush = new SolidBrush(background))
+                    e.Graphics.FillPath(brush, path);
+                int pad = (tileSize - iconSize) / 2;
+                DrawDoctorIcon(e.Graphics, new Rectangle(x + pad, y + pad, iconSize, iconSize), accent, symbol);
+            };
+            foreach (Control c in card.Controls)
+            {
+                Label label = c as Label;
+                if (label == null || label is LinkLabel) continue;
+                bool heading = card.GetRow(label) == 0;
+                label.ForeColor = heading ? DoctorMuted : DoctorInk;
+                label.AutoEllipsis = true;
+                label.Font = heading ? NewDoctorFont(9F, true) : NewDoctorFont(large ? 15F : 12F, true);
+            }
+        }
+
+        private void StyleDoctorCaption(Label label, string icon)
+        {
+            label.Padding = TranslationClass.IsArabic
+                ? new Padding(0, 0, 24, 0) : new Padding(24, 0, 0, 0);
+            label.Paint += (s, e) =>
+            {
+                int x = TranslationClass.IsArabic ? label.Width - 20 : 2;
+                DrawDoctorIcon(e.Graphics, new Rectangle(x, Math.Max(1, (label.Height - 17) / 2), 17, 17),
+                    DoctorMuted, icon);
+            };
+        }
+
+        private void DoctorFrameInput(TableLayoutPanel layout, TextBox input)
+        {
+            int row = layout.GetRow(input), col = layout.GetColumn(input);
+            int rows = layout.GetRowSpan(input), cols = layout.GetColumnSpan(input);
+            int tabIndex = input.TabIndex;
+            bool ar = TranslationClass.IsArabic;
+            var frame = new Panel
+            {
+                BackColor = Color.White,
+                Dock = DockStyle.Fill,
+                Margin = input.Multiline ? new Padding(4, 3, 4, 4) : new Padding(4, 2, 4, 2),
+                Padding = input.Multiline
+                    ? (ar ? new Padding(17, 6, 8, 6) : new Padding(8, 6, 17, 6))
+                    : (ar ? new Padding(16, 3, 8, 2) : new Padding(8, 3, 16, 2)),
+                TabIndex = tabIndex,
+                TabStop = false
+            };
+            frame.Paint += (s, e) => DrawDoctorOutline(frame, e.Graphics,
+                input.Focused ? DoctorTeal : DoctorBorder);
+            frame.Click += (s, e) => { if (input.Enabled) input.Focus(); };
+            input.Enter += (s, e) => frame.Invalidate();
+            input.Leave += (s, e) => frame.Invalidate();
+            input.EnabledChanged += (s, e) =>
+            {
+                frame.BackColor = input.Enabled ? Color.White : DoctorHeaderRow;
+                input.BackColor = frame.BackColor;
+                frame.Invalidate();
+            };
+            layout.Controls.Remove(input);
+            input.BorderStyle = BorderStyle.None;
+            input.Margin = System.Windows.Forms.Padding.Empty;
+            input.Dock = DockStyle.Fill;
+            input.ForeColor = DoctorInk;
+            input.BackColor = Color.White;
+            input.Font = NewDoctorFont(10F);
+            frame.Controls.Add(input);
+            layout.Controls.Add(frame, col, row);
+            layout.SetRowSpan(frame, rows);
+            layout.SetColumnSpan(frame, cols);
+            frame.BackColor = input.Enabled ? Color.White : DoctorHeaderRow;
+            input.BackColor = frame.BackColor;
+        }
+
+        private void StyleDoctorVitalsFields()
+        {
+            string[] keys = { "Pulse", "Temperature", "BloodPressure", "Weight" };
+            string[] icons = { "pulse", "temperature", "pressure", "weight" };
+            Color[] accents = { Color.FromArgb(164, 47, 83), Color.FromArgb(25, 100, 156), DoctorTeal,
+                Color.FromArgb(133, 83, 22) };
+            Color[] fills = { Color.FromArgb(252, 239, 243), Color.FromArgb(234, 244, 252),
+                DoctorTealLight, Color.FromArgb(251, 244, 226) };
+            for (int i = 0; i < keys.Length; i++)
+            {
+                TextBox input;
+                if (!_doctorVitalInputs.TryGetValue(keys[i], out input)) continue;
+                TableLayoutPanel card = input.Parent as TableLayoutPanel;
+                if (card == null) continue;
+                string symbol = icons[i];
+                Color accent = accents[i], fill = fills[i];
+                card.BackColor = Color.White;
+                card.Padding = new Padding(12, 9, 12, 9);
+                card.Margin = new Padding(5, 4, 5, 4);
+                card.Paint += (s, e) =>
+                {
+                    DrawDoctorOutline(card, e.Graphics, DoctorBorder);
+                    bool ar = TranslationClass.IsArabic;
+                    using (var brush = new SolidBrush(accent))
+                        e.Graphics.FillRectangle(brush, ar ? card.Width - 3 : 0, 0, 3, card.Height);
+                };
+                foreach (Label caption in card.Controls.OfType<Label>())
+                {
+                    caption.ForeColor = DoctorInk;
+                    caption.Font = NewDoctorFont(10F, true);
+                    caption.Padding = TranslationClass.IsArabic ? new Padding(0, 0, 28, 0) : new Padding(28, 0, 0, 0);
+                    caption.Paint += (s, e) =>
+                    {
+                        int x = TranslationClass.IsArabic ? caption.Width - 24 : 1;
+                        Rectangle tile = new Rectangle(x, Math.Max(0, (caption.Height - 23) / 2), 23, 23);
+                        using (var brush = new SolidBrush(fill)) e.Graphics.FillRectangle(brush, tile);
+                        DrawDoctorIcon(e.Graphics, Rectangle.Inflate(tile, -3, -3), accent, symbol);
+                    };
+                }
+                DoctorFrameInput(card, input);
+                input.Font = NewDoctorFont(13F);
+                input.TextAlign = HorizontalAlignment.Right;
+            }
+        }
+
+        private static void DrawDoctorOutline(Control control, Graphics g, Color color)
+        {
+            if (control.Width < 2 || control.Height < 2) return;
+            using (var pen = new Pen(color))
+                g.DrawRectangle(pen, 0, 0, control.Width - 1, control.Height - 1);
+        }
+
+        private void PaintDoctorQueueHeader(object sender, PaintEventArgs e)
+        {
+            Rectangle r = ((Control)sender).ClientRectangle;
+            if (r.Width < 2 || r.Height < 2) return;
+            bool ar = TranslationClass.IsArabic;
+            DrawDoctorIcon(e.Graphics, new Rectangle(ar ? r.Width - 25 : 5,
+                (r.Height - 19) / 2, 19, 19), DoctorPurple, "person");
+            using (var pen = new Pen(DoctorBorder)) e.Graphics.DrawLine(pen, 0, r.Height - 1, r.Width, r.Height - 1);
+        }
+
+        private void PaintDoctorSection(GroupBox box, PaintEventArgs e, string icon)
+        {
+            Rectangle r = box.ClientRectangle;
+            if (r.Width < 4 || r.Height < 4) return;
+            using (var fill = new SolidBrush(Color.White)) e.Graphics.FillRectangle(fill, r);
+            int headerHeight = Math.Min(25, r.Height - 2);
+            bool ar = TranslationClass.IsArabic;
+            DrawDoctorIcon(e.Graphics, new Rectangle(ar ? r.Width - 26 : 8, 4, 17, 17), DoctorPurple, icon);
+            var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine;
+            flags |= ar ? TextFormatFlags.RightToLeft | TextFormatFlags.Right : TextFormatFlags.Left;
+            TextRenderer.DrawText(e.Graphics, box.Text, box.Font,
+                new Rectangle(ar ? 8 : 30, 0, Math.Max(1, r.Width - 38), headerHeight), DoctorInk, flags);
+            DrawDoctorOutline(box, e.Graphics, DoctorBorder);
+        }
+
+        // Native flat buttons retain normal keyboard focus, press and disabled rendering.
+        // Icons are small reusable bitmaps; the button surfaces themselves are never painted.
+        private void StyleDoctorButton(Button button, Color background, Color hover, Color ink, Color border, string icon)
+        {
+            button.FlatStyle = FlatStyle.Flat;
+            button.FlatAppearance.BorderSize = 1;
+            button.FlatAppearance.BorderColor = border;
+            button.FlatAppearance.MouseOverBackColor = hover;
+            button.FlatAppearance.MouseDownBackColor = hover;
+            button.BackColor = background;
+            button.ForeColor = ink;
+            button.UseVisualStyleBackColor = false;
+            button.Font = NewDoctorFont(10F, true);
+            button.Cursor = Cursors.Hand;
+            button.TextAlign = ContentAlignment.MiddleCenter;
+            button.ImageAlign = ContentAlignment.MiddleCenter;
+            button.TextImageRelation = TextImageRelation.ImageBeforeText;
+            button.AutoEllipsis = true;
+            // Existing captions already include "+", so avoid duplicating the visual plus.
+            SetDoctorButtonIcon(button, icon == "plus" && button.Text.Contains("+") ? null : icon, ink);
+            button.Disposed += (s, e) =>
+            {
+                Image image = button.Image;
+                if (image != null) image.Dispose();
+            };
+            Action update = () =>
+            {
+                button.BackColor = button.Enabled ? background : DoctorHeaderRow;
+                button.ForeColor = button.Enabled ? ink : DoctorMuted;
+                button.FlatAppearance.BorderColor = button.Enabled ? border : DoctorBorder;
+            };
+            button.EnabledChanged += (s, e) => update();
+            update();
+        }
+
+        private void SetDoctorButtonIcon(Button button, string icon, Color color)
+        {
+            Image previous = button.Image;
+            if (string.IsNullOrEmpty(icon)) button.Image = null;
+            else
+            {
+                int size = 18;
+                var bitmap = new Bitmap(size, size, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+                using (Graphics g = Graphics.FromImage(bitmap))
+                {
+                    g.Clear(Color.Transparent);
+                    g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                    g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+                    DrawDoctorIcon(g, new Rectangle(1, 1, size - 2, size - 2), color, icon);
+                }
+                button.Image = bitmap;
+            }
+            if (previous != null) previous.Dispose();
+        }
+
+        // The original TabControl still owns its original TabPages and selection logic.
+        // A flat native-button navigation bar replaces only the themed Windows tab headers.
+        private void BuildDoctorWorkspace()
+        {
+            bool ar = TranslationClass.IsArabic;
+            var tabs = tcVisitInfo as DoctorWorkspaceTabControl;
+            if (tabs == null) return;
+            tabs.HideNativeHeaders = true;
+            tabs.DrawMode = TabDrawMode.Normal;
+            tabs.TabStop = false;
+            _doctorWorkspace = new TableLayoutPanel
+            {
+                Name = "docPolishedWorkspace",
+                Dock = DockStyle.Fill,
+                Margin = new Padding(0),
+                Padding = new Padding(1),
+                BackColor = DoctorBorder,
+                ColumnCount = 1,
+                RowCount = 2
+            };
+            _doctorWorkspace.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            _doctorWorkspace.RowStyles.Add(new RowStyle(SizeType.Absolute, 48F));
+            _doctorWorkspace.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            _doctorNavigation = new TableLayoutPanel
+            {
+                Name = "docPolishedNavigation",
+                Dock = DockStyle.Fill,
+                Margin = new Padding(0),
+                Padding = new Padding(4, 2, 4, 0),
+                BackColor = Color.White,
+                ColumnCount = 1,
+                RowCount = 1,
+                RightToLeft = ar ? RightToLeft.Yes : RightToLeft.No
+            };
+            _doctorNavigation.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            _doctorNavigationTip = new ToolTip();
+
+            panel3.SuspendLayout();
+            _doctorWorkspace.SuspendLayout();
+            try
+            {
+                int index = panel3.Controls.GetChildIndex(tcVisitInfo);
+                panel3.Controls.Remove(tcVisitInfo);
+                panel3.Controls.Add(_doctorWorkspace);
+                panel3.Controls.SetChildIndex(_doctorWorkspace, index);
+                tcVisitInfo.Margin = new Padding(0, 1, 0, 0);
+                tcVisitInfo.Dock = DockStyle.Fill;
+                _doctorWorkspace.Controls.Add(_doctorNavigation, 0, 0);
+                _doctorWorkspace.Controls.Add(tcVisitInfo, 0, 1);
+            }
+            finally
+            {
+                _doctorWorkspace.ResumeLayout(true);
+                panel3.ResumeLayout(true);
+            }
+
+            tcVisitInfo.ControlAdded += (s, e) => QueueDoctorNavigationRefresh();
+            tcVisitInfo.ControlRemoved += (s, e) => QueueDoctorNavigationRefresh();
+            tcVisitInfo.SelectedIndexChanged += (s, e) => UpdateDoctorNavigationState();
+            RefreshDoctorNavigation();
+        }
+
+        private void QueueDoctorNavigationRefresh()
+        {
+            if (_doctorNavigation == null || _doctorNavigationPending || IsDisposed || Disposing) return;
+            if (!IsHandleCreated) return; // Load calls RefreshDoctorNavigation after adding Vitals.
+            _doctorNavigationPending = true;
+            BeginInvoke((MethodInvoker)(() =>
+            {
+                _doctorNavigationPending = false;
+                RefreshDoctorNavigation();
+            }));
+        }
+
+        private string DoctorNavigationIcon(TabPage page)
+        {
+            return page == _doctorVitalsTab ? "pulse" : page == tpVisitInfo ? "doctor" :
+                page == tpServices ? "services" : page == tpPrescriptionInfo ? "medicine" : "lab";
+        }
+
+        private void RefreshDoctorNavigation()
+        {
+            if (_doctorNavigation == null || _doctorNavigation.IsDisposed || IsDisposed ||
+                Disposing || _doctorNavigationUpdating) return;
+            var pages = tcVisitInfo.TabPages.Cast<TabPage>().ToArray();
+            if (_doctorNavPages.SequenceEqual(pages))
+            {
+                UpdateDoctorNavigationState();
+                return;
+            }
+            _doctorNavigationUpdating = true;
+            _doctorNavigation.SuspendLayout();
+            try
+            {
+                foreach (Control child in _doctorNavigation.Controls.Cast<Control>().ToArray()) child.Dispose();
+                _doctorNavigation.Controls.Clear();
+                _doctorNavigation.ColumnStyles.Clear();
+                _doctorNavPages.Clear();
+                _doctorNavButtons.Clear();
+                _doctorNavIndicators.Clear();
+                _doctorNavigation.ColumnCount = Math.Max(1, pages.Length);
+                foreach (TabPage page in pages)
+                {
+                    int col = _doctorNavPages.Count;
+                    _doctorNavigation.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / pages.Length));
+                    var item = new Panel { Dock = DockStyle.Fill, Margin = new Padding(2, 0, 2, 0), BackColor = Color.White };
+                    var underline = new Panel { Dock = DockStyle.Bottom, Height = 3, BackColor = Color.White };
+                    var button = new Button
+                    {
+                        Text = page.Text,
+                        Dock = DockStyle.Fill,
+                        Margin = new Padding(0),
+                        Font = NewDoctorFont(10F, true),
+                        FlatStyle = FlatStyle.Flat,
+                        UseVisualStyleBackColor = false,
+                        AutoEllipsis = true,
+                        Cursor = Cursors.Hand,
+                        TextAlign = ContentAlignment.MiddleCenter,
+                        ImageAlign = ContentAlignment.MiddleCenter,
+                        TextImageRelation = TextImageRelation.ImageBeforeText,
+                        RightToLeft = TranslationClass.IsArabic ? RightToLeft.Yes : RightToLeft.No
+                    };
+                    button.FlatAppearance.BorderSize = 0;
+                    button.Click += (s, e) =>
+                    {
+                        // Preserve previous workflow behaviour: disabled pages may be viewed,
+                        // but their existing disabled fields and actions remain disabled.
+                        if (tcVisitInfo.TabPages.Contains(page)) tcVisitInfo.SelectedTab = page;
+                    };
+                    button.Disposed += (s, e) => { if (button.Image != null) button.Image.Dispose(); };
+                    item.Controls.Add(button);
+                    item.Controls.Add(underline);
+                    _doctorNavigation.Controls.Add(item, col, 0);
+                    _doctorNavPages.Add(page);
+                    _doctorNavButtons.Add(page, button);
+                    _doctorNavIndicators.Add(page, underline);
+                    if (_doctorObservedPages.Add(page))
+                    {
+                        page.TextChanged += (s, e) => UpdateDoctorNavigationState();
+                        page.EnabledChanged += (s, e) => UpdateDoctorNavigationState();
+                    }
+                }
+            }
+            finally
+            {
+                _doctorNavigation.ResumeLayout(true);
+                _doctorNavigationUpdating = false;
+            }
+            UpdateDoctorNavigationState();
+        }
+
+        private void UpdateDoctorNavigationState()
+        {
+            if (_doctorNavigation == null || _doctorNavigation.IsDisposed ||
+                _doctorNavigationUpdating || IsDisposed || Disposing) return;
+            foreach (TabPage page in _doctorNavPages)
+            {
+                Button button = _doctorNavButtons[page];
+                bool selected = tcVisitInfo.SelectedTab == page;
+                Color ink = selected ? DoctorTeal : page.Enabled ? DoctorInk : DoctorMuted;
+                Color surface = selected ? DoctorTealLight : Color.White;
+                button.Text = page.Text;
+                button.BackColor = surface;
+                button.ForeColor = ink;
+                button.FlatAppearance.MouseOverBackColor = selected ? DoctorTealLight : DoctorHeaderRow;
+                button.FlatAppearance.MouseDownBackColor = DoctorTealLight;
+                _doctorNavIndicators[page].BackColor = selected ? DoctorTeal : DoctorBorder;
+                if (!(button.Tag is Color) || (Color)button.Tag != ink)
+                {
+                    SetDoctorButtonIcon(button, DoctorNavigationIcon(page), ink);
+                    button.Tag = ink;
+                }
+                _doctorNavigationTip.SetToolTip(button, page.Text);
+            }
+        }
+
+        private void PaintDoctorQueueStatus(object sender, DataGridViewCellPaintingEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0 ||
+                dgvDoctorQueue.Columns[e.ColumnIndex].Name != "StatusText") return;
+            string text = Convert.ToString(e.FormattedValue);
+            if (string.IsNullOrWhiteSpace(text)) return;
+            string raw = Convert.ToString(e.Value);
+            Color fill = Color.FromArgb(231, 226, 251), ink = DoctorPurple;
+            if (raw == "In Progress" || raw == "Progress" || raw == "Ready for Doctor")
+            { fill = Color.FromArgb(208, 244, 232); ink = Color.FromArgb(0, 107, 86); }
+            else if (raw == "In Queue" || raw == "Waiting for Vitals")
+            { fill = Color.FromArgb(255, 237, 202); ink = Color.FromArgb(136, 81, 12); }
+            Rectangle chip = Rectangle.Inflate(e.CellBounds, -3, -5);
+            if (chip.Width < 30 || chip.Height < 12) return;
+            e.Paint(e.ClipBounds, DataGridViewPaintParts.Background | DataGridViewPaintParts.SelectionBackground |
+                DataGridViewPaintParts.Border);
+            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using (var path = DoctorRoundedPath(chip, 9))
+            using (var brush = new SolidBrush(fill)) e.Graphics.FillPath(brush, path);
+            var flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
+                TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis;
+            if (TranslationClass.IsArabic) flags |= TextFormatFlags.RightToLeft;
+            TextRenderer.DrawText(e.Graphics, text, e.CellStyle.Font ?? dgvDoctorQueue.Font,
+                Rectangle.Inflate(chip, -2, 0), ink, flags);
+            if ((e.State & DataGridViewElementStates.Selected) != 0 && dgvDoctorQueue.Focused)
+                e.Paint(e.ClipBounds, DataGridViewPaintParts.Focus);
+            e.Handled = true;
+        }
+
+        // Small original vector icons, rendered sharply at the actual control size.
+        private static void DrawDoctorIcon(Graphics g, Rectangle r, Color color, string icon)
+        {
+            if (r.Width <= 0 || r.Height <= 0) return;
+            var state = g.Save();
+            try
+            {
+                g.TranslateTransform(r.X, r.Y);
+                g.ScaleTransform(r.Width / 24F, r.Height / 24F);
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                using (var p = new Pen(color, 1.8F))
+                {
+                    p.StartCap = p.EndCap = System.Drawing.Drawing2D.LineCap.Round;
+                    p.LineJoin = System.Drawing.Drawing2D.LineJoin.Round;
+                    switch (icon)
+                    {
+                        case "person":
+                            g.DrawEllipse(p, 8, 2, 8, 8); g.DrawArc(p, 3, 11, 18, 17, 190, 160); break;
+                        case "doctor":
+                            g.DrawArc(p, 3, 2, 11, 13, 0, 180); g.DrawLine(p, 3, 2, 3, 8);
+                            g.DrawLine(p, 14, 2, 14, 8); g.DrawArc(p, 8, 12, 12, 10, 0, 180);
+                            g.DrawLine(p, 20, 12, 20, 17); g.DrawEllipse(p, 17, 7, 6, 6); break;
+                        case "calendar":
+                            g.DrawRectangle(p, 3, 5, 18, 16); g.DrawLine(p, 3, 10, 21, 10);
+                            g.DrawLine(p, 8, 2, 8, 7); g.DrawLine(p, 16, 2, 16, 7);
+                            g.DrawLine(p, 8, 14, 10, 14); g.DrawLine(p, 14, 14, 16, 14); break;
+                        case "clipboard":
+                            g.DrawRectangle(p, 5, 4, 14, 18); g.DrawRectangle(p, 8, 2, 8, 5);
+                            g.DrawLine(p, 8, 12, 16, 12); g.DrawLine(p, 8, 16, 16, 16); break;
+                        case "notes":
+                            g.DrawRectangle(p, 3, 3, 18, 17);
+                            g.DrawLine(p, 7, 7, 17, 7); g.DrawLine(p, 7, 11, 17, 11);
+                            g.DrawLine(p, 7, 15, 13, 15); break;
+                        case "pulse":
+                            g.DrawLines(p, new[] { new Point(1, 12), new Point(6, 12), new Point(9, 5),
+                                new Point(13, 19), new Point(16, 10), new Point(18, 12), new Point(23, 12) }); break;
+                        case "temperature":
+                            g.DrawArc(p, 9, 2, 6, 12, 180, 180); g.DrawLine(p, 9, 8, 9, 15);
+                            g.DrawLine(p, 15, 8, 15, 15); g.DrawArc(p, 7, 13, 10, 9, 315, 270);
+                            g.DrawLine(p, 12, 7, 12, 18); break;
+                        case "pressure":
+                            g.DrawRectangle(p, 3, 3, 12, 13); g.DrawLine(p, 6, 7, 12, 7);
+                            g.DrawLine(p, 6, 10, 12, 10); g.DrawLine(p, 9, 16, 9, 20);
+                            g.DrawArc(p, 9, 15, 10, 7, 0, 180); g.DrawLine(p, 19, 10, 19, 19); break;
+                        case "weight":
+                            g.DrawRectangle(p, 3, 4, 18, 17); g.DrawArc(p, 7, 5, 10, 10, 0, 180);
+                            g.DrawLine(p, 12, 10, 15, 8); break;
+                        case "services":
+                            g.DrawPolygon(p, new[] { new Point(12, 2), new Point(22, 8), new Point(12, 14), new Point(2, 8) });
+                            g.DrawLines(p, new[] { new Point(2, 13), new Point(12, 19), new Point(22, 13) }); break;
+                        case "medicine":
+                            var pillState = g.Save();
+                            g.TranslateTransform(12, 12); g.RotateTransform(-45);
+                            using (var path = DoctorRoundedPath(new Rectangle(-10, -5, 20, 10), 5)) g.DrawPath(p, path);
+                            g.DrawLine(p, 0, -5, 0, 5); g.Restore(pillState); break;
+                        case "lab":
+                            g.DrawLines(p, new[] { new Point(9, 2), new Point(9, 10), new Point(3, 20),
+                                new Point(21, 20), new Point(15, 10), new Point(15, 2) });
+                            g.DrawLine(p, 7, 2, 17, 2); g.DrawLine(p, 7, 15, 17, 15); break;
+                        case "save":
+                            g.DrawRectangle(p, 3, 3, 18, 18); g.DrawRectangle(p, 7, 3, 10, 7);
+                            g.DrawRectangle(p, 7, 14, 10, 7); break;
+                        case "calendarAction":
+                            g.DrawRectangle(p, 3, 4, 18, 17); g.DrawLine(p, 3, 9, 21, 9); break;
+                        case "refresh":
+                            g.DrawArc(p, 4, 4, 16, 16, 30, 290);
+                            g.DrawLines(p, new[] { new Point(20, 3), new Point(20, 9), new Point(14, 9) }); break;
+                        case "next":
+                            if (TranslationClass.IsArabic)
+                            {
+                                g.DrawLine(p, 21, 12, 4, 12);
+                                g.DrawLines(p, new[] { new Point(10, 6), new Point(4, 12), new Point(10, 18) });
+                            }
+                            else
+                            {
+                                g.DrawLine(p, 3, 12, 20, 12);
+                                g.DrawLines(p, new[] { new Point(14, 6), new Point(20, 12), new Point(14, 18) });
+                            }
+                            break;
+                        case "close":
+                            g.DrawLine(p, 6, 6, 18, 18); g.DrawLine(p, 18, 6, 6, 18); break;
+                        case "plus":
+                            g.DrawLine(p, 12, 5, 12, 19); g.DrawLine(p, 5, 12, 19, 12); break;
+                        case "check":
+                            g.DrawEllipse(p, 2, 2, 20, 20);
+                            g.DrawLines(p, new[] { new Point(7, 12), new Point(10, 15), new Point(17, 8) }); break;
+                    }
+                }
+            }
+            finally { g.Restore(state); }
+        }
+
+        private void RefreshDoctorStationLayout()
+        {
+            if (_doctorStationLayoutBusy || IsDisposed || Disposing)
+                return;
+
+            _doctorStationLayoutBusy = true;
+            try
+            {
+                int width = Math.Max(300, Math.Min(455,
+                    (int)(panel3.ClientSize.Width * 0.31)));
+                if (pnlWaittingList.Width != width)
+                    pnlWaittingList.Width = width;
+            }
+            finally
+            {
+                _doctorStationLayoutBusy = false;
+            }
+
+        }
+
+        private void ApplyDoctorGridPresentation()
+        {
+            bool ar = TranslationClass.IsArabic;
+            foreach (DataGridView grid in new[] { dgvDoctorQueue, dgvServices, dgvMedicines })
+            {
+                grid.RightToLeft = ar ? RightToLeft.Yes : RightToLeft.No;
+                grid.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+                foreach (DataGridViewColumn column in grid.Columns)
+                {
+                    bool numeric = column.Name.IndexOf("ID", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        column.Name.IndexOf("Price", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        column.Name.IndexOf("Quantity", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        column.Name.IndexOf("Discount", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        column.Name == "Total";
+                    if (column is DataGridViewImageColumn || column is DataGridViewCheckBoxColumn)
+                    {
+                        column.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+                        column.AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
+                        column.Width = grid == dgvDoctorQueue ? 38 : 58;
+                        if (column.Name == "Delete") column.HeaderText = ar ? "حذف" : "Delete";
+                        if (column.Name == "Edit") column.HeaderText = ar ? "تعديل" : "Edit";
+                    }
+                    else
+                    {
+                        column.DefaultCellStyle.Alignment = numeric || ar ?
+                            DataGridViewContentAlignment.MiddleRight : DataGridViewContentAlignment.MiddleLeft;
+                    }
+                }
+            }
+            if (dgvDoctorQueue.Columns.Contains("VisitID")) dgvDoctorQueue.Columns["VisitID"].MinimumWidth = 34;
+            if (dgvDoctorQueue.Columns.Contains("AppointmentID")) dgvDoctorQueue.Columns["AppointmentID"].MinimumWidth = 35;
+            if (dgvDoctorQueue.Columns.Contains("PatientName")) dgvDoctorQueue.Columns["PatientName"].MinimumWidth = 64;
+            if (dgvDoctorQueue.Columns.Contains("CheckInTime")) dgvDoctorQueue.Columns["CheckInTime"].MinimumWidth = 53;
+            if (dgvDoctorQueue.Columns.Contains("StatusText")) dgvDoctorQueue.Columns["StatusText"].MinimumWidth = 71;
+            SetDoctorColumnWeight(dgvDoctorQueue, "VisitID", 11);
+            SetDoctorColumnWeight(dgvDoctorQueue, "AppointmentID", 11);
+            SetDoctorColumnWeight(dgvDoctorQueue, "PatientName", 34);
+            SetDoctorColumnWeight(dgvDoctorQueue, "CheckInTime", 20);
+            SetDoctorColumnWeight(dgvDoctorQueue, "StatusText", 24);
+            SetDoctorColumnWeight(dgvServices, "ServiceName", 30);
+            SetDoctorColumnWeight(dgvServices, "SavedServicePrice", 17);
+            SetDoctorColumnWeight(dgvServices, "Quantity", 14);
+            SetDoctorColumnWeight(dgvServices, "Discount", 18);
+            SetDoctorColumnWeight(dgvServices, "Total", 21);
+            SetDoctorColumnWeight(dgvMedicines, "SavedMedicineName", 24);
+            SetDoctorColumnWeight(dgvMedicines, "Dosage", 13);
+            SetDoctorColumnWeight(dgvMedicines, "Instructions", 18);
+            SetDoctorColumnWeight(dgvMedicines, "SavedMedicinePrice", 12);
+            SetDoctorColumnWeight(dgvMedicines, "Quantity", 8);
+            SetDoctorColumnWeight(dgvMedicines, "Frequency", 9);
+            SetDoctorColumnWeight(dgvMedicines, "DiscountAmount", 10);
+            SetDoctorColumnWeight(dgvMedicines, "Total", 12);
+            // Keep names/dosage readable, including on the narrow queue side.
+            if (dgvDoctorQueue.Columns.Contains("PatientName"))
+                dgvDoctorQueue.Columns["PatientName"].DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+            if (dgvDoctorQueue.Columns.Contains("StatusText"))
+                dgvDoctorQueue.Columns["StatusText"].DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+            if (dgvDoctorQueue.Columns.Contains("CheckInTime"))
+            {
+                dgvDoctorQueue.Columns["CheckInTime"].DefaultCellStyle.Format = "HH:mm";
+                dgvDoctorQueue.Columns["CheckInTime"].DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+            }
+        }
+
+        private void SetDoctorColumnWeight(DataGridView grid, string name, float weight)
+        {
+            if (grid.Columns.Contains(name))
+                grid.Columns[name].FillWeight = weight;
+        }
+
+        private void FormatDoctorQueueStatus(object sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0 ||
+                dgvDoctorQueue.Columns[e.ColumnIndex].Name != "StatusText" || e.Value == null)
+                return;
+            string value = Convert.ToString(e.Value);
+            // Display colors and Arabic captions only. The underlying status is untouched.
+            switch (value.Trim())
+            {
+                case "Ready for Doctor":
+                    e.CellStyle.ForeColor = Color.FromArgb(19, 111, 78);
+                    if (TranslationClass.IsArabic) e.Value = "جاهز للطبيب";
+                    break;
+                case "In Progress":
+                case "Progress":
+                    e.CellStyle.ForeColor = Color.FromArgb(0, 112, 110);
+                    if (TranslationClass.IsArabic) e.Value = "قيد المعالجة";
+                    break;
+                case "In Queue":
+                    e.CellStyle.ForeColor = Color.FromArgb(132, 85, 15);
+                    if (TranslationClass.IsArabic) e.Value = "في الانتظار";
+                    break;
+                case "Waiting for Vitals":
+                    if (TranslationClass.IsArabic) e.Value = "بانتظار العلامات الحيوية";
+                    break;
+                default:
+                    string translated;
+                    if (TranslationClass.IsArabic &&
+                        TranslationClass.sidebarTranslations.TryGetValue(value, out translated))
+                        e.Value = translated;
+                    break;
+            }
+            e.FormattingApplied = true;
+        }
+
+        private void DoctorQueueDateChanged(object sender, EventArgs e)
+        {
+            docQueueDate.Enabled = !docQueueToday.Checked;
+            if (_doctorQueueFiltersReady && _Mode == enMode.AddNew && pnlWaittingList.Visible)
+                _RefreshQueueData();
+        }
+
+        private void DoctorQueueSearchChanged(object sender, EventArgs e)
+        {
+            if (!_doctorQueueFiltersReady) return;
+            ApplyDoctorQueueSearch();
+            dgvDoctorQueue.ClearSelection();
+            dgvDoctorQueue.CurrentCell = null;
+            UpdateDoctorQueueCount();
+        }
+
+        private void ApplyDoctorQueueSearch()
+        {
+            DataView view = dgvDoctorQueue.DataSource as DataView;
+            if (view == null || !view.Table.Columns.Contains("PatientName"))
+                return;
+            string search = docQueueSearch.Text.Trim();
+            // Escape DataView LIKE metacharacters and apostrophes.
+            string escaped = string.Concat(search.Select(c =>
+                c == '\'' ? "''" : c == '[' || c == ']' || c == '*' || c == '%' ? "[" + c + "]" : c.ToString()));
+            view.RowFilter = search.Length == 0 ? string.Empty : "PatientName LIKE '%" + escaped + "%'";
+        }
+
+        private void UpdateDoctorQueueCount()
+        {
+            lblRecordsCount.Text = dgvDoctorQueue.Rows.Cast<DataGridViewRow>()
+                .Count(r => !r.IsNewRow).ToString();
+        }
+
+        private void UpdateDoctorDateCaption()
+        {
+            string date = DateTime.Now.ToString("dd/MM/yyyy  HH:mm");
+            if (lbDate.Text != date) lbDate.Text = date;
+        }
+
+        private void UpdateDoctorLabCount()
+        {
+            lblSelected.Text = (TranslationClass.IsArabic ? "الفحوصات المحددة: " : "Selected tests: ")
+                + selectedTestIDs.Count.ToString();
+        }
+
         #endregion
 
         #region UI Feedback (Professional Messaging)
@@ -181,8 +1169,8 @@ namespace Clinic.Medical_Services.Visit
             if (!CheckAuth()) return;
 
             _SetupUI();
-            pnlWaittingList.BackColor = Color.LightYellow;
-            dgvDoctorQueue.BackColor = Color.White;
+            pnlWaittingList.BackColor = DoctorCanvas;
+            dgvDoctorQueue.BackgroundColor = Color.White;
             dgvDoctorQueue.Visible = true;
             dgvDoctorQueue.BringToFront();
             _FillServicesInCheckBox();
@@ -209,6 +1197,12 @@ namespace Clinic.Medical_Services.Visit
                     ? "العلامات الحيوية"
                     : "Vitals Entry";
             }
+            _doctorQueueFiltersReady = true;
+            RefreshDoctorStationLayout();
+            RefreshDoctorNavigation();
+            UpdateDoctorDateCaption();
+            UpdateDoctorLabCount();
+
 
         }
 
@@ -222,7 +1216,8 @@ namespace Clinic.Medical_Services.Visit
 
             foreach (Control control in parent.Controls)
             {
-                if (!string.IsNullOrWhiteSpace(control.Text))
+                if ((control is Label || control is ButtonBase || control is GroupBox || control is TabPage) &&
+                    !string.IsNullOrWhiteSpace(control.Text))
                 {
                     string translated;
                     string originalText = control.Text.Trim();
@@ -307,7 +1302,10 @@ namespace Clinic.Medical_Services.Visit
             ApplyDoctorArabicMirroring();
 
             if (!isArabic)
+            {
+                ApplyDoctorGridPresentation();
                 return;
+            }
 
             // Use a form-local copy so translations here do not change other forms.
             var translations = new System.Collections.Generic.Dictionary<string, string>(
@@ -327,6 +1325,69 @@ namespace Clinic.Medical_Services.Visit
             translations[":Records #"] = "عدد السجلات:";
             translations[":Records # "] = "عدد السجلات:";
             translations["Records #:"] = "عدد السجلات:";
+            translations["Doctor Station"] = "محطة الطبيب";
+            translations["Add New Visit"] = "إضافة زيارة جديدة";
+            translations["Update Visit Info"] = "تعديل بيانات الزيارة";
+            translations["Visit Details"] = "تفاصيل الزيارة";
+            translations["Close"] = "إغلاق";
+            translations["Patient information"] = "بيانات المريض";
+            translations["Patient ID"] = "رقم المريض";
+            translations["Doctor ID"] = "رقم الطبيب";
+            translations["Appointment ID"] = "رقم الموعد";
+            translations["Visit ID"] = "رقم الزيارة";
+            translations["Patient details"] = "بيانات المريض";
+            translations["Doctor details"] = "بيانات الطبيب";
+            translations["Patient queue"] = "قائمة انتظار المرضى";
+            translations["Refresh"] = "تحديث";
+            translations["Today"] = "اليوم";
+            translations["Find patient"] = "بحث عن مريض";
+            translations["Patients in queue"] = "عدد المرضى في الانتظار";
+            translations["Consultation"] = "الاستشارة";
+            translations["Services"] = "الخدمات";
+            translations["Prescription"] = "الوصفة الطبية";
+            translations["Lab tests"] = "الفحوصات المخبرية";
+            translations["Recorded vitals"] = "العلامات الحيوية المسجلة";
+            translations["Pulse"] = "النبض";
+            translations["Temperature"] = "درجة الحرارة";
+            translations["Blood pressure"] = "ضغط الدم";
+            translations["Weight"] = "الوزن";
+            translations["Diagnosis"] = "التشخيص";
+            translations["Visit notes"] = "ملاحظات الزيارة";
+            translations["Next: Services"] = "التالي: الخدمات";
+            translations["Next: Prescription"] = "التالي: الوصفة";
+            translations["Quantity"] = "الكمية";
+            translations["Discount amount"] = "قيمة الخصم";
+            translations["Add service +"] = "إضافة خدمة +";
+            translations["New"] = "جديد";
+            translations["Prescription ID"] = "رقم الوصفة";
+            translations["Add medicine +"] = "إضافة دواء +";
+            translations["Prescription date"] = "تاريخ الوصفة";
+            translations["Prescription notes"] = "ملاحظات الوصفة";
+            translations["Search lab tests"] = "بحث عن فحص";
+            translations["Available tests"] = "الفحوصات المتاحة";
+            translations["In progress"] = "قيد المعالجة";
+            translations["Next patient"] = "المريض التالي";
+            translations["Postpone"] = "تأجيل";
+            translations["Cancel visit"] = "إلغاء الزيارة";
+            translations["Save visit"] = "حفظ الزيارة";
+            translations["V.ID"] = "رقم الزيارة";
+            translations["Ap.ID"] = "رقم الموعد";
+            translations["Patient Name"] = "اسم المريض";
+            translations["Check-In Time"] = "وقت الوصول";
+            translations["Status"] = "الحالة";
+            translations["Call"] = "نداء";
+            translations["Service Name"] = "اسم الخدمة";
+            translations["Unit Price"] = "سعر الوحدة";
+            translations["Qty"] = "الكمية";
+            translations["Discount"] = "الخصم";
+            translations["Total"] = "الإجمالي";
+            translations["Action"] = "إجراء";
+            translations["M.Name"] = "اسم الدواء";
+            translations["Dosage"] = "الجرعة";
+            translations["Instructions"] = "التعليمات";
+            translations["FRY"] = "التكرار";
+            translations["Not recorded"] = "غير مسجلة";
+            translations["Service"] = "الخدمة";
 
             TranslateDoctorControls(this, translations);
             TranslateDoctorGrid(dgvDoctorQueue, translations);
@@ -335,7 +1396,7 @@ namespace Clinic.Medical_Services.Visit
 
             // Explicitly translate only the controls marked in the screenshot.
             btnAddService.Text = "إضافة خدمة +";
-            btnNewService.Text = "جديد +";
+            btnNewService.Text = "جديد";
             lbServeces.Text = "الخدمة";
             btnAddMedicen.Text = "إضافة دواء +";
 
@@ -369,8 +1430,10 @@ namespace Clinic.Medical_Services.Visit
             {
                 if (grid == null) continue;
                 grid.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.True;
-                grid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
+                grid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None;
             }
+
+            ApplyDoctorGridPresentation();
         }
 
         private bool CheckAuth()
@@ -437,7 +1500,7 @@ namespace Clinic.Medical_Services.Visit
 
             tcVisitInfo.Dock = DockStyle.Fill;
             pnlWaittingList.Visible = false;
-            LoadSavedLabTests(_VisitID); 
+            LoadSavedLabTests(_VisitID);
             // Ensure Laboratory Tests tab is available in Edit Visit mode.
             if (!tcVisitInfo.TabPages.Contains(tpLabTestInfo))
             {
@@ -598,7 +1661,7 @@ namespace Clinic.Medical_Services.Visit
             lbPrescriptionID.Text =
                 _Visit.PrescriptionInfo.PrescriptionID > 0
                 ? _Visit.PrescriptionInfo.PrescriptionID.ToString()
-                : "New";
+                : (TranslationClass.IsArabic ? "جديد" : "New");
 
             DateTime prescriptionDate =
     _Visit.PrescriptionInfo.PrescriptionDate;
@@ -636,10 +1699,11 @@ namespace Clinic.Medical_Services.Visit
             clsVital vital = clsVital.FindByVisitID(_VisitID);
             if (vital == null)
             {
-                lbPluse.Text = "Not recorded";
-                lblTemp.Text = "Not recorded";
-                lbBP.Text = "Not recorded";
-                lbWeight.Text = "Not recorded";
+                string notRecorded = TranslationClass.IsArabic ? "غير مسجلة" : "Not recorded";
+                lbPluse.Text = notRecorded;
+                lblTemp.Text = notRecorded;
+                lbBP.Text = notRecorded;
+                lbWeight.Text = notRecorded;
 
                 return;
             }
@@ -979,6 +2043,7 @@ AND active = 0        ORDER BY name;";
                 };
                 dgvDoctorQueue.Columns.Add(chk);
             }
+            ApplyDoctorGridPresentation();
         }
         private void _SetupServicesGrid()
         {
@@ -1073,9 +2138,9 @@ AND active = 0        ORDER BY name;";
                     out selectedVisitID);
             }
 
-            DateTime? selectedDate = mdChkToday.Checked
+            DateTime? selectedDate = docQueueToday.Checked
      ? DateTime.Today
-     : mdQueueDate.Value.Date;
+     : docQueueDate.Value.Date;
 
             DataTable dtQueue =
                 clsVisit.GetPatientsWaitingForDoctors(
@@ -1087,7 +2152,7 @@ AND active = 0        ORDER BY name;";
             dgvDoctorQueue.AutoGenerateColumns = false;
             dgvDoctorQueue.DataSource = dtQueue.DefaultView;
 
-            MdFilterQueue();
+            ApplyDoctorQueueSearch();
 
             dgvDoctorQueue.ClearSelection();
 
@@ -1127,11 +2192,7 @@ AND active = 0        ORDER BY name;";
             dgvDoctorQueue.BringToFront();
             dgvDoctorQueue.Refresh();
 
-            lblRecordsCount.Text =
-                dgvDoctorQueue.Rows
-                    .Cast<DataGridViewRow>()
-                    .Count(r => !r.IsNewRow)
-                    .ToString();
+            UpdateDoctorQueueCount();
         }
         private void _ResetForm()
         {
@@ -1232,6 +2293,10 @@ AND active = 0        ORDER BY name;";
 
         private void _CallNextPatientInQueue()
         {
+            // Next Patient operates on the full queue for the selected date,
+            // not on a temporary patient-name search.
+            if (!string.IsNullOrEmpty(docQueueSearch.Text))
+                docQueueSearch.Clear();
             _RefreshQueueData();
 
             DataGridViewRow nextRow = dgvDoctorQueue.Rows
@@ -1732,7 +2797,7 @@ AND active = 0        ORDER BY name;";
         }
         private void timer2_Tick(object sender, EventArgs e)
         {
-            lbDate.Text = DateTime.Now.ToString();
+            UpdateDoctorDateCaption();
         }
 
 
@@ -1750,7 +2815,7 @@ AND active = 0        ORDER BY name;";
             _FillServicesInCheckBox();
         }
 
-    
+
 
         // Doctor-side vitals UI. Storage is delegated to the existing clsVital layer.
         // Wire SaveDoctorVitalsToExistingDataLayer after confirming clsVital.Save() API.
@@ -1763,110 +2828,120 @@ AND active = 0        ORDER BY name;";
         {
             if (_doctorVitalsTab != null) return;
             bool ar = TranslationClass.IsArabic;
-            _doctorVitalsTab = new TabPage(ar ? "العلامات الحيوية" : "Vitals Entry");
-            _doctorVitalsTab.Name = "tpDoctorVitals";
-            _doctorVitalsTab.BackColor = Color.White;
+            _doctorVitalsTab = new TabPage(ar ? "العلامات الحيوية" : "Vitals Entry")
+            {
+                Name = "tpDoctorVitals",
+                BackColor = Color.White,
+                Padding = new Padding(6)
+            };
+
+            var content = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = Color.White };
             var layout = new TableLayoutPanel
             {
                 Dock = DockStyle.Top,
-                AutoSize = true,
+                Height = 290,
                 ColumnCount = 2,
-                Padding = new Padding(20),
-                BackColor = Color.White
+                RowCount = 3,
+                Padding = new Padding(10),
+                BackColor = Color.White,
+                RightToLeft = ar ? RightToLeft.Yes : RightToLeft.No
             };
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 42));
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 58));
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 108));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 108));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
+
             string[,] fields = {
-                {"Pulse", "Pulse (bpm)", "النبض"},
-                {"Temperature", "Temperature (°C)", "درجة الحرارة"},
-                {"BloodPressure", "Blood Pressure (mmHg)", "ضغط الدم"},
-                {"Weight", "Weight (kg)", "الوزن"}
+                {"Pulse", "Pulse (bpm)", "النبض (نبضة/دقيقة)"},
+                {"Temperature", "Temperature (°C)", "درجة الحرارة (°م)"},
+                {"BloodPressure", "Blood pressure (mmHg)", "ضغط الدم (ملم زئبق)"},
+                {"Weight", "Weight (kg)", "الوزن (كغ)"}
             };
+
             for (int i = 0; i < fields.GetLength(0); i++)
             {
-                string key = fields[i, 0];
-                var lbl = new Label
+                var card = new TableLayoutPanel
+                {
+                    Dock = DockStyle.Fill,
+                    ColumnCount = 1,
+                    RowCount = 2,
+                    Margin = new Padding(5),
+                    Padding = new Padding(16, 12, 16, 12),
+                    BackColor = Color.FromArgb(237, 247, 246)
+                };
+                card.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+                card.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
+                card.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+                var label = new Label
                 {
                     Text = ar ? fields[i, 2] : fields[i, 1],
                     Dock = DockStyle.Fill,
-                    TextAlign = ContentAlignment.MiddleLeft,
-                    Font = new Font("Segoe UI", 10F),
-                    Height = 40
+                    TextAlign = ar ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft,
+                    ForeColor = Color.FromArgb(37, 53, 74),
+                    Font = new Font("Segoe UI", 10F, FontStyle.Bold)
                 };
-                var txt = new TextBox
+                var input = new TextBox
                 {
-                    Name = "txtDoctor" + key,
+                    Name = "txtDoctor" + fields[i, 0],
                     Dock = DockStyle.Fill,
-                    Font = new Font("Segoe UI", 11F),
-                    Margin = new Padding(4, 6, 4, 6)
+                    Font = new Font("Segoe UI", 19F),
+                    Margin = new Padding(3, 3, 3, 0),
+                    BorderStyle = BorderStyle.FixedSingle
                 };
-                _doctorVitalInputs[key] = txt;
-                layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-                layout.Controls.Add(lbl, 0, i);
-                layout.Controls.Add(txt, 1, i);
+                _doctorVitalInputs[fields[i, 0]] = input;
+                card.Controls.Add(label, 0, 0);
+                card.Controls.Add(input, 0, 1);
+                layout.Controls.Add(card, i % 2, i / 2);
             }
+
             _doctorVitalsSave = new Button
             {
-                Text = ar ? "حفظ العلامات الحيوية" : "Save Vitals",
-                Dock = DockStyle.Top,
-                Height = 44,
-                BackColor = Color.Teal,
-                ForeColor = Color.White,
-                FlatStyle = FlatStyle.Flat
-            };
-            _doctorVitalsSave.Click += (sender, args) => SaveDoctorVitalsToExistingDataLayer();
-            var content = new Panel
-            {
+                Name = "btnDoctorVitalsSave",
+                Text = ar ? "حفظ العلامات الحيوية" : "Save vitals",
                 Dock = DockStyle.Fill,
-                AutoScroll = true
+                Margin = new Padding(5, 4, 5, 4),
+                Font = new Font("Segoe UI", 10F, FontStyle.Bold),
+                BackColor = Color.White,
+                ForeColor = Color.FromArgb(0, 112, 110),
+                FlatStyle = FlatStyle.Flat,
+                UseVisualStyleBackColor = false,
+                Cursor = Cursors.Hand
             };
-
-            _doctorVitalsSave.Dock = DockStyle.None;
-            _doctorVitalsSave.Height = 44;
+            _doctorVitalsSave.FlatAppearance.BorderColor = Color.FromArgb(170, 210, 205);
+            _doctorVitalsSave.Click += (sender, args) => SaveDoctorVitalsToExistingDataLayer();
 
             _doctorVitalsNext = new Button
             {
                 Name = "btnDoctorVitalsNext",
-                Text = ar ? "التالي ←" : "Next →",
-                Height = 44,
-                BackColor = Color.FromArgb(25, 55, 100),
+                Text = ar ? "التالي: الاستشارة" : "Next: Consultation",
+                Dock = DockStyle.Fill,
+                Margin = new Padding(5, 4, 5, 4),
+                Font = new Font("Segoe UI", 10F, FontStyle.Bold),
+                BackColor = Color.FromArgb(0, 112, 110),
                 ForeColor = Color.White,
                 FlatStyle = FlatStyle.Flat,
+                UseVisualStyleBackColor = false,
+                Cursor = Cursors.Hand,
                 Enabled = false
             };
-
+            _doctorVitalsNext.FlatAppearance.BorderSize = 0;
             _doctorVitalsNext.Click += (sender, args) =>
             {
                 if (SaveDoctorVitalsToExistingDataLayer())
                 {
                     _FillVitalsInfo();
-
                     pnlVisitInfo.Enabled = true;
                     tpVisitInfo.Enabled = true;
-
                     tcVisitInfo.SelectedTab = tpVisitInfo;
                     txtDiagnosis.Focus();
                 }
             };
 
+            layout.Controls.Add(_doctorVitalsSave, 0, 2);
+            layout.Controls.Add(_doctorVitalsNext, 1, 2);
             content.Controls.Add(layout);
-            content.Controls.Add(_doctorVitalsSave);
-            content.Controls.Add(_doctorVitalsNext);
-
-            Action positionButtons = () =>
-            {
-                int top = layout.Bottom + 12;
-                int width = Math.Max(100, content.ClientSize.Width - 40);
-
-                _doctorVitalsSave.SetBounds(20, top, width, 44);
-                _doctorVitalsNext.SetBounds(20, top + 54, width, 44);
-            };
-
-            content.Resize += (sender, args) => positionButtons();
-            layout.Resize += (sender, args) => positionButtons();
-
             _doctorVitalsTab.Controls.Add(content);
-            positionButtons();
         }
 
         private void LoadDoctorVitalsInputs()
@@ -2049,6 +3124,7 @@ AND active = 0        ORDER BY name;";
                 lstTests.EndUpdate();
                 loadingTests = false;
             }
+            UpdateDoctorLabCount();
         }
         private void ConfigurePrescriptionDate()
         {
@@ -2082,6 +3158,7 @@ AND active = 0        ORDER BY name;";
                 selectedTestIDs.Add(item.ID);
             else
                 selectedTestIDs.Remove(item.ID);
+            UpdateDoctorLabCount();
         }
 
         private void txtSearchTest_TextChanged(object sender, EventArgs e)
@@ -2089,4 +3166,32 @@ AND active = 0        ORDER BY name;";
             RefreshTestList();
         }
     }
+    // This control hides only the runtime native tab strip. The design-time TabControl
+    // remains normal and every original TabPage, selected index, and event is retained.
+    public class DoctorWorkspaceTabControl : TabControl
+    {
+        public bool HideNativeHeaders { get; set; }
+
+        public override Rectangle DisplayRectangle
+        {
+            get
+            {
+                return HideNativeHeaders && LicenseManager.UsageMode != LicenseUsageMode.Designtime
+                    ? ClientRectangle : base.DisplayRectangle;
+            }
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            const int TcmAdjustRect = 0x1328;
+            if (HideNativeHeaders && m.Msg == TcmAdjustRect &&
+                LicenseManager.UsageMode != LicenseUsageMode.Designtime)
+            {
+                m.Result = new IntPtr(1);
+                return;
+            }
+            base.WndProc(ref m);
+        }
+    }
+
 }
