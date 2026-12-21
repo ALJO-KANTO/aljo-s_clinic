@@ -138,8 +138,10 @@ namespace Clinic.Medical_Services.Casher
             dgvReturnItems.Columns["QtyReturned"].Width = 140;
             dgvReturnItems.Columns["QtyReturned"].ReadOnly = true;
 
-            dgvReturnItems.Columns["QtyReturned"].DefaultCellStyle.BackColor = Color.FromArgb(224, 255, 255);
-            dgvReturnItems.Columns["QtyReturned"].DefaultCellStyle.ForeColor = Color.FromArgb(0, 0, 0);
+            dgvReturnItems.Columns["QtyReturned"].DefaultCellStyle.BackColor = Color.White;
+            dgvReturnItems.Columns["QtyReturned"].DefaultCellStyle.ForeColor = Color.FromArgb(11, 61, 107);
+            dgvReturnItems.Columns["QtyReturned"].DefaultCellStyle.SelectionBackColor = Color.White;
+            dgvReturnItems.Columns["QtyReturned"].DefaultCellStyle.SelectionForeColor = Color.FromArgb(11, 61, 107);
 
             dgvReturnItems.SelectionMode = DataGridViewSelectionMode.CellSelect;
             dgvReturnItems.AllowUserToAddRows = false;
@@ -198,8 +200,9 @@ namespace Clinic.Medical_Services.Casher
                 _qtyNumericUpDown.Font = new Font("Segoe UI", 17F, FontStyle.Bold); // ارفع الـ Size إلى 12 أو 14 حسب رغبتك
                 _qtyNumericUpDown.BorderStyle = BorderStyle.None;
                 _qtyNumericUpDown.TextAlign = HorizontalAlignment.Center;
-                _qtyNumericUpDown.BackColor = Color.FromArgb(10, 50, 51);
-                _qtyNumericUpDown.ForeColor = Color.White;
+                // White-and-blue editing style for the Qty Returned cell.
+                _qtyNumericUpDown.BackColor = Color.White;
+                _qtyNumericUpDown.ForeColor = Color.FromArgb(11, 61, 107);
 
                 // تحميل القيمة برمجياً بدون إطلاق حدث التغيير بشكل دائري مكرر
                 if (row.Cells[columnIndex].Value != DBNull.Value && row.Cells[columnIndex].Value != null)
@@ -282,49 +285,117 @@ namespace Clinic.Medical_Services.Casher
             lblTotalRefundAmount.Text = totalRefund.ToString("F2");
         }
 
+
         private void btnConfirmReturn_Click(object sender, EventArgs e)
         {
-            _qtyNumericUpDown.Visible = false;
-            if (_BillID == -1 || _dtReturnItems == null) return;
-
-            _CalculateTotalRefund();
-            decimal totalRefund = decimal.Parse(lblTotalRefundAmount.Text.Replace("$", "").Trim());
-
-            if (totalRefund <= 0)
-            {
-                MessageBox.Show("Please select valid items and quantities to return first.", "Warning", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            if (MessageBox.Show("Are you sure you want to confirm this sales return and refund the patient?", "Confirm Return", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.No)
-                return;
-
-            _SalesReturn = new clsSalesReturn();
-            _SalesReturn.BillID = this._BillID;
-            _SalesReturn.TotalRefund = totalRefund;
-            _SalesReturn.CashierID = clsGlobal.CurrentUser.UserID;
-
             try
             {
+                _qtyNumericUpDown.Visible = false;
+
+                if (_BillID == -1)
+                {
+                    MessageBox.Show(
+                        "Please search and load a valid bill first.",
+                        "Warning",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                    return;
+                }
+
+                if (_dtReturnItems == null || dgvReturnItems.Rows.Count == 0)
+                {
+                    MessageBox.Show(
+                        "No medicine items are available for return.",
+                        "Warning",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                    return;
+                }
+
+                // Commit the current grid cell before saving.
+                if (dgvReturnItems.IsCurrentCellInEditMode)
+                    dgvReturnItems.EndEdit();
+
+                dgvReturnItems.CommitEdit(
+                    DataGridViewDataErrorContexts.Commit);
+
+                _CalculateTotalRefund();
+
+                decimal totalRefund;
+
+                if (!decimal.TryParse(
+                    lblTotalRefundAmount.Text,
+                    System.Globalization.NumberStyles.Number,
+                    System.Globalization.CultureInfo.CurrentCulture,
+                    out totalRefund))
+                {
+                    MessageBox.Show(
+                        "Unable to calculate the refund amount.",
+                        "Error",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
+                    return;
+                }
+
+                if (totalRefund <= 0)
+                {
+                    MessageBox.Show(
+                        "Please select valid items and quantities to return first.",
+                        "Warning",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                    return;
+                }
+
+                DialogResult confirmation = MessageBox.Show(
+                    "Are you sure you want to confirm this sales return and refund the patient?",
+                    "Confirm Return",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question);
+
+                if (confirmation != DialogResult.Yes)
+                    return;
+
+                _SalesReturn = new clsSalesReturn
+                {
+                    BillID = _BillID,
+                    TotalRefund = totalRefund,
+                    CashierID = clsGlobal.CurrentUser.UserID
+                };
+
                 if (_SalesReturn.Save(_dtReturnItems))
                 {
-                    MessageBox.Show($"Sales return saved successfully. Inventories updated.\nReturn Receipt ID: {_SalesReturn.ReturnID}", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    _LoadBillData(this._BillID);
+                    MessageBox.Show(
+                        $"Sales return saved successfully. Inventories updated.\nReturn Receipt ID: {_SalesReturn.ReturnID}",
+                        "Success",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
+
+                    _LoadBillData(_BillID);
                 }
                 else
                 {
-                    MessageBox.Show("Failed to save the sales return. Please contact the system administrator.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show(
+                        "Failed to save the sales return. Please contact the system administrator.",
+                        "Error",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Business Rule Error", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                MessageBox.Show(
+                    ex.ToString(),
+                    "Sales Return Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
             }
         }
+
         private readonly System.Collections.Generic.Dictionary<Control, string>
     _originalTexts = new System.Collections.Generic.Dictionary<Control, string>();
 
-       
+
 
         private string T(string english)
         {

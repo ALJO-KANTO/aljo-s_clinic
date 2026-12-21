@@ -322,9 +322,10 @@ namespace Clinic_DataAccess
 
                             // Restore medicine stock
                             string updateStockQuery = @"
-                        UPDATE medicines
-                        SET CurrentStock = CurrentStock + @Quantity
-                        WHERE MedicineID = @MedicineID;";
+    UPDATE tbl_items
+    SET on_hand = COALESCE(on_hand, 0) + @Quantity
+    WHERE id = @MedicineID
+      AND type = '11 - Inventory Part';";
 
                             using (MySqlCommand cmd =
                                 new MySqlCommand(
