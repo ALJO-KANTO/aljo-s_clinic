@@ -19,6 +19,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
+using System.Data.SqlTypes;
 using System.Drawing;
 using System.Linq;
 using System.Text;
@@ -67,13 +68,26 @@ namespace Clinic
                 {
                     dashboardStats = clsDashboard.GetDashboardStats();
                 }
-                BuildModernDashboardDesign();
-                RemoveProfitAndLossDetailMenu();
-                BindMigratedAdminSubmenus();
-                AddXRayDashboardButton();
-                AddTranslateButton();
-                ChangeDashboardLanguage(false);
-                ApplyDashboardRoleVisibility();
+                try
+                {
+                    BuildModernDashboardDesign();
+                    RemoveProfitAndLossDetailMenu();
+                    BindMigratedAdminSubmenus();
+                    AddXRayDashboardButton();
+                    AddTranslateButton();
+                    ChangeDashboardLanguage(false);
+                    ApplyDashboardRoleVisibility();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(
+                        ex.ToString(),
+                        "Dashboard Initialization Error",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
+
+                    throw;
+                }
             }
         }
         private void AddXRayDashboardButton()
@@ -112,7 +126,7 @@ namespace Clinic
                 Height = 45,
                 Width = Math.Max(180, menu.ClientSize.Width - 10),
                 Margin = new Padding(3, 2, 3, 2),
-                BackColor = Color.FromArgb(24, 38, 60),
+                BackColor = Color.FromArgb(7, 59, 96),
                 ForeColor = Color.White,
                 FlatStyle = FlatStyle.Flat,
                 Font = new Font("Segoe UI", 10F),
@@ -290,7 +304,7 @@ namespace Clinic
                 Name = "btnTranslate",
                 Text = isArabic ? "English" : "🌐 Translate",
                 Size = new Size(115, 34),
-                BackColor = Color.FromArgb(0, 145, 170),
+                BackColor = Color.FromArgb(11, 96, 156),
                 ForeColor = Color.White,
                 FlatStyle = FlatStyle.Flat,
                 Font = new Font("Segoe UI", 9F, FontStyle.Bold),
@@ -319,7 +333,7 @@ namespace Clinic
 
             btnTranslate.Size = new Size(115, 34);
 
-            btnTranslate.Top = 7;
+            btnTranslate.Top = 15;
 
             // English: right side
             // Arabic: left side
@@ -719,6 +733,7 @@ namespace Clinic
             ApplyDashboardLanguageLayout();
             ApplySidebarLanguageLayout();
             ApplyModernHeaderLayout();
+            LayoutModernShell();
             modernDashboard?.PerformLayout();
         }
         private void signOutToolStripMenuItem_Click(object sender, EventArgs e)
@@ -971,7 +986,7 @@ namespace Clinic
                 TranslationClass.Translate("Welcome Back", isArabic);
 
             modernGreeting.Text =
-                welcome + ",\n" + translatedRole + " 👋";
+                welcome + ", " + translatedRole;
 
             modernGreeting.RightToLeft =
                 isArabic ? RightToLeft.Yes : RightToLeft.No;
@@ -987,8 +1002,8 @@ namespace Clinic
     FontStyle.Bold
 );
 
-            modernGreeting.Top = 44;
-            modernGreeting.Height = 60;
+            modernGreeting.Top = 8;
+            modernGreeting.Height = 42;
 
             modernGreeting.RightToLeft =
                 isArabic ? RightToLeft.Yes : RightToLeft.No;
@@ -1104,7 +1119,7 @@ namespace Clinic
                     }
 
                     // Mirror manually positioned controls.
-                    if (section is Panel panel)
+                    if (section is Panel panel && !(section is TableLayoutPanel))
                     {
                         MirrorDashboardPanel(panel);
                     }
@@ -1151,8 +1166,13 @@ namespace Clinic
                     {
                         dashboardOriginalColumns[control] =
                             table.GetColumn(control);
+                        dashboardOriginalRows[control] = table.GetRow(control);
                     }
                 }
+
+                foreach (Control control in controls)
+                    if (!dashboardOriginalRows.ContainsKey(control))
+                        dashboardOriginalRows[control] = table.GetRow(control);
 
                 // Remove first so swapping columns cannot cause conflicts.
                 foreach (Control control in controls)
@@ -1170,7 +1190,7 @@ namespace Clinic
 
                     // Preserve original row using a separate dictionary.
                     if (!dashboardOriginalRows.ContainsKey(control))
-                        dashboardOriginalRows[control] = 0;
+                        dashboardOriginalRows[control] = table.GetRow(control);
 
                     row = dashboardOriginalRows[control];
 
@@ -1232,6 +1252,8 @@ namespace Clinic
                         continue;
                     }
 
+                    if (control == modernGreeting || control.Tag as string == "Here's what's happening in your clinic today." || control.Tag as string == "✚")
+                        continue;
                     if (!dashboardOriginalLeft.ContainsKey(control))
                     {
                         dashboardOriginalLeft[control] = control.Left;
@@ -1426,9 +1448,7 @@ namespace Clinic
             {
                 // Arabic: sidebar on right.
                 // English: sidebar on left.
-                modernSidebar.Dock = isArabic
-                    ? DockStyle.Right
-                    : DockStyle.Left;
+                modernSidebar.Dock = DockStyle.None;
 
                 modernSidebar.RightToLeft = isArabic
                     ? RightToLeft.Yes
@@ -1510,7 +1530,9 @@ namespace Clinic
                 }
 
                 // Preserve the full-width header above both sidebar and content.
-                modernHeader?.BringToFront();
+                LayoutModernShell();
+                foreach (FlowLayoutPanel menu in modernSidebar.Controls.OfType<FlowLayoutPanel>())
+                    SizeModernMenu(menu);
             }
             finally
             {

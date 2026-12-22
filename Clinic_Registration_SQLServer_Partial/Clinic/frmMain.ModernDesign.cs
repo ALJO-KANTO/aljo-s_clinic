@@ -23,10 +23,10 @@ namespace Clinic
         private Label modernClock;
         private Label modernGreeting;
         private Label modernUser;
-        private readonly Color navy = Color.FromArgb(4, 37, 65);
-        private readonly Color ink = Color.FromArgb(13, 42, 77);
-        private readonly Color cyan = Color.FromArgb(0, 189, 213);
-        private readonly Color canvasColor = Color.FromArgb(240, 247, 252);
+        private readonly Color navy = Color.FromArgb(7, 59, 96);
+        private readonly Color ink = Color.FromArgb(10, 53, 91);
+        private readonly Color cyan = Color.FromArgb(11, 96, 156);
+        private readonly Color canvasColor = Color.FromArgb(239, 247, 252);
 
         private static Label TextLabel(string text, float size, Color color, bool bold = false)
         {
@@ -79,15 +79,15 @@ namespace Clinic
                 TextAlign = ContentAlignment.MiddleLeft,
                 FlatStyle = FlatStyle.Flat,
                 ForeColor = Color.White,
-                BackColor = selected ? Color.FromArgb(0, 149, 188) : navy,
+                BackColor = selected ? Color.FromArgb(11, 96, 156) : navy,
                 Font = new Font("Segoe UI", 10F, selected ? FontStyle.Bold : FontStyle.Regular),
-                Height = 42,
-                Width = 230,
-                Margin = new Padding(8, 1, 8, 1),
+                Height = 36,
+                Width = 216,
+                Margin = new Padding(4, 1, 4, 1),
                 Cursor = Cursors.Hand
             };
             b.FlatAppearance.BorderSize = 0;
-            b.FlatAppearance.MouseOverBackColor = Color.FromArgb(9, 104, 143);
+            b.FlatAppearance.MouseOverBackColor = Color.FromArgb(18, 79, 126);
             if (action != null) b.Click += (s, e) => action();
             return b;
         }
@@ -95,6 +95,7 @@ namespace Clinic
         private void BuildModernDashboardDesign()
         {
             SuspendLayout();
+            AutoScaleMode = AutoScaleMode.None;
             // Keep designer controls and their event handlers intact, but do not show the old UI.
             msMainMenue.Visible = false;
             tsQuick.Visible = false;
@@ -107,7 +108,7 @@ namespace Clinic
             Text = "Clinic Management System";
             WindowState = FormWindowState.Maximized;
             BackColor = canvasColor;
-            MinimumSize = new Size(1100, 720);
+            MinimumSize = new Size(1000, 650);
             modernRoot = new Panel { Dock = DockStyle.Fill, BackColor = canvasColor };
             Controls.Add(modernRoot);
             modernRoot.BringToFront();
@@ -117,9 +118,9 @@ namespace Clinic
             modernHeader = new Panel
             {
                 Name = "modernHeader",
-                Dock = DockStyle.Top,
+                Dock = DockStyle.None,
                 Height = 64,
-                BackColor = Color.LightSteelBlue
+                BackColor = Color.FromArgb(6, 45, 77)
             };
 
             modernRoot.Controls.Add(modernHeader);
@@ -130,14 +131,17 @@ namespace Clinic
                 PositionAccountHeader();
             };
             BuildAccountHeader();
+            modernBrand = TextLabel("Clinic Dashboard", 15F, Color.White, true);
+            modernBrand.SetBounds(22, 8, 250, 48);
+            modernHeader.Controls.Add(modernBrand);
             // Create the sidebar before accessing it
             modernSidebar = new Panel
             {
                 Name = "modernSidebar",
-                Dock = DockStyle.Left,
-                Width = 266,
+                Dock = DockStyle.None,
+                Width = 250,
                 BackColor = navy,
-                AutoScroll = true
+                AutoScroll = false
             };
 
             modernRoot.Controls.Add(modernSidebar);
@@ -260,9 +264,10 @@ namespace Clinic
                     menu.Controls.SetChildIndex(signOutNav, menu.Controls.Count - 1);
             };
 
-            modernContent = new Panel { Dock = DockStyle.Fill, BackColor = canvasColor };
+            modernContent = new Panel { Dock = DockStyle.None, BackColor = canvasColor };
             modernRoot.Controls.Add(modernContent);
-            modernContent.BringToFront();
+            modernContent.SendToBack();
+            modernSidebar.BringToFront();
             modernHeader.BringToFront();
             modernDashboard = new FlowLayoutPanel
             {
@@ -270,12 +275,18 @@ namespace Clinic
                 FlowDirection = FlowDirection.TopDown,
                 WrapContents = false,
                 AutoScroll = true,
-                Padding = new Padding(20, 18, 20, 20),
+                Padding = new Padding(18, 14, 18, 14),
                 BackColor = canvasColor
             };
             modernContent.Controls.Add(modernDashboard);
             BuildDashboardRows();
             modernDashboard.Resize += (s, e) => ResizeDashboardRows();
+            modernRoot.Resize += (s, e) => LayoutModernShell();
+            Shown += (s, e) => LayoutModernShell();
+            SizeChanged += (s, e) => LayoutModernShell();
+            menu.ControlAdded += (s, e) => SizeModernMenu(menu);
+            menu.Resize += (s, e) => SizeModernMenu(menu);
+            LayoutModernShell();
             ResumeLayout(true);
         }
         private ContextMenuStrip modernAccountMenu;
@@ -298,7 +309,7 @@ namespace Clinic
                 Width = 145,
                 Height = 38,
                 FlatStyle = FlatStyle.Flat,
-                BackColor = Color.FromArgb(235, 247, 254),
+                BackColor = Color.FromArgb(231, 240, 252),
                 ForeColor = ink,
                 Font = new Font("Segoe UI", 10F, FontStyle.Bold),
                 Cursor = Cursors.Hand
@@ -315,7 +326,7 @@ namespace Clinic
                 Width = 200,
                 Height = 22,
                 Font = new Font("Segoe UI", 9F, FontStyle.Bold),
-                ForeColor = ink,
+                ForeColor = Color.White,
                 TextAlign = ContentAlignment.MiddleRight
             };
 
@@ -326,7 +337,7 @@ namespace Clinic
                 Width = 200,
                 Height = 18,
                 Font = new Font("Segoe UI", 8F),
-                ForeColor = Color.Gray,
+                ForeColor = Color.FromArgb(211, 229, 247),
                 TextAlign = ContentAlignment.MiddleRight
             };
 
@@ -486,9 +497,9 @@ namespace Clinic
         }
         private static void AddMenuHeading(FlowLayoutPanel menu, string heading)
         {
-            Label label = TextLabel(heading, 9.5f, Color.FromArgb(159, 204, 220));
+            Label label = TextLabel(heading, 9.5f, Color.FromArgb(175, 208, 239));
             label.Tag = heading;
-            label.Width = 230; label.Height = 40;
+            label.Width = 216; label.Height = 30;
             label.Padding = new Padding(15, 13, 0, 0);
             menu.Controls.Add(label);
         }
@@ -496,8 +507,8 @@ namespace Clinic
         // Admin-only accordion navigation. Child pages will be connected later.
         private Panel expandedAdminGroup;
         private Button expandedAdminHeader;
-        private readonly Color adminNavSelected = Color.FromArgb(83, 79, 213);
-        private readonly Color adminNavBackground = Color.FromArgb(4, 37, 65);
+        private readonly Color adminNavSelected = Color.FromArgb(11, 96, 156);
+        private readonly Color adminNavBackground = Color.FromArgb(7, 59, 96);
 
         private void AddAdminNavigationGroups(FlowLayoutPanel menu)
         {
@@ -531,7 +542,7 @@ namespace Clinic
             Panel group = new Panel
             {
                 Name = "adminGroup" + caption.Replace(" ", ""),
-                Width = 242,
+                Width = 226,
                 Height = 47,
                 Margin = new Padding(3, 2, 3, 2),
                 BackColor = adminNavBackground,
@@ -562,7 +573,7 @@ namespace Clinic
                 FlowDirection = FlowDirection.TopDown,
                 WrapContents = false,
                 AutoScroll = false,
-                BackColor = Color.FromArgb(10, 32, 60),
+                BackColor = Color.FromArgb(6, 45, 77),
                 Padding = new Padding(15, 5, 0, 5),
                 Visible = false
             };
@@ -587,10 +598,10 @@ namespace Clinic
                             Name = "lblReport" + folder + "Heading",
                             Tag = folder,
                             Text = folder,
-                            Width = 214,
+                            Width = 194,
                             Height = 28,
                             Margin = new Padding(0, 3, 0, 2),
-                            ForeColor = Color.FromArgb(159, 204, 220),
+                            ForeColor = Color.FromArgb(175, 208, 239),
                             Font = new Font("Segoe UI", 9F, FontStyle.Bold),
                             TextAlign = ContentAlignment.MiddleLeft
                         };
@@ -605,18 +616,18 @@ namespace Clinic
                     Text = "│  ├─  " + page,
                     Tag = page,
                     AccessibleDescription = targetForm, // Exact target form class for report navigation
-                    Width = 214,
+                    Width = 194,
                     Height = 36,
                     Margin = new Padding(0, 1, 0, 1),
                     FlatStyle = FlatStyle.Flat,
-                    BackColor = Color.FromArgb(10, 32, 60),
+                    BackColor = Color.FromArgb(6, 45, 77),
                     ForeColor = Color.FromArgb(223, 229, 245),
                     Font = new Font("Segoe UI", 9F),
                     TextAlign = ContentAlignment.MiddleLeft,
                     Cursor = Cursors.Hand
                 };
                 item.FlatAppearance.BorderSize = 0;
-                item.FlatAppearance.MouseOverBackColor = Color.FromArgb(32, 56, 101);
+                item.FlatAppearance.MouseOverBackColor = Color.FromArgb(18, 79, 126);
                 children.Controls.Add(item);
             }
 
@@ -657,31 +668,34 @@ namespace Clinic
 
         private void BuildDashboardRows()
         {
-            Panel welcome = Rounded(Color.FromArgb(214, 237, 251));
-            welcome.Height = 166;
+            Panel welcome = Rounded(Color.FromArgb(6, 45, 77));
+            welcome.Height = 82;
             welcome.Margin = new Padding(0, 0, 0, 16);
 
-            modernGreeting = TextLabel("", 14F, ink, true);
+            modernGreeting = TextLabel("", 18F, Color.White, true);
             modernGreeting.AutoSize = false;
             modernGreeting.AutoEllipsis = false;
 
-            Place(welcome, modernGreeting, 28, 44, 550, 60);
+            Place(welcome, modernGreeting, 24, 8, 550, 42);
             Label welcomeDescription = TextLabel(
              "Here's what's happening in your clinic today.",
              11,
-             Color.FromArgb(67, 111, 155));
+             Color.FromArgb(211, 229, 247));
 
-            Place(welcome, welcomeDescription, 30, 112, 600, 32);
-            Label medical = TextLabel("✚  ♡  🩺", 40, Color.FromArgb(18, 145, 192));
+            Place(welcome, welcomeDescription, 24, 45, 600, 26);
+            Label medical = TextLabel("✚", 32, Color.FromArgb(185, 220, 250));
             medical.TextAlign = ContentAlignment.MiddleCenter;
-            medical.Anchor = AnchorStyles.Right | AnchorStyles.Top;
-            Place(welcome, medical, 720, 28, 250, 95);
+            medical.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            Place(welcome, medical, 720, 10, 100, 72);
             welcome.Resize += (s, e) =>
             {
                 medical.Left = isArabic
                     ? 28
-                    : Math.Max(520, welcome.Width - 285);
+                    : Math.Max(0, welcome.Width - 124);
 
+                welcomeDescription.Width = Math.Max(1, welcome.Width - 160);
+                welcomeDescription.Left = isArabic ? 124 : 24;
+                modernGreeting.Width = Math.Max(1, welcome.Width - 160);
                 modernGreeting.Left = isArabic
                     ? Math.Max(28, welcome.Width - modernGreeting.Width - 28)
                     : 28;
@@ -705,7 +719,7 @@ namespace Clinic
                     TableLayoutPanel stats = new TableLayoutPanel
                     {
                         Name = "adminDashboardStats",
-                        Height = 126,
+                        Height = 108,
                         ColumnCount = 4,
                         RowCount = 1,
                         Margin = new Padding(0, 0, 0, 16)
@@ -744,8 +758,8 @@ namespace Clinic
             TableLayoutPanel roleRows = new TableLayoutPanel
             {
                 ColumnCount = isAdmin ? 2 : 1,
-                RowCount = isAdmin ? 3 : 1,
-                Height = isAdmin ? 428 : 180,
+                RowCount = isAdmin ? 2 : 1,
+                Height = isAdmin ? 400 : 200,
                 Margin = new Padding(0, 0, 0, 16),
                 GrowStyle = TableLayoutPanelGrowStyle.AddRows
             };
@@ -758,9 +772,9 @@ namespace Clinic
             {
                 roleRows.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
                 roleRows.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-                for (int i = 0; i < 3; i++)
+                for (int i = 0; i < 2; i++)
                 {
-                    roleRows.RowStyles.Add(new RowStyle(SizeType.Percent, 100F / 3));
+                    roleRows.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
                 }
             }
             else
@@ -797,7 +811,7 @@ namespace Clinic
                     RoleCard(
                         "♙",
                         "Receptionist Role Dashboard",
-                        Color.FromArgb(248, 105, 35),
+                        Color.FromArgb(170, 93, 35),
 
                         new string[]
                         {
@@ -830,7 +844,7 @@ namespace Clinic
             }
             if (CanShowDashboard(UserRole.Pharmacist))
             {
-                roleRows.Controls.Add(RoleCard("✚", "Pharmacist Role Dashboard", Color.FromArgb(159, 37, 225),
+                roleRows.Controls.Add(RoleCard("✚", "Pharmacist Role Dashboard", Color.FromArgb(104, 76, 170),
                 new string[] { "All\nPrescriptions", "In-Clinic\nDoctor\nPrescription", "Add New\nDrug", "Direct Medicine\nDispensing" },
                 new Action[]
                 {
@@ -860,7 +874,7 @@ namespace Clinic
                         () => IssueInvoiceToolStripMenuItem_Click(this, EventArgs.Empty),
                         () => appointmentsToolStripMenuItem_Click(this, EventArgs.Empty)
                      }
-                 ), 1, 0);
+                 ), isAdmin ? 1 : 0, 0);
             }
 
             if (roleRows.Controls.Count > 0)
@@ -869,9 +883,9 @@ namespace Clinic
                 roleRows.Dispose();
 
             Panel actions = Rounded(Color.White);
-            actions.Height = 184; actions.Margin = new Padding(0, 0, 0, 12);
+            actions.Height = 122; actions.Margin = new Padding(0, 0, 0, 12);
             Place(actions, TextLabel("Quick Actions", 15, ink, true), 20, 8, 500, 38);
-            FlowLayoutPanel quick = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 126, Padding = new Padding(10, 0, 0, 0) };
+            FlowLayoutPanel quick = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 72, Padding = new Padding(10, 0, 0, 0) };
             actions.Controls.Add(quick);
             if (CanAccessMenu(UserRole.Receptionist))
             {
@@ -914,37 +928,109 @@ namespace Clinic
                 actions.Dispose();
             }
 
-            Panel footer = Rounded(Color.White); footer.Height = 64;
+            Panel footer = Rounded(Color.White); footer.Height = 44;
             modernClock = TextLabel(DateTime.Now.ToString("dddd, dd MMMM yyyy  hh:mm tt"), 12, ink, true);
-            Place(footer, modernClock, 20, 12, 600, 38);
+            Place(footer, modernClock, 20, 3, 600, 38);
             modernDashboard.Controls.Add(footer);
             ResizeDashboardRows();
         }
 
+        private bool layingOutModernShell;
+        private void LayoutModernShell()
+        {
+            if (layingOutModernShell || modernRoot == null || modernContent == null || modernSidebar == null) return;
+            layingOutModernShell = true;
+            modernRoot.SuspendLayout();
+            try
+            {
+                int w = modernRoot.ClientSize.Width;
+                int h = modernRoot.ClientSize.Height;
+                int side = w >= 1250 ? 240 : 218;
+                modernRoot.RightToLeft = RightToLeft.No;
+                modernSidebar.Visible = true;
+                modernHeader.Dock = DockStyle.None;
+                modernSidebar.Dock = DockStyle.None;
+                modernContent.Dock = DockStyle.None;
+                modernHeader.SetBounds(isArabic ? 0 : side, 0, Math.Max(1, w - side), 64);
+                if (modernBrand != null) { modernBrand.Left = isArabic ? Math.Max(0, modernHeader.Width - 270) : 20; modernBrand.Width = Math.Max(1, Math.Min(250, modernHeader.Width - 520)); }
+                modernSidebar.SetBounds(isArabic ? Math.Max(0, w - side) : 0, 0, side, h);
+                modernContent.SetBounds(isArabic ? 0 : side, 64, Math.Max(1, w - side), Math.Max(1, h - 64));
+                modernSidebar.BringToFront();
+                modernHeader.BringToFront();
+                foreach (FlowLayoutPanel menu in modernSidebar.Controls.OfType<FlowLayoutPanel>()) SizeModernMenu(menu);
+                ResizeDashboardRows();
+                PositionTranslateButton();
+                PositionAccountHeader();
+            }
+            finally { try { modernRoot.ResumeLayout(true); } finally { layingOutModernShell = false; } }
+        }
+
+        private bool sizingModernMenu;
+        private void SizeModernMenu(FlowLayoutPanel menu)
+        {
+            if (sizingModernMenu) return;
+            sizingModernMenu = true;
+            try
+            {
+                int width = Math.Max(1, menu.ClientSize.Width - menu.Padding.Horizontal - SystemInformation.VerticalScrollBarWidth - 8);
+                foreach (Control c in menu.Controls)
+                {
+                    c.Width = Math.Max(1, width - c.Margin.Horizontal);
+                    foreach (FlowLayoutPanel sub in c.Controls.OfType<FlowLayoutPanel>())
+                        foreach (Control item in sub.Controls)
+                            item.Width = Math.Max(1, c.Width - sub.Padding.Horizontal - item.Margin.Horizontal - 4);
+                }
+            }
+            finally { sizingModernMenu = false; }
+        }
+
+        private bool resizingDashboardRows;
         private void ResizeDashboardRows()
         {
-            if (modernDashboard == null) return;
-            int w = Math.Max(720, modernDashboard.ClientSize.Width - modernDashboard.Padding.Horizontal - 24);
-            foreach (Control c in modernDashboard.Controls) c.Width = w;
+            if (modernDashboard == null || resizingDashboardRows) return;
+            resizingDashboardRows = true;
+            try
+            {
+                int w = Math.Max(1, modernDashboard.ClientSize.Width - modernDashboard.Padding.Horizontal - SystemInformation.VerticalScrollBarWidth - 4);
+                foreach (Control c in modernDashboard.Controls)
+                {
+                    c.Width = w;
+                    if (c is TableLayoutPanel table && table.Name != "adminDashboardStats")
+                        table.Height = table.RowCount * 220;
+                    foreach (Control child in c.Controls)
+                    {
+                        FlowLayoutPanel flow = child as FlowLayoutPanel;
+                        if (flow == null) continue;
+                        int count = Math.Max(1, flow.Controls.Count);
+                        int columns = Math.Min(count, Math.Max(1, (w - 32) / 150));
+                        int width = Math.Max(80, (w - 32) / columns - 8);
+                        foreach (Control button in flow.Controls) button.Width = width;
+                        flow.Height = ((count + columns - 1) / columns) * 56 + 4;
+                        c.Height = flow.Height + 48;
+                    }
+                }
+            }
+            finally { resizingDashboardRows = false; }
         }
 
         private static void AddStat(TableLayoutPanel row, int index, string symbol,
             string title, string value, Color accent, Action<Label> registerValueLabel = null)
         {
             Panel card = Rounded(Color.White);
-            card.Dock = DockStyle.Fill; card.Margin = new Padding(0, 0, 12, 0);
+            card.Dock = DockStyle.Fill; card.Margin = new Padding(6, 0, 6, 0);
             Label icon = TextLabel(symbol, 26, accent, true);
             icon.TextAlign = ContentAlignment.MiddleCenter;
-            Place(card, icon, 12, 20, 65, 65);
+            Place(card, icon, 12, 16, 44, 44);
             Label titleLabel = TextLabel(title, 10, Color.FromArgb(25, 64, 107), true);
-            titleLabel.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
-            Place(card, titleLabel, 85, 18, 135, 35);
+            titleLabel.Anchor = AnchorStyles.Left | AnchorStyles.Top;
+            Place(card, titleLabel, 65, 10, 135, 30);
             Label valueLabel = TextLabel(value, 23, Color.FromArgb(9, 38, 77), true);
-            valueLabel.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
+            valueLabel.Anchor = AnchorStyles.Left | AnchorStyles.Top;
             // After creating your value label:
+            valueLabel.Tag = null;
             registerValueLabel?.Invoke(valueLabel);
 
-            Place(card, valueLabel, 85, 55, 135, 45);
+            Place(card, valueLabel, 65, 42, 135, 45);
             card.Resize += (s, e) =>
             {
                 bool arabic = TranslationClass.IsArabic;
@@ -953,11 +1039,11 @@ namespace Clinic
                     ? card.Width - icon.Width - 12
                     : 12;
 
-                titleLabel.Left = arabic ? 12 : 85;
-                valueLabel.Left = arabic ? 12 : 85;
+                titleLabel.Left = arabic ? 12 : 65;
+                valueLabel.Left = arabic ? 12 : 65;
 
-                titleLabel.Width = Math.Max(70, card.Width - 100);
-                valueLabel.Width = Math.Max(70, card.Width - 100);
+                titleLabel.Width = Math.Max(70, card.Width - 77);
+                valueLabel.Width = Math.Max(70, card.Width - 77);
 
                 titleLabel.TextAlign = arabic
                     ? ContentAlignment.MiddleRight
@@ -973,50 +1059,64 @@ namespace Clinic
         private Panel RoleCard(string symbol, string title, Color accent, string[] labels, Action[] actions)
         {
             Panel card = Rounded(Color.White);
-            card.Dock = DockStyle.Fill; card.Margin = new Padding(0, 0, 14, 14);
-            Label heading = TextLabel(symbol + "   " + title, 14, ink, true);
-            heading.Dock = DockStyle.Top; heading.Height = 61;
+            card.Dock = DockStyle.Fill; card.Margin = new Padding(6, 0, 6, 12);
+            Label heading = TextLabel(symbol + "   " + title, 12, ink, true);
+            heading.Dock = DockStyle.Top; heading.Height = 46;
             heading.Padding = new Padding(17, 5, 0, 0);
-            heading.Tag = heading.Text;
+            heading.Tag = title;
+            heading.ForeColor = accent;
             card.Controls.Add(heading);
 
             int buttonCount = labels.Length;
             TableLayoutPanel buttons = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
-                ColumnCount = buttonCount,
-                RowCount = 1,
+                ColumnCount = 2,
+                RowCount = (buttonCount + 1) / 2,
                 Padding = new Padding(12, 0, 12, 12)
             };
             //for (int i = 0; i < 4; i++) 
             //    buttons.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
 
-            for (int i = 0; i < buttonCount; i++)
-                buttons.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / buttonCount));
+            for (int i = 0; i < 2; i++)
+                buttons.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            for (int i = 0; i < buttons.RowCount; i++)
+                buttons.RowStyles.Add(new RowStyle(SizeType.Percent, 100F / buttons.RowCount));
 
             for (int i = 0; i < labels.Length; i++)
             {
                 Action action = actions[i];
                 Button button = new Button
                 {
-                    Text = labels[i],
+                    Text = labels[i].Replace("\n", " "),
                     Tag = labels[i],
                     Dock = DockStyle.Fill,
                     Margin = new Padding(3),
                     FlatStyle = FlatStyle.Flat,
-                    BackColor = Color.FromArgb(240, 247, 254),
+                    BackColor = Color.FromArgb(240, 246, 253),
                     ForeColor = ink,
-                    Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
+                    Font = new Font("Segoe UI", 10F, FontStyle.Bold),
                     Cursor = Cursors.Hand
                 };
-                button.FlatAppearance.BorderSize = 0;
-                button.FlatAppearance.MouseOverBackColor = Color.FromArgb(219, 237, 251);
+                button.FlatAppearance.BorderSize = 1;
+                button.FlatAppearance.BorderColor = Color.FromArgb(207, 224, 241);
+                button.TextAlign = ContentAlignment.MiddleCenter;
+                button.FlatAppearance.MouseOverBackColor = Color.FromArgb(220, 235, 250);
                 if (action != null) button.Click += (s, e) => action();
                 else { button.Enabled = false; button.ForeColor = Color.Gray; }
-                buttons.Controls.Add(button, i, 0);
+                buttons.Controls.Add(button, i % 2, i / 2);
             }
             card.Controls.Add(buttons);
             buttons.BringToFront();
+            // Explicit bounds prevent the heading from covering the first row.
+            buttons.Dock = DockStyle.None;
+            heading.Dock = DockStyle.None;
+            Action arrange = () => {
+                heading.SetBounds(12, 4, Math.Max(1, card.ClientSize.Width - 24), 40);
+                buttons.SetBounds(8, 48, Math.Max(1, card.ClientSize.Width - 16), Math.Max(1, card.ClientSize.Height - 56));
+            };
+            card.Resize += (s, e) => arrange();
+            arrange();
             return card;
         }
 
@@ -1026,11 +1126,11 @@ namespace Clinic
             {
                 Text = "＋  " + title,
                 Tag = title,
-                Width = 195,
-                Height = 43,
-                Margin = new Padding(6),
+                Width = 145,
+                Height = 48,
+                Margin = new Padding(4),
                 FlatStyle = FlatStyle.Flat,
-                BackColor = Color.FromArgb(235, 247, 254),
+                BackColor = Color.FromArgb(231, 240, 252),
                 ForeColor = Color.FromArgb(10, 53, 91),
                 Font = new Font("Segoe UI", 10, FontStyle.Bold),
                 Cursor = Cursors.Hand
