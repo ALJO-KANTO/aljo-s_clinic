@@ -105,7 +105,7 @@ SELECT
     ROUND(
         (
             (PD.Quantity * PD.SavedMedicinePrice)
-            / NULLIF(B.TotalAmount, 0)
+            / NULLIF(VBS.Subtotal + VBS.TotalDiscount, 0)
         ) * COALESCE(PY.TotalPaid, 0),
         2
     ) AS PaidAllocation,
@@ -116,7 +116,7 @@ SELECT
             (
                 (
                     (PD.Quantity * PD.SavedMedicinePrice)
-                    / NULLIF(B.TotalAmount, 0)
+                    / NULLIF(VBS.Subtotal + VBS.TotalDiscount, 0)
                 ) * COALESCE(PY.TotalPaid, 0)
             )
             -
@@ -137,6 +137,9 @@ SELECT
     ) AS MaxRefundable
 
 FROM bills B
+
+INNER JOIN view_billsummaries VBS
+    ON VBS.BillID = B.BillID
 
 INNER JOIN prescriptions P
     ON P.VisitID = B.VisitID
@@ -503,7 +506,7 @@ WHERE B.BillID = @BillID;";
             ROUND(
                 (
                     COALESCE(LR.SavedTestPrice, LT.TestPrice, 0)
-                    / NULLIF(B.TotalAmount, 0)
+                    / NULLIF(VBS.Subtotal + VBS.TotalDiscount, 0)
                 ) * COALESCE(PY.TotalPaid, 0),
                 2
             ) AS PaidAllocation,
@@ -514,7 +517,7 @@ WHERE B.BillID = @BillID;";
                     (
                         (
                             COALESCE(LR.SavedTestPrice, LT.TestPrice, 0)
-                            / NULLIF(B.TotalAmount, 0)
+                            / NULLIF(VBS.Subtotal + VBS.TotalDiscount, 0)
                         ) * COALESCE(PY.TotalPaid, 0)
                     ) -
                     COALESCE(
@@ -538,15 +541,18 @@ WHERE B.BillID = @BillID;";
             ON LT.TestID = LR.TestID
 
         INNER JOIN bills B
-            ON B.BillID = LR.BillID
+    ON B.BillID = LR.BillID
 
-        LEFT JOIN
-        (
-            SELECT BillID, SUM(PaymentAmount) AS TotalPaid
-            FROM payments
-            GROUP BY BillID
-        ) PY
-            ON PY.BillID = B.BillID
+INNER JOIN view_billsummaries VBS
+    ON VBS.BillID = B.BillID
+
+LEFT JOIN
+(
+    SELECT BillID, SUM(PaymentAmount) AS TotalPaid
+    FROM payments
+    GROUP BY BillID
+) PY
+    ON PY.BillID = B.BillID
 
         WHERE LR.BillID = @BillID
         ORDER BY LR.LabRequestID;";
@@ -564,10 +570,11 @@ WHERE B.BillID = @BillID;";
 
             return dt;
         }
+
         public static int SaveLaboratoryRefund(
-    int billID,
-    int cashierID,
-    DataTable dtLabRefundItems)
+            int billID,
+            int cashierID,
+            DataTable dtLabRefundItems)
         {
             if (dtLabRefundItems == null ||
                 dtLabRefundItems.Rows.Count == 0)
@@ -585,23 +592,24 @@ WHERE B.BillID = @BillID;";
                 {
                     try
                     {
-                        // Lock and validate the bill.
+                        // 1. Lock and validate the bill.
                         string billQuery = @"
-                    SELECT
-                        B.TotalAmount,
-                        COALESCE(
-                            (
-                                SELECT SUM(P.PaymentAmount)
-                                FROM payments P
-                                WHERE P.BillID = B.BillID
-                            ), 0
-                        ) AS TotalPaid
-                    FROM bills B
-                    WHERE B.BillID = @BillID
-                      AND LOWER(TRIM(B.PaymentStatus))
-                          IN ('paid', 'partial')
-                    FOR UPDATE;";
-
+    SELECT
+        VBS.Subtotal + VBS.TotalDiscount AS OriginalBillTotal,
+        COALESCE(
+            (
+                SELECT SUM(P.PaymentAmount)
+                FROM payments P
+                WHERE P.BillID = B.BillID
+            ), 0
+        ) AS TotalPaid
+    FROM bills B
+    INNER JOIN view_billsummaries VBS
+        ON VBS.BillID = B.BillID
+    WHERE B.BillID = @BillID
+      AND LOWER(TRIM(B.PaymentStatus))
+          IN ('paid', 'partial')
+    FOR UPDATE;";
                         decimal billTotal;
                         decimal totalPaid;
 
@@ -617,8 +625,11 @@ WHERE B.BillID = @BillID;";
                                     throw new Exception(
                                         "Bill is not paid or partially paid.");
 
-                                billTotal = Convert.ToDecimal(reader["TotalAmount"]);
-                                totalPaid = Convert.ToDecimal(reader["TotalPaid"]);
+                                billTotal =
+      Convert.ToDecimal(reader["OriginalBillTotal"]);
+
+                                totalPaid =
+                                    Convert.ToDecimal(reader["TotalPaid"]);
                             }
                         }
 
@@ -626,9 +637,14 @@ WHERE B.BillID = @BillID;";
                             throw new Exception(
                                 "No paid amount is available for refund.");
 
-                        decimal totalRefund = 0;
+                        decimal totalRefund = 0m;
                         int selectedCount = 0;
 
+                        // Prevent duplicate laboratory requests in one refund.
+                        var processedLabRequestIDs =
+                            new System.Collections.Generic.HashSet<int>();
+
+                        // 2. Validate every selected laboratory refund.
                         foreach (DataRow row in dtLabRefundItems.Rows)
                         {
                             if (!dtLabRefundItems.Columns.Contains("RefundAmount"))
@@ -638,13 +654,21 @@ WHERE B.BillID = @BillID;";
                             decimal refundAmount =
                                 Convert.ToDecimal(row["RefundAmount"]);
 
-                            if (refundAmount <= 0)
+                            if (refundAmount < 0m)
+                                throw new Exception(
+                                    "Laboratory refund amount cannot be negative.");
+
+                            if (refundAmount == 0m)
                                 continue;
 
                             selectedCount++;
 
                             int labRequestID =
                                 Convert.ToInt32(row["LabRequestID"]);
+
+                            if (!processedLabRequestIDs.Add(labRequestID))
+                                throw new Exception(
+                                    "The same laboratory test cannot be selected more than once.");
 
                             string reason =
                                 Convert.ToString(row["RefundReason"])?.Trim();
@@ -653,7 +677,7 @@ WHERE B.BillID = @BillID;";
                                 throw new Exception(
                                     "Please provide a refund reason for every laboratory test.");
 
-                            // Lock the laboratory request and verify ownership/status.
+                            // 3. Lock the laboratory request and verify ownership/status.
                             string labQuery = @"
                         SELECT
                             LR.Status,
@@ -687,8 +711,11 @@ WHERE B.BillID = @BillID;";
                                         throw new Exception(
                                             "Laboratory test does not belong to this bill.");
 
-                                    status = Convert.ToString(reader["Status"]);
-                                    testPrice = Convert.ToDecimal(reader["TestPrice"]);
+                                    status =
+                                        Convert.ToString(reader["Status"]);
+
+                                    testPrice =
+                                        Convert.ToDecimal(reader["TestPrice"]);
                                 }
                             }
 
@@ -701,23 +728,27 @@ WHERE B.BillID = @BillID;";
                                     "Refund is not allowed. This laboratory test has already been completed.");
                             }
 
-                            if (string.Equals(
-                                status?.Trim(),
-                                "Cancelled",
-                                StringComparison.OrdinalIgnoreCase) == false &&
-                                string.Equals(
+                            if (!string.Equals(
+                                    status?.Trim(),
+                                    "Cancelled",
+                                    StringComparison.OrdinalIgnoreCase) &&
+                                !string.Equals(
                                     status?.Trim(),
                                     "Ordered",
-                                    StringComparison.OrdinalIgnoreCase) == false)
+                                    StringComparison.OrdinalIgnoreCase))
                             {
                                 throw new Exception(
                                     "This laboratory test requires supervisor approval before a refund can be processed.");
                             }
 
+                            if (testPrice <= 0m)
+                                throw new Exception(
+                                    "Invalid laboratory test price.");
+
                             decimal paidAllocation = Math.Round(
                                 (testPrice / billTotal) * totalPaid, 2);
 
-                            // Check previous refunds for this exact lab request.
+                            // 4. Check previous refunds for this exact lab request.
                             string previousRefundQuery = @"
                         SELECT COALESCE(
                             SUM(SRD.UnitPrice * SRD.QtyReturned), 0
@@ -738,6 +769,7 @@ WHERE B.BillID = @BillID;";
                                     transaction))
                             {
                                 cmd.Parameters.AddWithValue("@BillID", billID);
+
                                 cmd.Parameters.AddWithValue(
                                     "@LabRequestID", labRequestID);
 
@@ -745,8 +777,17 @@ WHERE B.BillID = @BillID;";
                                     Convert.ToDecimal(cmd.ExecuteScalar());
                             }
 
+                            // One-time refund validation.
+                            if (previousRefund > 0m)
+                            {
+                                throw new Exception(
+                                    "This laboratory test has already been refunded. " +
+                                    "A second refund is not allowed.");
+                            }
+
+                            // 5. Validate the requested refund amount.
                             decimal availableRefund =
-                                Math.Max(0, paidAllocation - previousRefund);
+                                Math.Max(0m, paidAllocation - previousRefund);
 
                             if (refundAmount > availableRefund)
                             {
@@ -758,11 +799,11 @@ WHERE B.BillID = @BillID;";
                             totalRefund += refundAmount;
                         }
 
-                        if (selectedCount == 0 || totalRefund <= 0)
+                        if (selectedCount == 0 || totalRefund <= 0m)
                             throw new Exception(
                                 "Please select a valid laboratory refund amount.");
 
-                        // Create one return header for the selected lab refunds.
+                        // 6. Create one return header for selected lab refunds.
                         string insertHeader = @"
                     INSERT INTO salesreturns
                     (
@@ -788,20 +829,21 @@ WHERE B.BillID = @BillID;";
                             cmd.Parameters.AddWithValue("@CashierID", cashierID);
 
                             cmd.ExecuteNonQuery();
+
                             returnID = Convert.ToInt32(cmd.LastInsertedId);
                         }
 
-                        // Save laboratory refund details only.
+                        // 7. Save laboratory refund details only.
                         foreach (DataRow row in dtLabRefundItems.Rows)
                         {
                             decimal refundAmount =
                                 Convert.ToDecimal(row["RefundAmount"]);
 
-                            if (refundAmount <= 0)
+                            if (refundAmount <= 0m)
                                 continue;
 
                             string reason =
-                                Convert.ToString(row["RefundReason"]).Trim();
+                                Convert.ToString(row["RefundReason"])?.Trim();
 
                             string insertDetail = @"
                         INSERT INTO salesreturndetails
@@ -830,11 +872,14 @@ WHERE B.BillID = @BillID;";
                                     insertDetail, connection, transaction))
                             {
                                 cmd.Parameters.AddWithValue("@ReturnID", returnID);
+
                                 cmd.Parameters.AddWithValue(
                                     "@LabRequestID",
                                     Convert.ToInt32(row["LabRequestID"]));
+
                                 cmd.Parameters.AddWithValue(
                                     "@RefundAmount", refundAmount);
+
                                 cmd.Parameters.AddWithValue(
                                     "@RefundReason", reason);
 
@@ -856,6 +901,8 @@ WHERE B.BillID = @BillID;";
                 }
             }
         }
+
+
 
         public static int SaveMedicineRefund(
             int billID,
@@ -925,19 +972,31 @@ WHERE B.BillID = @BillID;";
                         decimal totalRefund = 0m;
                         int selectedCount = 0;
 
+                        // Prevent duplicate medicine entries in one request.
+                        var processedMedicineIDs =
+                            new System.Collections.Generic.HashSet<int>();
+
                         // 2. Validate every selected medicine refund.
                         foreach (DataRow row in dtMedicineRefundItems.Rows)
                         {
                             decimal refundAmount =
                                 Convert.ToDecimal(row["RefundAmount"]);
 
-                            if (refundAmount <= 0)
+                            if (refundAmount < 0)
+                                throw new Exception(
+                                    "Refund amount cannot be negative.");
+
+                            if (refundAmount == 0)
                                 continue;
 
                             selectedCount++;
 
                             int detailID =
                                 Convert.ToInt32(row["PrescriptionDetailsID"]);
+
+                            if (!processedMedicineIDs.Add(detailID))
+                                throw new Exception(
+                                    "The same medicine cannot be selected more than once.");
 
                             string reason =
                                 Convert.ToString(row["RefundReason"])?.Trim();
@@ -994,7 +1053,7 @@ WHERE B.BillID = @BillID;";
                             decimal paidAllocation = Math.Round(
                                 (lineTotal / billTotal) * totalPaid, 2);
 
-                            // 5. Get previous refunds for this medicine.
+                            // 5. Check previous refunds for this medicine.
                             string previousRefundQuery = @"
                         SELECT COALESCE(
                             SUM(SRD.UnitPrice * SRD.QtyReturned), 0
@@ -1022,6 +1081,16 @@ WHERE B.BillID = @BillID;";
                                     Convert.ToDecimal(cmd.ExecuteScalar());
                             }
 
+                            // One-time refund validation.
+                            if (previousRefund > 0m)
+                            {
+                                throw new Exception(
+                                    "This medicine has already been refunded. " +
+                                    "A second refund is not allowed: " +
+                                    Convert.ToString(row["SavedMedicineName"]));
+                            }
+
+                            // 6. Validate the requested amount.
                             decimal availableRefund =
                                 Math.Max(0m, paidAllocation - previousRefund);
 
@@ -1039,7 +1108,7 @@ WHERE B.BillID = @BillID;";
                             throw new Exception(
                                 "Please enter a valid medicine refund amount.");
 
-                        // 6. Insert the refund master record.
+                        // 7. Insert the refund master record.
                         string insertHeader = @"
                     INSERT INTO salesreturns
                     (
@@ -1069,8 +1138,8 @@ WHERE B.BillID = @BillID;";
                             returnID = Convert.ToInt32(cmd.LastInsertedId);
                         }
 
-                        // 7. Insert amount-based medicine refund details.
-                        // No inventory or stock update is performed here.
+                        // 8. Insert medicine refund details.
+                        // Existing inventory behavior is unchanged.
                         foreach (DataRow row in dtMedicineRefundItems.Rows)
                         {
                             decimal refundAmount =
@@ -1135,6 +1204,7 @@ WHERE B.BillID = @BillID;";
                 }
             }
         }
+
 
     }
 }

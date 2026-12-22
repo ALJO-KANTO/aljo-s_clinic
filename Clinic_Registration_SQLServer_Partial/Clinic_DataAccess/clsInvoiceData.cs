@@ -22,13 +22,17 @@ namespace Clinic_DataAccess
 
                 // TABLE 0: Financial Summary
                 string summaryQuery = @"
-            SELECT
-                (Subtotal + TotalDiscount) AS Subtotal,
-                PaymentAmount,
-                TotalDiscount,
-                Subtotal AS FinalTotal
-            FROM View_BillSummaries
-            WHERE BillID = @BillID;";
+SELECT
+    (V.Subtotal + V.TotalDiscount) AS Subtotal,
+    V.PaymentAmount,
+    (
+        V.TotalDiscount +
+        GREATEST(V.Subtotal - B.TotalAmount, 0)
+    ) AS TotalDiscount,
+    B.TotalAmount AS FinalTotal
+FROM View_BillSummaries V
+INNER JOIN Bills B ON B.BillID = V.BillID
+WHERE V.BillID = @BillID;";
 
                 using (MySqlCommand command =
                     new MySqlCommand(summaryQuery, connection))

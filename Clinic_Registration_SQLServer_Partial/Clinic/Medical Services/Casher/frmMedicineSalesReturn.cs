@@ -334,15 +334,7 @@ namespace Clinic.Medical_Services.Casher
 
                 bool alreadyFullyRefunded;
 
-                if (IsLaboratoryRow(row))
-                {
-                    alreadyFullyRefunded =
-                        previousQty > 0m && maxAmount <= 0m;
-                }
-                else
-                {
-                    alreadyFullyRefunded = previousQty > 0m;
-                }
+                alreadyFullyRefunded = previousQty > 0m;
 
                 row.Cells["RefundAmount"].ReadOnly = alreadyFullyRefunded;
                 row.Cells["RefundReason"].ReadOnly = alreadyFullyRefunded;
@@ -379,8 +371,7 @@ namespace Clinic.Medical_Services.Casher
                 return false;
 
             decimal previousQty = GetCellDecimal(row, "QtyReturnedBefore");
-            decimal remaining = GetCellDecimal(row, "MaxRefundable");
-            return previousQty > 0m && remaining <= 0m;
+            return previousQty > 0m;
         }
 
         private void dgvReturnItems_CellBeginEdit(
