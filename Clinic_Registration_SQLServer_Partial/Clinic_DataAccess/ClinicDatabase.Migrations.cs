@@ -7300,6 +7300,17 @@ new DatabaseMigration
     "
 },
 
+new DatabaseMigration
+{
+    Version = "20261222_XRAY_REFUND_001",
+    Description = "Add X-Ray refund reference column",
+    Sql = @"
+        ALTER TABLE salesreturndetails
+        ADD COLUMN XRayRequestID INT NULL AFTER LabRequestID;
+    "
+},
+
+
                   };
 
                 // STEP 4: Apply pending migrations

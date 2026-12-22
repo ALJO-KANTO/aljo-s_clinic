@@ -165,9 +165,9 @@
             // 
             this.lblBillNumber.Font = new System.Drawing.Font("Segoe UI", 11F);
             this.lblBillNumber.ForeColor = System.Drawing.Color.FromArgb(11, 61, 107);
-            this.lblBillNumber.Location = new System.Drawing.Point(13, 39);
+            this.lblBillNumber.Location = new System.Drawing.Point(7, 39);
             this.lblBillNumber.Name = "lblBillNumber";
-            this.lblBillNumber.Size = new System.Drawing.Size(86, 20);
+            this.lblBillNumber.Size = new System.Drawing.Size(112, 20);
             this.lblBillNumber.TabIndex = 5;
             this.lblBillNumber.Text = "";
             this.lblBillNumber.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -176,9 +176,9 @@
             // 
             this.lblBillIDTitle.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
             this.lblBillIDTitle.ForeColor = System.Drawing.Color.Gray;
-            this.lblBillIDTitle.Location = new System.Drawing.Point(13, 11);
+            this.lblBillIDTitle.Location = new System.Drawing.Point(7, 11);
             this.lblBillIDTitle.Name = "lblBillIDTitle";
-            this.lblBillIDTitle.Size = new System.Drawing.Size(102, 20);
+            this.lblBillIDTitle.Size = new System.Drawing.Size(112, 20);
             this.lblBillIDTitle.TabIndex = 4;
             this.lblBillIDTitle.Text = "Bill Number";
             this.lblBillIDTitle.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -305,7 +305,7 @@
             this.lblTotalRefundAmount.Name = "lblTotalRefundAmount";
             this.lblTotalRefundAmount.Size = new System.Drawing.Size(169, 45);
             this.lblTotalRefundAmount.TabIndex = 1;
-            this.lblTotalRefundAmount.Text = "0.00 AED";            
+            this.lblTotalRefundAmount.Text = "0.00 AED";
             // lblTotalRefundTitle
             // 
             this.lblTotalRefundTitle.AutoSize = true;

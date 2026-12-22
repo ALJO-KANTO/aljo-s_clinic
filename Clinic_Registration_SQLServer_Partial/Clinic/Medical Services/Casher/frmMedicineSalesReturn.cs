@@ -20,12 +20,21 @@ namespace Clinic.Medical_Services.Casher
 
         private readonly Dictionary<Control, string> _originalTexts =
             new Dictionary<Control, string>();
+        private string _RefundItemType = "All";
+        // Keeps compatibility with any existing code that opens the form
+        // without specifying an item category.
+        public frmMedicineSalesReturn(int BillID) : this(BillID, "All")
+        {
+        }
 
-        public frmMedicineSalesReturn(int BillID)
+        public frmMedicineSalesReturn(int BillID, string refundItemType)
         {
             InitializeComponent();
 
             _BillID = BillID;
+            _RefundItemType = string.IsNullOrWhiteSpace(refundItemType)
+                ? "All"
+                : refundItemType.Trim();
 
             txtBillIDSearch.Enter += txtBillIDSearch_Enter;
             txtBillIDSearch.Leave += txtBillIDSearch_Leave;
@@ -83,7 +92,7 @@ namespace Clinic.Medical_Services.Casher
         }
 
         // =========================================================
-        // LOAD BILL: MEDICINE + LABORATORY
+        // LOAD BILL: MEDICINE + LABORATORY + X-RAY
         // =========================================================
 
         private void _LoadBillData(int billID)
@@ -125,6 +134,9 @@ namespace Clinic.Medical_Services.Casher
                 DataTable labItems =
                     clsSalesReturn.GetLabRefundDetails(billID);
 
+                DataTable xrayItems =
+    clsSalesReturn.GetXRayRefundDetails(billID);
+
                 if (medicineItems == null)
                     medicineItems = new DataTable();
 
@@ -135,6 +147,7 @@ namespace Clinic.Medical_Services.Casher
                 AddColumnIfMissing(medicineItems, "RefundAmount", typeof(decimal));
                 AddColumnIfMissing(medicineItems, "RefundReason", typeof(string));
                 AddColumnIfMissing(medicineItems, "QtyReturned", typeof(int));
+                AddColumnIfMissing(medicineItems, "XRayRequestID", typeof(int));
 
                 // Initialize existing medicine rows.
                 foreach (DataRow row in medicineItems.Rows)
@@ -193,6 +206,65 @@ namespace Clinic.Medical_Services.Casher
                     }
                 }
 
+                // Append X-Ray rows.
+                if (xrayItems != null)
+                {
+                    foreach (DataRow xrayRow in xrayItems.Rows)
+                    {
+                        DataRow newRow = medicineItems.NewRow();
+
+                        newRow["ItemType"] = "XRay";
+                        newRow["XRayRequestID"] = xrayRow["XRayRequestID"];
+
+                        newRow["LabRequestID"] = DBNull.Value;
+
+                        if (medicineItems.Columns.Contains("PrescriptionDetailsID"))
+                            newRow["PrescriptionDetailsID"] = DBNull.Value;
+
+                        if (medicineItems.Columns.Contains("MedicineID"))
+                            newRow["MedicineID"] = DBNull.Value;
+
+                        newRow["SavedMedicineName"] =
+                            xrayRow["SavedMedicineName"];
+
+                        newRow["QtyBought"] = 1;
+
+                        newRow["QtyReturnedBefore"] =
+                            xrayRow["QtyReturnedBefore"] == DBNull.Value
+                                ? 0
+                                : Convert.ToInt32(xrayRow["QtyReturnedBefore"]);
+
+                        newRow["UnitPrice"] = xrayRow["UnitPrice"];
+                        newRow["TaxRate"] = 0;
+                        newRow["PrescriptionStatus"] = xrayRow["PrescriptionStatus"];
+                        newRow["MaxRefundable"] = xrayRow["MaxRefundable"];
+
+                        newRow["QtyReturned"] = 0;
+                        newRow["RefundAmount"] = 0m;
+                        newRow["RefundReason"] = DBNull.Value;
+
+                        medicineItems.Rows.Add(newRow);
+                    }
+                }
+                // Show only the category selected in Bill Management.
+                if (!string.IsNullOrWhiteSpace(_RefundItemType) &&
+                    !string.Equals(_RefundItemType, "All",
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    for (int i = medicineItems.Rows.Count - 1; i >= 0; i--)
+                    {
+                        string itemType =
+                            Convert.ToString(medicineItems.Rows[i]["ItemType"]);
+
+                        if (!string.Equals(
+                            itemType,
+                            _RefundItemType,
+                            StringComparison.OrdinalIgnoreCase))
+                        {
+                            medicineItems.Rows.RemoveAt(i);
+                        }
+                    }
+                }
                 if (medicineItems.Rows.Count == 0)
                 {
                     MessageBox.Show(
@@ -209,7 +281,7 @@ namespace Clinic.Medical_Services.Casher
                 _dtReturnItems = medicineItems;
 
                 lblBillNumber.Text = billMaster.BillNumber;
-                lblBillDate.Text = billMaster.BillDate.ToShortDateString();
+                lblBillDate.Text = billMaster.BillDate.ToString("dd/MM/yyyy");
                 lblPatientName.Text = billMaster.PatientName;
 
                 dgvReturnItems.DataSource = _dtReturnItems;
@@ -223,7 +295,7 @@ namespace Clinic.Medical_Services.Casher
             }
             catch (Exception ex)
             {
-                MessageBox.Show(    
+                MessageBox.Show(
                     ex.Message,
                     T("Sales Return Error"),
                     MessageBoxButtons.OK,
@@ -241,7 +313,19 @@ namespace Clinic.Medical_Services.Casher
         private bool IsLaboratoryRow(DataGridViewRow row)
         {
             return row.Cells["ItemType"].Value != null &&
-                   row.Cells["ItemType"].Value.ToString() == "Laboratory";
+                   string.Equals(
+                       row.Cells["ItemType"].Value.ToString(),
+                       "Laboratory",
+                       StringComparison.OrdinalIgnoreCase);
+        }
+
+        private bool IsXRayRow(DataGridViewRow row)
+        {
+            return row.Cells["ItemType"].Value != null &&
+                   string.Equals(
+                       row.Cells["ItemType"].Value.ToString(),
+                       "XRay",
+                       StringComparison.OrdinalIgnoreCase);
         }
 
         // =========================================================
@@ -256,6 +340,7 @@ namespace Clinic.Medical_Services.Casher
             HideColumn("LabRequestID");
             HideColumn("QtyReturnedBefore");
             HideColumn("PaidAllocation");
+            HideColumn("XRayRequestID");
 
             // Quantity is no longer used for refund entry.
             HideColumn("QtyReturned");
@@ -368,7 +453,7 @@ namespace Clinic.Medical_Services.Casher
 
         private bool IsLaboratoryAlreadyRefunded(DataGridViewRow row)
         {
-            if (!IsLaboratoryRow(row))
+            if (!IsLaboratoryRow(row) && !IsXRayRow(row))
                 return false;
 
             decimal previousQty = GetCellDecimal(row, "QtyReturnedBefore");
@@ -384,13 +469,11 @@ namespace Clinic.Medical_Services.Casher
             DataGridViewRow row = dgvReturnItems.Rows[e.RowIndex];
             string columnName = dgvReturnItems.Columns[e.ColumnIndex].Name;
 
-            if (IsLaboratoryRow(row))
+            if ((IsLaboratoryRow(row) || IsXRayRow(row)) &&
+                IsLaboratoryAlreadyRefunded(row))
             {
-                if (IsLaboratoryAlreadyRefunded(row))
-                {
-                    e.Cancel = true;
-                    return;
-                }
+                e.Cancel = true;
+                return;
             }
 
             // Both Medicine and Laboratory use amount-based refunds.
@@ -452,7 +535,7 @@ namespace Clinic.Medical_Services.Casher
             // Already-refunded laboratory items cannot be edited.
             // Do not cancel validation, so the user can leave the cell
             // and close the form normally.
-            if (IsLaboratoryRow(row) &&
+            if ((IsLaboratoryRow(row) || IsXRayRow(row)) &&
                 IsLaboratoryAlreadyRefunded(row))
             {
                 return;
@@ -635,25 +718,27 @@ namespace Clinic.Medical_Services.Casher
 
                 bool hasMedicine = false;
                 bool hasLaboratory = false;
+                bool hasXRay = false;
 
                 foreach (DataGridViewRow row in dgvReturnItems.Rows)
                 {
                     if (row.IsNewRow)
                         continue;
 
-                    decimal amount = Convert.ToDecimal(
-                        row.Cells["RefundAmount"].Value ?? 0m);
+                    decimal amount = GetCellDecimal(row, "RefundAmount");
 
                     if (amount <= 0)
                         continue;
 
                     if (IsLaboratoryRow(row))
                         hasLaboratory = true;
+                    else if (IsXRayRow(row))
+                        hasXRay = true;
                     else
                         hasMedicine = true;
                 }
 
-                if (!hasMedicine && !hasLaboratory)
+                if (!hasMedicine && !hasLaboratory && !hasXRay)
                 {
                     MessageBox.Show(
                         T("Please enter a valid refund amount first."),
@@ -664,11 +749,16 @@ namespace Clinic.Medical_Services.Casher
                     return;
                 }
 
-                // Process one category at a time.
-                if (hasMedicine && hasLaboratory)
+                // Process only one item category at a time.
+                int selectedCategories =
+                    (hasMedicine ? 1 : 0) +
+                    (hasLaboratory ? 1 : 0) +
+                    (hasXRay ? 1 : 0);
+
+                if (selectedCategories > 1)
                 {
                     MessageBox.Show(
-                        T("Please process medicine refunds and laboratory refunds separately. Complete one category first, then process the other."),
+                        T("Please process medicine, laboratory and X-Ray refunds separately. Complete one category first, then process the other."),
                         T("Separate Returns Required"),
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Information);
@@ -676,8 +766,13 @@ namespace Clinic.Medical_Services.Casher
                     return;
                 }
 
+                string selectedType =
+                    hasLaboratory ? "Laboratory" :
+                    hasXRay ? "XRay" :
+                    "Medicine";
+
                 DataTable selectedItems =
-                    CreateSelectedItemsTable(hasLaboratory);
+                    CreateSelectedItemsTable(selectedType);
 
                 if (selectedItems.Rows.Count == 0)
                 {
@@ -696,9 +791,12 @@ namespace Clinic.Medical_Services.Casher
                 if (totalRefund <= 0)
                     return;
 
-                string confirmationMessage = hasLaboratory
-                    ? T("Are you sure you want to confirm this laboratory refund?")
-                    : T("Are you sure you want to confirm this medicine refund?");
+                string confirmationMessage =
+                    hasLaboratory
+                        ? T("Are you sure you want to confirm this laboratory refund?")
+                        : hasXRay
+                            ? T("Are you sure you want to confirm this X-Ray refund?")
+                            : T("Are you sure you want to confirm this medicine refund?");
 
                 DialogResult confirmation = MessageBox.Show(
                     confirmationMessage,
@@ -720,20 +818,25 @@ namespace Clinic.Medical_Services.Casher
 
                 if (hasLaboratory)
                 {
-                    saved = _SalesReturn.SaveLaboratoryRefund(
-                        selectedItems);
+                    saved = _SalesReturn.SaveLaboratoryRefund(selectedItems);
+                }
+                else if (hasXRay)
+                {
+                    saved = _SalesReturn.SaveXRayRefund(selectedItems);
                 }
                 else
                 {
-                    saved = _SalesReturn.SaveMedicineRefund(
-                        selectedItems);
+                    saved = _SalesReturn.SaveMedicineRefund(selectedItems);
                 }
 
                 if (saved)
                 {
-                    string successMessage = hasLaboratory
-                        ? T("Laboratory refund saved successfully.")
-                        : T("Medicine refund saved successfully.");
+                    string successMessage =
+                        hasLaboratory
+                            ? T("Laboratory refund saved successfully.")
+                            : hasXRay
+                                ? T("X-Ray refund saved successfully.")
+                                : T("Medicine refund saved successfully.");
 
                     MessageBox.Show(
                         successMessage +
@@ -765,16 +868,18 @@ namespace Clinic.Medical_Services.Casher
             }
         }
 
-        private DataTable CreateSelectedItemsTable(bool laboratory)
+        private DataTable CreateSelectedItemsTable(string itemType)
         {
             DataTable selected = _dtReturnItems.Clone();
 
             foreach (DataRow sourceRow in _dtReturnItems.Rows)
             {
-                bool isLab =
-                    Convert.ToString(sourceRow["ItemType"]) == "Laboratory";
+                string rowType = Convert.ToString(sourceRow["ItemType"]);
 
-                if (isLab != laboratory)
+                if (!string.Equals(
+                    rowType,
+                    itemType,
+                    StringComparison.OrdinalIgnoreCase))
                     continue;
 
                 decimal amount =

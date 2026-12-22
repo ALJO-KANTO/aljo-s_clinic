@@ -1194,7 +1194,431 @@ LEFT JOIN
                 }
             }
         }
+        public static DataTable GetXRayRefundDetails(int billID)
+        {
+            DataTable dt = new DataTable();
 
+            string query = @"
+        SELECT
+            'XRay' AS ItemType,
+            XR.XRayRequestID,
+            CAST(NULL AS SIGNED) AS LabRequestID,
+            CAST(NULL AS SIGNED) AS PrescriptionDetailsID,
+            CAST(NULL AS SIGNED) AS MedicineID,
+
+            XT.TestName AS SavedMedicineName,
+
+            1 AS QtyBought,
+
+            CASE
+                WHEN EXISTS
+                (
+                    SELECT 1
+                    FROM salesreturndetails SRD
+                    INNER JOIN salesreturns SR
+                        ON SR.SalesReturnID = SRD.ReturnID
+                    WHERE SRD.XRayRequestID = XR.XRayRequestID
+                      AND SR.BillID = B.BillID
+                      AND SRD.ReturnType = 'XRay'
+                )
+                THEN 1
+                ELSE 0
+            END AS QtyReturnedBefore,
+
+            COALESCE(
+                XR.SavedTestPrice,
+                XT.TestPrice,
+                0
+            ) AS UnitPrice,
+
+            CAST(0 AS DECIMAL(10,2)) AS TaxRate,
+
+            XR.Status AS PrescriptionStatus,
+
+            ROUND(
+                (
+                    COALESCE(XR.SavedTestPrice, XT.TestPrice, 0)
+                    / NULLIF(VBS.Subtotal + VBS.TotalDiscount, 0)
+                ) * COALESCE(PY.TotalPaid, 0),
+                2
+            ) AS PaidAllocation,
+
+            GREATEST(
+                0,
+                ROUND(
+                    (
+                        (
+                            COALESCE(XR.SavedTestPrice, XT.TestPrice, 0)
+                            / NULLIF(VBS.Subtotal + VBS.TotalDiscount, 0)
+                        ) * COALESCE(PY.TotalPaid, 0)
+                    )
+                    -
+                    COALESCE(
+                        (
+                            SELECT SUM(SRD.UnitPrice * SRD.QtyReturned)
+                            FROM salesreturndetails SRD
+                            INNER JOIN salesreturns SR
+                                ON SR.SalesReturnID = SRD.ReturnID
+                            WHERE SRD.XRayRequestID = XR.XRayRequestID
+                              AND SR.BillID = B.BillID
+                              AND SRD.ReturnType = 'XRay'
+                        ),
+                        0
+                    ),
+                    2
+                )
+            ) AS MaxRefundable
+
+        FROM xrayrequests XR
+
+        INNER JOIN xraytests XT
+            ON XT.XRayTestID = XR.XRayTestID
+
+        INNER JOIN bills B
+            ON B.BillID = XR.BillID
+
+        INNER JOIN view_billsummaries VBS
+            ON VBS.BillID = B.BillID
+
+        LEFT JOIN
+        (
+            SELECT BillID, SUM(PaymentAmount) AS TotalPaid
+            FROM payments
+            GROUP BY BillID
+        ) PY
+            ON PY.BillID = B.BillID
+
+        WHERE XR.BillID = @BillID
+
+        ORDER BY XR.XRayRequestID;";
+
+            using (MySqlConnection connection =
+                new MySqlConnection(clsDataAccessSettings.ConnectionString))
+            using (MySqlCommand command =
+                new MySqlCommand(query, connection))
+            using (MySqlDataAdapter adapter =
+                new MySqlDataAdapter(command))
+            {
+                command.Parameters.AddWithValue("@BillID", billID);
+                adapter.Fill(dt);
+            }
+
+            return dt;
+        }
+        public static int SaveXRayRefund(
+    int billID,
+    int cashierID,
+    DataTable dtXRayRefundItems)
+        {
+            if (dtXRayRefundItems == null ||
+                dtXRayRefundItems.Rows.Count == 0)
+                return -1;
+
+            int returnID = -1;
+
+            using (MySqlConnection connection =
+                new MySqlConnection(clsDataAccessSettings.ConnectionString))
+            {
+                connection.Open();
+
+                using (MySqlTransaction transaction =
+                    connection.BeginTransaction())
+                {
+                    try
+                    {
+                        // 1. Validate the bill and payment.
+                        string billQuery = @"
+                    SELECT
+                        VBS.Subtotal + VBS.TotalDiscount AS OriginalBillTotal,
+                        COALESCE(
+                            (
+                                SELECT SUM(P.PaymentAmount)
+                                FROM payments P
+                                WHERE P.BillID = B.BillID
+                            ), 0
+                        ) AS TotalPaid
+                    FROM bills B
+                    INNER JOIN view_billsummaries VBS
+                        ON VBS.BillID = B.BillID
+                    WHERE B.BillID = @BillID
+                      AND LOWER(TRIM(B.PaymentStatus))
+                          IN ('paid', 'partial')
+                    FOR UPDATE;";
+
+                        decimal billTotal;
+                        decimal totalPaid;
+
+                        using (MySqlCommand cmd =
+                            new MySqlCommand(billQuery, connection, transaction))
+                        {
+                            cmd.Parameters.AddWithValue("@BillID", billID);
+
+                            using (MySqlDataReader reader = cmd.ExecuteReader())
+                            {
+                                if (!reader.Read())
+                                    throw new Exception(
+                                        "Bill is not paid or partially paid.");
+
+                                billTotal =
+                                    Convert.ToDecimal(reader["OriginalBillTotal"]);
+
+                                totalPaid =
+                                    Convert.ToDecimal(reader["TotalPaid"]);
+                            }
+                        }
+
+                        if (billTotal <= 0 || totalPaid <= 0)
+                            throw new Exception(
+                                "No paid amount is available for refund.");
+
+                        decimal totalRefund = 0m;
+                        int selectedCount = 0;
+
+                        var processedIDs =
+                            new System.Collections.Generic.HashSet<int>();
+
+                        // 2. Validate selected X-Ray requests.
+                        foreach (DataRow row in dtXRayRefundItems.Rows)
+                        {
+                            decimal refundAmount =
+                                Convert.ToDecimal(row["RefundAmount"]);
+
+                            if (refundAmount < 0)
+                                throw new Exception(
+                                    "X-Ray refund amount cannot be negative.");
+
+                            if (refundAmount == 0)
+                                continue;
+
+                            selectedCount++;
+
+                            int xrayRequestID =
+                                Convert.ToInt32(row["XRayRequestID"]);
+
+                            if (!processedIDs.Add(xrayRequestID))
+                                throw new Exception(
+                                    "The same X-Ray request cannot be selected more than once.");
+
+                            string reason =
+                                Convert.ToString(row["RefundReason"])?.Trim();
+
+                            if (string.IsNullOrWhiteSpace(reason))
+                                throw new Exception(
+                                    "Please provide a refund reason for every X-Ray test.");
+
+                            // 3. Lock the request and verify it is unperformed.
+                            string requestQuery = @"
+                        SELECT
+                            XR.Status,
+                            XR.ResultedAt,
+                            XR.Findings,
+                            XR.Impression,
+                            COALESCE(
+                                XR.SavedTestPrice,
+                                XT.TestPrice,
+                                0
+                            ) AS TestPrice
+                        FROM xrayrequests XR
+                        INNER JOIN xraytests XT
+                            ON XT.XRayTestID = XR.XRayTestID
+                        WHERE XR.XRayRequestID = @XRayRequestID
+                          AND XR.BillID = @BillID
+                        FOR UPDATE;";
+
+                            string status;
+                            object resultedAt;
+                            string findings;
+                            string impression;
+                            decimal testPrice;
+
+                            using (MySqlCommand cmd =
+                                new MySqlCommand(
+                                    requestQuery, connection, transaction))
+                            {
+                                cmd.Parameters.AddWithValue(
+                                    "@XRayRequestID", xrayRequestID);
+
+                                cmd.Parameters.AddWithValue("@BillID", billID);
+
+                                using (MySqlDataReader reader = cmd.ExecuteReader())
+                                {
+                                    if (!reader.Read())
+                                        throw new Exception(
+                                            "X-Ray request does not belong to this bill.");
+
+                                    status = Convert.ToString(reader["Status"]);
+                                    resultedAt = reader["ResultedAt"];
+                                    findings = Convert.ToString(reader["Findings"]);
+                                    impression = Convert.ToString(reader["Impression"]);
+                                    testPrice = Convert.ToDecimal(reader["TestPrice"]);
+                                }
+                            }
+
+                            bool hasResult =
+                                resultedAt != DBNull.Value ||
+                                !string.IsNullOrWhiteSpace(findings) ||
+                                !string.IsNullOrWhiteSpace(impression);
+
+                            bool completedStatus =
+                                string.Equals(status?.Trim(), "Completed",
+                                    StringComparison.OrdinalIgnoreCase) ||
+                                string.Equals(status?.Trim(), "Performed",
+                                    StringComparison.OrdinalIgnoreCase) ||
+                                string.Equals(status?.Trim(), "Reported",
+                                    StringComparison.OrdinalIgnoreCase);
+
+                            if (hasResult || completedStatus)
+                            {
+                                throw new Exception(
+                                    "Refund is not allowed. This X-Ray test has already been performed.");
+                            }
+
+                            if (testPrice <= 0)
+                                throw new Exception("Invalid X-Ray test price.");
+
+                            // 4. Check previous refunds for this request.
+                            string previousRefundQuery = @"
+                        SELECT COALESCE(
+                            SUM(SRD.UnitPrice * SRD.QtyReturned), 0
+                        )
+                        FROM salesreturndetails SRD
+                        INNER JOIN salesreturns SR
+                            ON SR.SalesReturnID = SRD.ReturnID
+                        WHERE SR.BillID = @BillID
+                          AND SRD.XRayRequestID = @XRayRequestID
+                          AND SRD.ReturnType = 'XRay';";
+
+                            decimal previousRefund;
+
+                            using (MySqlCommand cmd =
+                                new MySqlCommand(
+                                    previousRefundQuery, connection, transaction))
+                            {
+                                cmd.Parameters.AddWithValue("@BillID", billID);
+                                cmd.Parameters.AddWithValue(
+                                    "@XRayRequestID", xrayRequestID);
+
+                                previousRefund =
+                                    Convert.ToDecimal(cmd.ExecuteScalar());
+                            }
+
+                            if (previousRefund > 0)
+                                throw new Exception(
+                                    "This X-Ray test has already been refunded.");
+
+                            decimal paidAllocation = Math.Round(
+                                (testPrice / billTotal) * totalPaid, 2);
+
+                            decimal availableRefund =
+                                Math.Max(0m, paidAllocation - previousRefund);
+
+                            if (refundAmount > availableRefund)
+                                throw new Exception(
+                                    "The requested refund exceeds the available paid amount for X-Ray test: " +
+                                    Convert.ToString(row["SavedMedicineName"]));
+
+                            totalRefund += refundAmount;
+                        }
+
+                        if (selectedCount == 0 || totalRefund <= 0)
+                            throw new Exception(
+                                "Please select a valid X-Ray refund amount.");
+
+                        // 5. Insert refund header.
+                        string insertHeader = @"
+                    INSERT INTO salesreturns
+                    (
+                        BillID,
+                        ReturnDate,
+                        TotalRefund,
+                        CashierID
+                    )
+                    VALUES
+                    (
+                        @BillID,
+                        NOW(),
+                        @TotalRefund,
+                        @CashierID
+                    );";
+
+                        using (MySqlCommand cmd =
+                            new MySqlCommand(
+                                insertHeader, connection, transaction))
+                        {
+                            cmd.Parameters.AddWithValue("@BillID", billID);
+                            cmd.Parameters.AddWithValue("@TotalRefund", totalRefund);
+                            cmd.Parameters.AddWithValue("@CashierID", cashierID);
+
+                            cmd.ExecuteNonQuery();
+                            returnID = Convert.ToInt32(cmd.LastInsertedId);
+                        }
+
+                        // 6. Insert X-Ray refund details.
+                        foreach (DataRow row in dtXRayRefundItems.Rows)
+                        {
+                            decimal refundAmount =
+                                Convert.ToDecimal(row["RefundAmount"]);
+
+                            if (refundAmount <= 0)
+                                continue;
+
+                            string reason =
+                                Convert.ToString(row["RefundReason"])?.Trim();
+
+                            string insertDetail = @"
+                        INSERT INTO salesreturndetails
+                        (
+                            ReturnID,
+                            PrescriptionDetailsID,
+                            LabRequestID,
+                            XRayRequestID,
+                            ReturnType,
+                            QtyReturned,
+                            UnitPrice,
+                            RefundReason
+                        )
+                        VALUES
+                        (
+                            @ReturnID,
+                            NULL,
+                            NULL,
+                            @XRayRequestID,
+                            'XRay',
+                            1,
+                            @RefundAmount,
+                            @RefundReason
+                        );";
+
+                            using (MySqlCommand cmd =
+                                new MySqlCommand(
+                                    insertDetail, connection, transaction))
+                            {
+                                cmd.Parameters.AddWithValue("@ReturnID", returnID);
+                                cmd.Parameters.AddWithValue(
+                                    "@XRayRequestID",
+                                    Convert.ToInt32(row["XRayRequestID"]));
+                                cmd.Parameters.AddWithValue(
+                                    "@RefundAmount", refundAmount);
+                                cmd.Parameters.AddWithValue("@RefundReason", reason);
+
+                                cmd.ExecuteNonQuery();
+                            }
+                        }
+
+                        transaction.Commit();
+                        return returnID;
+                    }
+                    catch (Exception ex)
+                    {
+                        transaction.Rollback();
+
+                        throw new InvalidOperationException(
+                            "Failed to save X-Ray refund for BillID: " + billID,
+                            ex);
+                    }
+                }
+            }
+        }
 
     }
 }

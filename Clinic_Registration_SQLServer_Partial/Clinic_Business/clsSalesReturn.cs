@@ -14,7 +14,7 @@ namespace Clinic_Business
         public decimal TotalRefund { get; set; }
         public int CashierID { get; set; }
 
-    
+
         public class clsBillMasterInfo
         {
             public string BillNumber { get; set; }
@@ -32,7 +32,7 @@ namespace Clinic_Business
             this.CashierID = -1;
         }
 
-    
+
         public static DataTable GetBillCompleteDetails(int billID, out clsBillMasterInfo billMaster)
         {
             billMaster = new clsBillMasterInfo();
@@ -61,7 +61,7 @@ namespace Clinic_Business
             return dtDetails;
         }
 
-    
+
         public bool Save(DataTable dtReturnItems)
         {
             // [Business Rule]: التحقق من أن الجدول يحتوي على أسطر صالحة للإرجاع
@@ -127,6 +127,10 @@ namespace Clinic_Business
         {
             return clsSalesReturnDataAccess.GetLabRefundDetails(billID);
         }
+        public static DataTable GetXRayRefundDetails(int billID)
+        {
+            return clsSalesReturnDataAccess.GetXRayRefundDetails(billID);
+        }
 
         public bool SaveLaboratoryRefund(DataTable dtLabRefundItems)
         {
@@ -173,7 +177,51 @@ namespace Clinic_Business
 
             return true;
         }
+        public bool SaveXRayRefund(DataTable dtXRayRefundItems)
+        {
+            if (dtXRayRefundItems == null ||
+                dtXRayRefundItems.Rows.Count == 0)
+                return false;
 
+            decimal calculatedTotal = 0m;
+
+            foreach (DataRow row in dtXRayRefundItems.Rows)
+            {
+                decimal amount = Convert.ToDecimal(row["RefundAmount"]);
+
+                if (amount < 0)
+                    throw new Exception("Invalid X-Ray refund amount.");
+
+                if (amount > 0)
+                {
+                    string reason =
+                        Convert.ToString(row["RefundReason"])?.Trim();
+
+                    if (string.IsNullOrWhiteSpace(reason))
+                        throw new Exception(
+                            "Please provide a refund reason for every X-Ray test.");
+
+                    calculatedTotal += amount;
+                }
+            }
+
+            if (calculatedTotal <= 0)
+                return false;
+
+            int resultID =
+                clsSalesReturnDataAccess.SaveXRayRefund(
+                    this.BillID,
+                    this.CashierID,
+                    dtXRayRefundItems);
+
+            if (resultID <= 0)
+                return false;
+
+            this.ReturnID = resultID;
+            this.TotalRefund = calculatedTotal;
+
+            return true;
+        }
         public bool SaveMedicineRefund(DataTable dtMedicineRefundItems)
         {
             if (dtMedicineRefundItems == null ||
@@ -220,6 +268,5 @@ namespace Clinic_Business
 
             return true;
         }
-
     }
 }
