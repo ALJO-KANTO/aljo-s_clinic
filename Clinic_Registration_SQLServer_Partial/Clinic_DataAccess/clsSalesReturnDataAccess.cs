@@ -92,7 +92,6 @@ SELECT
                 ON SR.SalesReturnID = SRD.ReturnID
             WHERE SRD.PrescriptionDetailsID = PD.PrescriptionDetailID
               AND SR.BillID = B.BillID
-              AND COALESCE(SRD.ReturnType, 'Medicine') = 'Medicine'
         ), 0
     ) AS QtyReturnedBefore,
 
@@ -129,7 +128,6 @@ SELECT
                     WHERE SRD.PrescriptionDetailsID =
                           PD.PrescriptionDetailID
                       AND SR.BillID = B.BillID
-                      AND COALESCE(SRD.ReturnType, 'Medicine') = 'Medicine'
                 ), 0
             ),
             2
@@ -905,9 +903,9 @@ LEFT JOIN
 
 
         public static int SaveMedicineRefund(
-            int billID,
-            int cashierID,
-            DataTable dtMedicineRefundItems)
+       int billID,
+       int cashierID,
+       DataTable dtMedicineRefundItems)
         {
             if (dtMedicineRefundItems == null ||
                 dtMedicineRefundItems.Rows.Count == 0)
@@ -928,7 +926,8 @@ LEFT JOIN
                         // 1. Lock and validate the bill and its paid amount.
                         string billQuery = @"
                     SELECT
-                        B.TotalAmount,
+                        (VBS.Subtotal + VBS.TotalDiscount)
+                            AS OriginalBillTotal,
                         COALESCE(
                             (
                                 SELECT SUM(P.PaymentAmount)
@@ -937,6 +936,8 @@ LEFT JOIN
                             ), 0
                         ) AS TotalPaid
                     FROM bills B
+                    INNER JOIN view_billsummaries VBS
+                        ON VBS.BillID = B.BillID
                     WHERE B.BillID = @BillID
                       AND LOWER(TRIM(B.PaymentStatus))
                           IN ('paid', 'partial')
@@ -958,7 +959,7 @@ LEFT JOIN
                                         "Bill is not paid or partially paid.");
 
                                 billTotal =
-                                    Convert.ToDecimal(reader["TotalAmount"]);
+                                    Convert.ToDecimal(reader["OriginalBillTotal"]);
 
                                 totalPaid =
                                     Convert.ToDecimal(reader["TotalPaid"]);
@@ -972,7 +973,6 @@ LEFT JOIN
                         decimal totalRefund = 0m;
                         int selectedCount = 0;
 
-                        // Prevent duplicate medicine entries in one request.
                         var processedMedicineIDs =
                             new System.Collections.Generic.HashSet<int>();
 
@@ -1005,7 +1005,7 @@ LEFT JOIN
                                 throw new Exception(
                                     "Please provide a refund reason for every medicine.");
 
-                            // 3. Verify that the medicine belongs to this bill.
+                            // 3. Verify medicine belongs to this bill.
                             string medicineQuery = @"
                         SELECT
                             PD.SavedMedicinePrice,
@@ -1047,7 +1047,7 @@ LEFT JOIN
                                 throw new Exception(
                                     "Invalid medicine price or quantity.");
 
-                            // 4. Calculate the medicine's share of the paid amount.
+                            // 4. Calculate the medicine's proportional paid amount.
                             decimal lineTotal = unitPrice * quantity;
 
                             decimal paidAllocation = Math.Round(
@@ -1062,9 +1062,7 @@ LEFT JOIN
                         INNER JOIN salesreturns SR
                             ON SR.SalesReturnID = SRD.ReturnID
                         WHERE SR.BillID = @BillID
-                          AND SRD.PrescriptionDetailsID = @DetailID
-                          AND COALESCE(SRD.ReturnType, 'Medicine')
-                              = 'Medicine';";
+                          AND SRD.PrescriptionDetailsID = @DetailID;";
 
                             decimal previousRefund;
 
@@ -1090,14 +1088,15 @@ LEFT JOIN
                                     Convert.ToString(row["SavedMedicineName"]));
                             }
 
-                            // 6. Validate the requested amount.
+                            // 6. Validate requested refund amount.
                             decimal availableRefund =
                                 Math.Max(0m, paidAllocation - previousRefund);
 
                             if (refundAmount > availableRefund)
                             {
                                 throw new Exception(
-                                    "The requested refund exceeds the remaining paid amount for medicine: " +
+                                    "The requested refund exceeds the remaining " +
+                                    "paid amount for medicine: " +
                                     Convert.ToString(row["SavedMedicineName"]));
                             }
 
@@ -1108,7 +1107,7 @@ LEFT JOIN
                             throw new Exception(
                                 "Please enter a valid medicine refund amount.");
 
-                        // 7. Insert the refund master record.
+                        // 7. Insert refund master record.
                         string insertHeader = @"
                     INSERT INTO salesreturns
                     (
@@ -1139,7 +1138,6 @@ LEFT JOIN
                         }
 
                         // 8. Insert medicine refund details.
-                        // Existing inventory behavior is unchanged.
                         foreach (DataRow row in dtMedicineRefundItems.Rows)
                         {
                             decimal refundAmount =
@@ -1148,29 +1146,20 @@ LEFT JOIN
                             if (refundAmount <= 0)
                                 continue;
 
-                            string reason =
-                                Convert.ToString(row["RefundReason"])?.Trim();
-
                             string insertDetail = @"
                         INSERT INTO salesreturndetails
                         (
                             ReturnID,
                             PrescriptionDetailsID,
-                            LabRequestID,
-                            ReturnType,
                             QtyReturned,
-                            UnitPrice,
-                            RefundReason
+                            UnitPrice
                         )
                         VALUES
                         (
                             @ReturnID,
                             @DetailID,
-                            NULL,
-                            'Medicine',
                             1,
-                            @RefundAmount,
-                            @RefundReason
+                            @RefundAmount
                         );";
 
                             using (MySqlCommand cmd =
@@ -1178,19 +1167,20 @@ LEFT JOIN
                                     insertDetail, connection, transaction))
                             {
                                 cmd.Parameters.AddWithValue("@ReturnID", returnID);
+
                                 cmd.Parameters.AddWithValue(
                                     "@DetailID",
                                     Convert.ToInt32(row["PrescriptionDetailsID"]));
+
                                 cmd.Parameters.AddWithValue(
                                     "@RefundAmount", refundAmount);
-                                cmd.Parameters.AddWithValue(
-                                    "@RefundReason", reason);
 
                                 cmd.ExecuteNonQuery();
                             }
                         }
 
                         transaction.Commit();
+
                         return returnID;
                     }
                     catch (Exception ex)

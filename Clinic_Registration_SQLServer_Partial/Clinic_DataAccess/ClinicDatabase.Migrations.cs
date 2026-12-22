@@ -7286,6 +7286,20 @@ new DatabaseMigration
 
     "
 },
+
+new DatabaseMigration
+{
+    Version = "20261222_LAB_REFUND_001",
+    Description = "Add missing columns for laboratory refunds",
+    Sql = @"
+        ALTER TABLE salesreturndetails
+            MODIFY COLUMN PrescriptionDetailsID INT NULL,
+            ADD COLUMN LabRequestID INT NULL,
+            ADD COLUMN ReturnType VARCHAR(50) NULL,
+            ADD COLUMN RefundReason TEXT NULL;
+    "
+},
+
                   };
 
                 // STEP 4: Apply pending migrations

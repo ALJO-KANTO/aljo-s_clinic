@@ -895,6 +895,7 @@ public static class CommonInsert
         ClinicDatabase.CreateParameterNew("@id", refId),
         ClinicDatabase.CreateParameterNew("@type", type));
     }
+
     public static string GetFormName(string transactionType)
     {
         string type = transactionType.ToLower();
