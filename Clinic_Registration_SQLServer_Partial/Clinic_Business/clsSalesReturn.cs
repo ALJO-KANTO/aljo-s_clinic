@@ -123,5 +123,103 @@ namespace Clinic_Business
                 }
             }
         }
+        public static DataTable GetLabRefundDetails(int billID)
+        {
+            return clsSalesReturnDataAccess.GetLabRefundDetails(billID);
+        }
+
+        public bool SaveLaboratoryRefund(DataTable dtLabRefundItems)
+        {
+            if (dtLabRefundItems == null ||
+                dtLabRefundItems.Rows.Count == 0)
+                return false;
+
+            decimal calculatedTotal = 0;
+
+            foreach (DataRow row in dtLabRefundItems.Rows)
+            {
+                decimal amount = Convert.ToDecimal(row["RefundAmount"]);
+
+                if (amount < 0)
+                    throw new Exception("Invalid laboratory refund amount.");
+
+                if (amount > 0)
+                {
+                    string reason =
+                        Convert.ToString(row["RefundReason"])?.Trim();
+
+                    if (string.IsNullOrWhiteSpace(reason))
+                        throw new Exception(
+                            "Please provide a refund reason for every laboratory test.");
+
+                    calculatedTotal += amount;
+                }
+            }
+
+            if (calculatedTotal <= 0)
+                return false;
+
+            int resultID =
+                clsSalesReturnDataAccess.SaveLaboratoryRefund(
+                    this.BillID,
+                    this.CashierID,
+                    dtLabRefundItems);
+
+            if (resultID <= 0)
+                return false;
+
+            this.ReturnID = resultID;
+            this.TotalRefund = calculatedTotal;
+
+            return true;
+        }
+
+        public bool SaveMedicineRefund(DataTable dtMedicineRefundItems)
+        {
+            if (dtMedicineRefundItems == null ||
+                dtMedicineRefundItems.Rows.Count == 0)
+                return false;
+
+            decimal calculatedTotal = 0m;
+
+            foreach (DataRow row in dtMedicineRefundItems.Rows)
+            {
+                decimal amount =
+                    Convert.ToDecimal(row["RefundAmount"]);
+
+                if (amount < 0)
+                    throw new Exception("Invalid medicine refund amount.");
+
+                if (amount > 0)
+                {
+                    string reason =
+                        Convert.ToString(row["RefundReason"])?.Trim();
+
+                    if (string.IsNullOrWhiteSpace(reason))
+                        throw new Exception(
+                            "Please provide a refund reason for every medicine.");
+
+                    calculatedTotal += amount;
+                }
+            }
+
+            if (calculatedTotal <= 0)
+                return false;
+
+            int resultID =
+                clsSalesReturnDataAccess.SaveMedicineRefund(
+                    this.BillID,
+                    this.CashierID,
+                    dtMedicineRefundItems);
+
+            if (resultID <= 0)
+                return false;
+
+            this.ReturnID = resultID;
+            this.TotalRefund = calculatedTotal;
+
+            return true;
+        }
+
     }
 }
