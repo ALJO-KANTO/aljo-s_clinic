@@ -27,7 +27,7 @@ namespace Clinic.Login
             InitializeComponent();
             this.VisibleChanged += (s, e) =>
             {
-                if (this.Visible)
+                if (this.Visible && btnTranslateLogin != null)
                 {
                     RefreshLanguage();
                 }
@@ -47,18 +47,21 @@ namespace Clinic.Login
             btnTranslateLogin = new Button
             {
                 Name = "btnTranslateLogin",
-                Size = new Size(130, 38),
-                Location = new Point(540, 12),
+                Size = new Size(110, 32),
+                Location = new Point(rightPanel.ClientSize.Width - 160, 25),
                 Anchor = AnchorStyles.Top | AnchorStyles.Right,
                 FlatStyle = FlatStyle.Flat,
-                BackColor = Color.FromArgb(0, 150, 177),
-                ForeColor = Color.White,
+                BackColor = Color.FromArgb(235, 247, 244),
+                ForeColor = Color.FromArgb(15, 118, 110),
                 Font = new Font("Segoe UI", 10F, FontStyle.Bold),
                 Cursor = Cursors.Hand,
                 TabStop = false
             };
 
-            btnTranslateLogin.FlatAppearance.BorderSize = 0;
+            btnTranslateLogin.FlatAppearance.BorderSize = 1;
+            btnTranslateLogin.FlatAppearance.BorderColor = Color.FromArgb(203, 225, 224);
+            btnTranslateLogin.FlatAppearance.MouseOverBackColor = Color.FromArgb(215, 239, 235);
+            btnTranslateLogin.UseVisualStyleBackColor = false;
 
             btnTranslateLogin.Click += (s, e) =>
             {
@@ -87,14 +90,18 @@ namespace Clinic.Login
         {
             // Translate login form controls
             LoginRegistrationLanguage.Apply(this);
-            
+
             bool arabic = TranslationClass.IsArabic;
             LocalizationManager.SetLanguage(arabic ? "ar" : "en");
             // Language toggle button
+            if (btnTranslateLogin == null) return;
             btnTranslateLogin.Text = arabic
                 ? "English"
-                : "◉ Translate";
+                : "العربية";
 
+            lblUserCaption.Text = arabic ? "اسم المستخدم" : "Username";
+            lblPasswordCaption.Text = arabic ? "كلمة المرور" : "Password";
+            lblUserCaption.TextAlign = lblPasswordCaption.TextAlign = arabic ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft;
             // Username input direction
             txtUserName.RightToLeft = arabic
                 ? RightToLeft.Yes
@@ -105,10 +112,15 @@ namespace Clinic.Login
 
             // Label alignment
 
-            lblLoginTitle.TextAlign = ContentAlignment.MiddleCenter;
-            lblSubtitle.TextAlign = ContentAlignment.MiddleCenter;
+            lblLoginTitle.Text = arabic ? "مرحباً بعودتك" : "Welcome back";
+            lblLoginTitle.TextAlign = arabic ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft;
+            lblSubtitle.TextAlign = arabic ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft;
 
             // Refresh custom-painted buttons
+            lblEye.Text = "";
+            lblEye.Invalidate();
+            ((ClinicQualityPictureBox)pictureBox2).ArabicQuote = arabic;
+            pictureBox2.Invalidate();
             btnLogin.Invalidate();
             btnRegister.Invalidate();
         }
@@ -122,49 +134,33 @@ namespace Clinic.Login
 
         private void ApplyVisualEffects()
         {
-            leftPanel.Paint += (s, e) =>
-            {
-                Rectangle r = leftPanel.ClientRectangle;
-                if (r.Width == 0 || r.Height == 0) return;
-                using (var brush = new LinearGradientBrush(r, Color.FromArgb(0, 80, 103), Color.FromArgb(0, 29, 54), 90f))
-                    e.Graphics.FillRectangle(brush, r);
-            };
-            rightPanel.Paint += (s, e) =>
-            {
-                Rectangle r = rightPanel.ClientRectangle;
-                if (r.Width == 0 || r.Height == 0) return;
-                using (var brush = new LinearGradientBrush(r, Color.FromArgb(195, 239, 251), Color.FromArgb(248, 252, 255), 25f))
-                    e.Graphics.FillRectangle(brush, r);
-                using (var brush = new LinearGradientBrush(new Rectangle(0, 0, 80, Math.Max(1, r.Height)),
-                    Color.FromArgb(0, 188, 194), Color.FromArgb(156, 230, 240), 0f))
-                    e.Graphics.FillRectangle(brush, 0, 0, 80, r.Height);
-            };
-            loginCard.Paint += (s, e) =>
+            lblForgot.Cursor = Cursors.Hand;
+            txtUserName.Enter += (sender, args) => { userField.BorderColor = Color.FromArgb(12, 119, 132); userField.Invalidate(); };
+            txtUserName.Leave += (sender, args) => { userField.BorderColor = Color.FromArgb(160, 178, 191); userField.Invalidate(); };
+            txtPassword.Enter += (sender, args) => { passwordField.BorderColor = Color.FromArgb(12, 119, 132); passwordField.Invalidate(); };
+            txtPassword.Leave += (sender, args) => { passwordField.BorderColor = Color.FromArgb(160, 178, 191); passwordField.Invalidate(); };
+            pictureBox2.BringToFront();
+            txtUserName.Top = (userField.Height - txtUserName.Height) / 2;
+            txtPassword.Top = (passwordField.Height - txtPassword.Height) / 2;
+            lblLoginTitle.UseCompatibleTextRendering = false;
+            lblSubtitle.UseCompatibleTextRendering = false;
+            lblUserCaption.UseCompatibleTextRendering = false;
+            lblPasswordCaption.UseCompatibleTextRendering = false;
+            lblEye.Text = "";
+            lblEye.Paint += (sender, e) =>
             {
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                using (var p = RoundedPath(new Rectangle(1, 1, loginCard.Width - 3, loginCard.Height - 3), 28))
-                using (var pen = new Pen(Color.FromArgb(218, 239, 248))) e.Graphics.DrawPath(pen, p);
-            };
-            foreach (Panel p in new[] { userField, passwordField })
-                p.Paint += (s, e) =>
+                int x = lblEye.Width / 2, y = lblEye.Height / 2;
+                using (var pen = new Pen(Color.FromArgb(86, 112, 135), 1.7f))
+                using (var path = new GraphicsPath())
                 {
-                    e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                    using (var path = RoundedPath(new Rectangle(1, 1, p.Width - 3, p.Height - 3), 12))
-                    using (var pen = new Pen(Color.FromArgb(174, 217, 235), 1.5f)) e.Graphics.DrawPath(pen, path);
-                };
-            btnLogin.Paint += (s, e) =>
-            {
-                Rectangle r = btnLogin.ClientRectangle;
-                if (r.Width == 0 || r.Height == 0) return;
-                using (var brush = new LinearGradientBrush(r, Color.FromArgb(0, 195, 168), Color.FromArgb(0, 69, 189), 0f))
-                    e.Graphics.FillRectangle(brush, r);
-                TextRenderer.DrawText(e.Graphics, btnLogin.Text, btnLogin.Font, r, Color.White,
-                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+                    path.AddBezier(x - 10, y, x - 4, y - 9, x + 4, y - 9, x + 10, y);
+                    path.AddBezier(x + 10, y, x + 4, y + 9, x - 4, y + 9, x - 10, y);
+                    e.Graphics.DrawPath(pen, path);
+                    e.Graphics.DrawEllipse(pen, x - 3, y - 3, 6, 6);
+                    if (txtPassword.UseSystemPasswordChar) e.Graphics.DrawLine(pen, x - 10, y + 8, x + 10, y - 8);
+                }
             };
-            btnLogin.MouseEnter += (s, e) => btnLogin.Invalidate();
-            btnLogin.MouseLeave += (s, e) => btnLogin.Invalidate();
-            lblForgot.Cursor = Cursors.Hand;
-            // No recovery workflow exists in the supplied code; do not invent one.
         }
 
         private static GraphicsPath RoundedPath(Rectangle r, int radius)
@@ -275,7 +271,8 @@ namespace Clinic.Login
         private void lblEye_Click(object sender, EventArgs e)
         {
             txtPassword.UseSystemPasswordChar = !txtPassword.UseSystemPasswordChar;
-            lblEye.Text = txtPassword.UseSystemPasswordChar ? "◉" : "◎";
+            lblEye.Text = "";
+            lblEye.Invalidate();
         }
 
         private void btnRegister_Click(object sender, EventArgs e)
@@ -389,6 +386,7 @@ namespace Clinic.Login
             finally
             {
                 this.ResumeLayout(true);
+                ApplyLoginLanguage();
             }
         }
         private void frmLogin_Load(object sender, EventArgs e)

@@ -543,6 +543,16 @@ namespace Clinic.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Bitmap.
         /// </summary>
+        public static System.Drawing.Bitmap ClinicLoginPhoto {
+            get {
+                object obj = ResourceManager.GetObject("ClinicLoginPhoto", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
         public static System.Drawing.Bitmap ClinicWallpaper {
             get {
                 object obj = ResourceManager.GetObject("ClinicWallpaper", resourceCulture);

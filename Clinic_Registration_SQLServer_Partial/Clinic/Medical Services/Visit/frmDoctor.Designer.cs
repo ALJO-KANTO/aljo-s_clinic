@@ -69,6 +69,9 @@
             this.pictureBox14 = new System.Windows.Forms.PictureBox();
             this.pictureBox7 = new System.Windows.Forms.PictureBox();
             this.pictureBox6 = new System.Windows.Forms.PictureBox();
+            this.btnClose = new System.Windows.Forms.Button();
+            this.btnPostpone = new System.Windows.Forms.Button();
+            this.panel3 = new System.Windows.Forms.Panel();
             this.tcVisitInfo = new Clinic.Medical_Services.Visit.DoctorWorkspaceTabControl();
             this.tpVisitInfo = new System.Windows.Forms.TabPage();
             this.pnlVisitInfo = new System.Windows.Forms.Panel();
@@ -135,9 +138,6 @@
             this.lblLabTests = new System.Windows.Forms.Label();
             this.lstTests = new System.Windows.Forms.CheckedListBox();
             this.lblSelected = new System.Windows.Forms.Label();
-            this.btnClose = new System.Windows.Forms.Button();
-            this.btnPostpone = new System.Windows.Forms.Button();
-            this.panel3 = new System.Windows.Forms.Panel();
             this.pnlWaittingList = new System.Windows.Forms.Panel();
             this.docQueueLayout = new System.Windows.Forms.TableLayoutPanel();
             this.docQueueHeader = new System.Windows.Forms.TableLayoutPanel();
@@ -168,10 +168,10 @@
             this.label24 = new System.Windows.Forms.Label();
             this.lblTitle = new System.Windows.Forms.Label();
             this.lbDate = new System.Windows.Forms.Label();
+            this.btnExit = new System.Windows.Forms.Button();
             this.timer1 = new System.Windows.Forms.Timer(this.components);
             this.timer2 = new System.Windows.Forms.Timer(this.components);
             this.errorProvider1 = new System.Windows.Forms.ErrorProvider(this.components);
-            this.btnExit = new System.Windows.Forms.Button();
             this.gpPatientInfo.SuspendLayout();
             this.docPatientLayout.SuspendLayout();
             this.docPatientCard.SuspendLayout();
@@ -191,6 +191,7 @@
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox14)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox7)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox6)).BeginInit();
+            this.panel3.SuspendLayout();
             this.tcVisitInfo.SuspendLayout();
             this.tpVisitInfo.SuspendLayout();
             this.pnlVisitInfo.SuspendLayout();
@@ -220,7 +221,6 @@
             this.tpLabTestInfo.SuspendLayout();
             this.pnlLabTestInfo.SuspendLayout();
             this.docLabLayout.SuspendLayout();
-            this.panel3.SuspendLayout();
             this.pnlWaittingList.SuspendLayout();
             this.docQueueLayout.SuspendLayout();
             this.docQueueHeader.SuspendLayout();
@@ -258,8 +258,8 @@
             this.gpPatientInfo.Controls.Add(this.pictureBox6);
             this.gpPatientInfo.Dock = System.Windows.Forms.DockStyle.Top;
             this.gpPatientInfo.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
-            this.gpPatientInfo.ForeColor = System.Drawing.Color.FromArgb(63, 48, 112);
-            this.gpPatientInfo.Location = new System.Drawing.Point(12, 84);
+            this.gpPatientInfo.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(63)))), ((int)(((byte)(48)))), ((int)(((byte)(112)))));
+            this.gpPatientInfo.Location = new System.Drawing.Point(10, 78);
             this.gpPatientInfo.Name = "gpPatientInfo";
             this.gpPatientInfo.Padding = new System.Windows.Forms.Padding(6, 3, 6, 6);
             this.gpPatientInfo.Size = new System.Drawing.Size(1320, 114);
@@ -286,12 +286,12 @@
             this.docPatientLayout.Padding = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.docPatientLayout.RowCount = 1;
             this.docPatientLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.docPatientLayout.Size = new System.Drawing.Size(1304, 84);
+            this.docPatientLayout.Size = new System.Drawing.Size(1308, 82);
             this.docPatientLayout.TabIndex = 0;
             // 
             // docPatientCard
             // 
-            this.docPatientCard.BackColor = System.Drawing.Color.FromArgb(255, 255, 255);
+            this.docPatientCard.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.docPatientCard.ColumnCount = 1;
             this.docPatientCard.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.docPatientCard.Controls.Add(this.label5, 0, 0);
@@ -306,7 +306,7 @@
             this.docPatientCard.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
             this.docPatientCard.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 30F));
             this.docPatientCard.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 24F));
-            this.docPatientCard.Size = new System.Drawing.Size(316, 81);
+            this.docPatientCard.Size = new System.Drawing.Size(317, 79);
             this.docPatientCard.TabIndex = 0;
             // 
             // label5
@@ -314,11 +314,11 @@
             this.label5.AutoEllipsis = true;
             this.label5.Dock = System.Windows.Forms.DockStyle.Fill;
             this.label5.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.label5.ForeColor = System.Drawing.Color.FromArgb(63, 48, 112);
+            this.label5.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(63)))), ((int)(((byte)(48)))), ((int)(((byte)(112)))));
             this.label5.Location = new System.Drawing.Point(14, 2);
             this.label5.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.label5.Name = "label5";
-            this.label5.Size = new System.Drawing.Size(290, 20);
+            this.label5.Size = new System.Drawing.Size(291, 20);
             this.label5.TabIndex = 0;
             this.label5.Text = "Patient ID";
             this.label5.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -328,27 +328,27 @@
             this.lblPatientID.AutoEllipsis = true;
             this.lblPatientID.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lblPatientID.Font = new System.Drawing.Font("Segoe UI", 15F, System.Drawing.FontStyle.Bold);
-            this.lblPatientID.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
+            this.lblPatientID.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
             this.lblPatientID.Location = new System.Drawing.Point(14, 22);
             this.lblPatientID.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblPatientID.Name = "lblPatientID";
-            this.lblPatientID.Size = new System.Drawing.Size(290, 30);
+            this.lblPatientID.Size = new System.Drawing.Size(291, 30);
             this.lblPatientID.TabIndex = 1;
             this.lblPatientID.Text = "[???]";
             this.lblPatientID.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // llPatientInfo
             // 
-            this.llPatientInfo.ActiveLinkColor = System.Drawing.Color.FromArgb(28, 39, 53);
+            this.llPatientInfo.ActiveLinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
             this.llPatientInfo.AutoEllipsis = true;
             this.llPatientInfo.Dock = System.Windows.Forms.DockStyle.Fill;
             this.llPatientInfo.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-            this.llPatientInfo.ForeColor = System.Drawing.Color.FromArgb(0, 111, 112);
-            this.llPatientInfo.LinkColor = System.Drawing.Color.FromArgb(0, 111, 112);
+            this.llPatientInfo.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(111)))), ((int)(((byte)(112)))));
+            this.llPatientInfo.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(111)))), ((int)(((byte)(112)))));
             this.llPatientInfo.Location = new System.Drawing.Point(14, 52);
             this.llPatientInfo.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.llPatientInfo.Name = "llPatientInfo";
-            this.llPatientInfo.Size = new System.Drawing.Size(290, 29);
+            this.llPatientInfo.Size = new System.Drawing.Size(291, 27);
             this.llPatientInfo.TabIndex = 2;
             this.llPatientInfo.TabStop = true;
             this.llPatientInfo.Text = "Patient details";
@@ -357,14 +357,14 @@
             // 
             // docDoctorCard
             // 
-            this.docDoctorCard.BackColor = System.Drawing.Color.FromArgb(255, 255, 255);
+            this.docDoctorCard.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.docDoctorCard.ColumnCount = 1;
             this.docDoctorCard.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.docDoctorCard.Controls.Add(this.label7, 0, 0);
             this.docDoctorCard.Controls.Add(this.lblDoctorID, 0, 1);
             this.docDoctorCard.Controls.Add(this.llDoctorInfo, 0, 2);
             this.docDoctorCard.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.docDoctorCard.Location = new System.Drawing.Point(332, 1);
+            this.docDoctorCard.Location = new System.Drawing.Point(333, 1);
             this.docDoctorCard.Margin = new System.Windows.Forms.Padding(4, 1, 4, 2);
             this.docDoctorCard.Name = "docDoctorCard";
             this.docDoctorCard.Padding = new System.Windows.Forms.Padding(10, 2, 8, 0);
@@ -372,7 +372,7 @@
             this.docDoctorCard.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
             this.docDoctorCard.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 30F));
             this.docDoctorCard.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 24F));
-            this.docDoctorCard.Size = new System.Drawing.Size(316, 81);
+            this.docDoctorCard.Size = new System.Drawing.Size(317, 79);
             this.docDoctorCard.TabIndex = 1;
             // 
             // label7
@@ -380,11 +380,11 @@
             this.label7.AutoEllipsis = true;
             this.label7.Dock = System.Windows.Forms.DockStyle.Fill;
             this.label7.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.label7.ForeColor = System.Drawing.Color.FromArgb(63, 48, 112);
+            this.label7.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(63)))), ((int)(((byte)(48)))), ((int)(((byte)(112)))));
             this.label7.Location = new System.Drawing.Point(14, 2);
             this.label7.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.label7.Name = "label7";
-            this.label7.Size = new System.Drawing.Size(290, 20);
+            this.label7.Size = new System.Drawing.Size(291, 20);
             this.label7.TabIndex = 0;
             this.label7.Text = "Doctor ID";
             this.label7.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -394,27 +394,27 @@
             this.lblDoctorID.AutoEllipsis = true;
             this.lblDoctorID.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lblDoctorID.Font = new System.Drawing.Font("Segoe UI", 15F, System.Drawing.FontStyle.Bold);
-            this.lblDoctorID.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
+            this.lblDoctorID.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
             this.lblDoctorID.Location = new System.Drawing.Point(14, 22);
             this.lblDoctorID.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblDoctorID.Name = "lblDoctorID";
-            this.lblDoctorID.Size = new System.Drawing.Size(290, 30);
+            this.lblDoctorID.Size = new System.Drawing.Size(291, 30);
             this.lblDoctorID.TabIndex = 1;
             this.lblDoctorID.Text = "[???]";
             this.lblDoctorID.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // llDoctorInfo
             // 
-            this.llDoctorInfo.ActiveLinkColor = System.Drawing.Color.FromArgb(28, 39, 53);
+            this.llDoctorInfo.ActiveLinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
             this.llDoctorInfo.AutoEllipsis = true;
             this.llDoctorInfo.Dock = System.Windows.Forms.DockStyle.Fill;
             this.llDoctorInfo.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-            this.llDoctorInfo.ForeColor = System.Drawing.Color.FromArgb(0, 111, 112);
-            this.llDoctorInfo.LinkColor = System.Drawing.Color.FromArgb(0, 111, 112);
+            this.llDoctorInfo.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(111)))), ((int)(((byte)(112)))));
+            this.llDoctorInfo.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(111)))), ((int)(((byte)(112)))));
             this.llDoctorInfo.Location = new System.Drawing.Point(14, 52);
             this.llDoctorInfo.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.llDoctorInfo.Name = "llDoctorInfo";
-            this.llDoctorInfo.Size = new System.Drawing.Size(290, 29);
+            this.llDoctorInfo.Size = new System.Drawing.Size(291, 27);
             this.llDoctorInfo.TabIndex = 2;
             this.llDoctorInfo.TabStop = true;
             this.llDoctorInfo.Text = "Doctor details";
@@ -423,13 +423,13 @@
             // 
             // docAppointmentCard
             // 
-            this.docAppointmentCard.BackColor = System.Drawing.Color.FromArgb(255, 255, 255);
+            this.docAppointmentCard.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.docAppointmentCard.ColumnCount = 1;
             this.docAppointmentCard.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.docAppointmentCard.Controls.Add(this.label3, 0, 0);
             this.docAppointmentCard.Controls.Add(this.lblAppointmentID, 0, 1);
             this.docAppointmentCard.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.docAppointmentCard.Location = new System.Drawing.Point(656, 1);
+            this.docAppointmentCard.Location = new System.Drawing.Point(658, 1);
             this.docAppointmentCard.Margin = new System.Windows.Forms.Padding(4, 1, 4, 2);
             this.docAppointmentCard.Name = "docAppointmentCard";
             this.docAppointmentCard.Padding = new System.Windows.Forms.Padding(10, 2, 8, 0);
@@ -437,7 +437,7 @@
             this.docAppointmentCard.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
             this.docAppointmentCard.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 30F));
             this.docAppointmentCard.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 24F));
-            this.docAppointmentCard.Size = new System.Drawing.Size(316, 81);
+            this.docAppointmentCard.Size = new System.Drawing.Size(317, 79);
             this.docAppointmentCard.TabIndex = 2;
             // 
             // label3
@@ -445,11 +445,11 @@
             this.label3.AutoEllipsis = true;
             this.label3.Dock = System.Windows.Forms.DockStyle.Fill;
             this.label3.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.label3.ForeColor = System.Drawing.Color.FromArgb(63, 48, 112);
+            this.label3.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(63)))), ((int)(((byte)(48)))), ((int)(((byte)(112)))));
             this.label3.Location = new System.Drawing.Point(14, 2);
             this.label3.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.label3.Name = "label3";
-            this.label3.Size = new System.Drawing.Size(290, 20);
+            this.label3.Size = new System.Drawing.Size(291, 20);
             this.label3.TabIndex = 0;
             this.label3.Text = "Appointment ID";
             this.label3.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -459,24 +459,24 @@
             this.lblAppointmentID.AutoEllipsis = true;
             this.lblAppointmentID.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lblAppointmentID.Font = new System.Drawing.Font("Segoe UI", 15F, System.Drawing.FontStyle.Bold);
-            this.lblAppointmentID.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
+            this.lblAppointmentID.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
             this.lblAppointmentID.Location = new System.Drawing.Point(14, 22);
             this.lblAppointmentID.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblAppointmentID.Name = "lblAppointmentID";
-            this.lblAppointmentID.Size = new System.Drawing.Size(290, 30);
+            this.lblAppointmentID.Size = new System.Drawing.Size(291, 30);
             this.lblAppointmentID.TabIndex = 1;
             this.lblAppointmentID.Text = "[???]";
             this.lblAppointmentID.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // docVisitCard
             // 
-            this.docVisitCard.BackColor = System.Drawing.Color.FromArgb(255, 255, 255);
+            this.docVisitCard.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.docVisitCard.ColumnCount = 1;
             this.docVisitCard.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.docVisitCard.Controls.Add(this.label1, 0, 0);
             this.docVisitCard.Controls.Add(this.lblVisitID, 0, 1);
             this.docVisitCard.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.docVisitCard.Location = new System.Drawing.Point(980, 1);
+            this.docVisitCard.Location = new System.Drawing.Point(983, 1);
             this.docVisitCard.Margin = new System.Windows.Forms.Padding(4, 1, 4, 2);
             this.docVisitCard.Name = "docVisitCard";
             this.docVisitCard.Padding = new System.Windows.Forms.Padding(10, 2, 8, 0);
@@ -484,7 +484,7 @@
             this.docVisitCard.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
             this.docVisitCard.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 30F));
             this.docVisitCard.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 24F));
-            this.docVisitCard.Size = new System.Drawing.Size(316, 81);
+            this.docVisitCard.Size = new System.Drawing.Size(317, 79);
             this.docVisitCard.TabIndex = 3;
             // 
             // label1
@@ -492,11 +492,11 @@
             this.label1.AutoEllipsis = true;
             this.label1.Dock = System.Windows.Forms.DockStyle.Fill;
             this.label1.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.label1.ForeColor = System.Drawing.Color.FromArgb(63, 48, 112);
+            this.label1.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(63)))), ((int)(((byte)(48)))), ((int)(((byte)(112)))));
             this.label1.Location = new System.Drawing.Point(14, 2);
             this.label1.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.label1.Name = "label1";
-            this.label1.Size = new System.Drawing.Size(290, 20);
+            this.label1.Size = new System.Drawing.Size(291, 20);
             this.label1.TabIndex = 0;
             this.label1.Text = "Visit ID";
             this.label1.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -506,11 +506,11 @@
             this.lblVisitID.AutoEllipsis = true;
             this.lblVisitID.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lblVisitID.Font = new System.Drawing.Font("Segoe UI", 15F, System.Drawing.FontStyle.Bold);
-            this.lblVisitID.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
+            this.lblVisitID.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
             this.lblVisitID.Location = new System.Drawing.Point(14, 22);
             this.lblVisitID.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblVisitID.Name = "lblVisitID";
-            this.lblVisitID.Size = new System.Drawing.Size(290, 30);
+            this.lblVisitID.Size = new System.Drawing.Size(291, 30);
             this.lblVisitID.TabIndex = 1;
             this.lblVisitID.Text = "[???]";
             this.lblVisitID.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -648,23 +648,76 @@
             this.pictureBox6.TabStop = false;
             this.pictureBox6.Visible = false;
             // 
+            // btnClose
+            // 
+            this.btnClose.AutoEllipsis = true;
+            this.btnClose.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
+            this.btnClose.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnClose.DialogResult = System.Windows.Forms.DialogResult.Cancel;
+            this.btnClose.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnClose.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(215)))), ((int)(((byte)(223)))), ((int)(((byte)(231)))));
+            this.btnClose.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(224)))), ((int)(((byte)(241)))), ((int)(((byte)(239)))));
+            this.btnClose.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnClose.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
+            this.btnClose.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
+            this.btnClose.Location = new System.Drawing.Point(1162, 7);
+            this.btnClose.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
+            this.btnClose.Name = "btnClose";
+            this.btnClose.Size = new System.Drawing.Size(150, 40);
+            this.btnClose.TabIndex = 2;
+            this.btnClose.Text = "Close";
+            this.btnClose.UseVisualStyleBackColor = false;
+            this.btnClose.Click += new System.EventHandler(this.btnClose_Click);
+            // 
+            // btnPostpone
+            // 
+            this.btnPostpone.AutoEllipsis = true;
+            this.btnPostpone.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(248)))), ((int)(((byte)(234)))));
+            this.btnPostpone.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnPostpone.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnPostpone.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(229)))), ((int)(((byte)(211)))), ((int)(((byte)(165)))));
+            this.btnPostpone.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(224)))), ((int)(((byte)(241)))), ((int)(((byte)(239)))));
+            this.btnPostpone.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnPostpone.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
+            this.btnPostpone.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(128)))), ((int)(((byte)(85)))), ((int)(((byte)(18)))));
+            this.btnPostpone.Location = new System.Drawing.Point(460, 3);
+            this.btnPostpone.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
+            this.btnPostpone.Name = "btnPostpone";
+            this.btnPostpone.Size = new System.Drawing.Size(220, 34);
+            this.btnPostpone.TabIndex = 2;
+            this.btnPostpone.Text = "Postpone";
+            this.btnPostpone.UseVisualStyleBackColor = false;
+            this.btnPostpone.Click += new System.EventHandler(this.btnPostpone_Click);
+            // 
+            // panel3
+            // 
+            this.panel3.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(242)))), ((int)(((byte)(245)))), ((int)(((byte)(248)))));
+            this.panel3.Controls.Add(this.tcVisitInfo);
+            this.panel3.Controls.Add(this.pnlWaittingList);
+            this.panel3.Controls.Add(this.pnlActions);
+            this.panel3.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.panel3.Location = new System.Drawing.Point(10, 192);
+            this.panel3.Name = "panel3";
+            this.panel3.Padding = new System.Windows.Forms.Padding(0, 8, 0, 0);
+            this.panel3.Size = new System.Drawing.Size(1320, 518);
+            this.panel3.TabIndex = 0;
+            // 
             // tcVisitInfo
             // 
-            this.tcVisitInfo.Appearance = System.Windows.Forms.TabAppearance.Normal;
             this.tcVisitInfo.Controls.Add(this.tpVisitInfo);
             this.tcVisitInfo.Controls.Add(this.tpServices);
             this.tcVisitInfo.Controls.Add(this.tpPrescriptionInfo);
             this.tcVisitInfo.Controls.Add(this.tpLabTestInfo);
             this.tcVisitInfo.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tcVisitInfo.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
-            this.tcVisitInfo.SizeMode = System.Windows.Forms.TabSizeMode.Fixed;
+            this.tcVisitInfo.HideNativeHeaders = false;
             this.tcVisitInfo.ItemSize = new System.Drawing.Size(110, 34);
             this.tcVisitInfo.Location = new System.Drawing.Point(430, 8);
-            this.tcVisitInfo.Multiline = false;
             this.tcVisitInfo.Name = "tcVisitInfo";
             this.tcVisitInfo.Padding = new System.Drawing.Point(8, 6);
             this.tcVisitInfo.SelectedIndex = 0;
-            this.tcVisitInfo.Size = new System.Drawing.Size(886, 434);
+            this.tcVisitInfo.Size = new System.Drawing.Size(890, 450);
+            this.tcVisitInfo.SizeMode = System.Windows.Forms.TabSizeMode.Fixed;
             this.tcVisitInfo.TabIndex = 0;
             // 
             // tpVisitInfo
@@ -672,10 +725,10 @@
             this.tpVisitInfo.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.tpVisitInfo.Controls.Add(this.pnlVisitInfo);
             this.tpVisitInfo.Controls.Add(this.panel7);
-            this.tpVisitInfo.Location = new System.Drawing.Point(4, 48);
+            this.tpVisitInfo.Location = new System.Drawing.Point(4, 38);
             this.tpVisitInfo.Name = "tpVisitInfo";
             this.tpVisitInfo.Padding = new System.Windows.Forms.Padding(6);
-            this.tpVisitInfo.Size = new System.Drawing.Size(879, 382);
+            this.tpVisitInfo.Size = new System.Drawing.Size(882, 408);
             this.tpVisitInfo.TabIndex = 0;
             this.tpVisitInfo.Text = "Consultation";
             // 
@@ -686,7 +739,7 @@
             this.pnlVisitInfo.Dock = System.Windows.Forms.DockStyle.Fill;
             this.pnlVisitInfo.Location = new System.Drawing.Point(6, 6);
             this.pnlVisitInfo.Name = "pnlVisitInfo";
-            this.pnlVisitInfo.Size = new System.Drawing.Size(867, 370);
+            this.pnlVisitInfo.Size = new System.Drawing.Size(870, 396);
             this.pnlVisitInfo.TabIndex = 0;
             // 
             // docConsultLayout
@@ -712,7 +765,7 @@
             this.docConsultLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 26F));
             this.docConsultLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
             this.docConsultLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 42F));
-            this.docConsultLayout.Size = new System.Drawing.Size(867, 370);
+            this.docConsultLayout.Size = new System.Drawing.Size(870, 396);
             this.docConsultLayout.TabIndex = 0;
             // 
             // groupBox1
@@ -721,12 +774,12 @@
             this.groupBox1.Controls.Add(this.docVitalSummary);
             this.groupBox1.Dock = System.Windows.Forms.DockStyle.Fill;
             this.groupBox1.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
-            this.groupBox1.ForeColor = System.Drawing.Color.FromArgb(63, 48, 112);
-            this.groupBox1.Location = new System.Drawing.Point(12, 4);
+            this.groupBox1.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(63)))), ((int)(((byte)(48)))), ((int)(((byte)(112)))));
+            this.groupBox1.Location = new System.Drawing.Point(10, 5);
             this.groupBox1.Margin = new System.Windows.Forms.Padding(2, 0, 2, 4);
             this.groupBox1.Name = "groupBox1";
             this.groupBox1.Padding = new System.Windows.Forms.Padding(4, 2, 4, 3);
-            this.groupBox1.Size = new System.Drawing.Size(843, 90);
+            this.groupBox1.Size = new System.Drawing.Size(850, 100);
             this.groupBox1.TabIndex = 0;
             this.groupBox1.TabStop = false;
             this.groupBox1.Text = "Recorded vitals";
@@ -749,12 +802,12 @@
             this.docVitalSummary.Name = "docVitalSummary";
             this.docVitalSummary.RowCount = 1;
             this.docVitalSummary.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.docVitalSummary.Size = new System.Drawing.Size(835, 62);
+            this.docVitalSummary.Size = new System.Drawing.Size(842, 72);
             this.docVitalSummary.TabIndex = 0;
             // 
             // docPulseCard
             // 
-            this.docPulseCard.BackColor = System.Drawing.Color.FromArgb(255, 255, 255);
+            this.docPulseCard.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.docPulseCard.ColumnCount = 1;
             this.docPulseCard.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.docPulseCard.Controls.Add(this.label23, 0, 0);
@@ -767,7 +820,7 @@
             this.docPulseCard.RowCount = 2;
             this.docPulseCard.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 22F));
             this.docPulseCard.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.docPulseCard.Size = new System.Drawing.Size(202, 62);
+            this.docPulseCard.Size = new System.Drawing.Size(204, 72);
             this.docPulseCard.TabIndex = 0;
             // 
             // label23
@@ -775,11 +828,11 @@
             this.label23.AutoEllipsis = true;
             this.label23.Dock = System.Windows.Forms.DockStyle.Fill;
             this.label23.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.label23.ForeColor = System.Drawing.Color.FromArgb(63, 48, 112);
+            this.label23.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(63)))), ((int)(((byte)(48)))), ((int)(((byte)(112)))));
             this.label23.Location = new System.Drawing.Point(10, 0);
             this.label23.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.label23.Name = "label23";
-            this.label23.Size = new System.Drawing.Size(182, 22);
+            this.label23.Size = new System.Drawing.Size(184, 22);
             this.label23.TabIndex = 0;
             this.label23.Text = "Pulse";
             this.label23.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -789,31 +842,31 @@
             this.lbPluse.AutoEllipsis = true;
             this.lbPluse.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lbPluse.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold);
-            this.lbPluse.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
+            this.lbPluse.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
             this.lbPluse.Location = new System.Drawing.Point(10, 22);
             this.lbPluse.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lbPluse.Name = "lbPluse";
-            this.lbPluse.Size = new System.Drawing.Size(182, 40);
+            this.lbPluse.Size = new System.Drawing.Size(184, 50);
             this.lbPluse.TabIndex = 1;
             this.lbPluse.Text = "[???] bpm";
             this.lbPluse.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // docTempCard
             // 
-            this.docTempCard.BackColor = System.Drawing.Color.FromArgb(255, 255, 255);
+            this.docTempCard.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.docTempCard.ColumnCount = 1;
             this.docTempCard.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.docTempCard.Controls.Add(this.label17, 0, 0);
             this.docTempCard.Controls.Add(this.lblTemp, 0, 1);
             this.docTempCard.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.docTempCard.Location = new System.Drawing.Point(211, 0);
+            this.docTempCard.Location = new System.Drawing.Point(213, 0);
             this.docTempCard.Margin = new System.Windows.Forms.Padding(3, 0, 3, 0);
             this.docTempCard.Name = "docTempCard";
             this.docTempCard.Padding = new System.Windows.Forms.Padding(6, 0, 6, 0);
             this.docTempCard.RowCount = 2;
             this.docTempCard.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 22F));
             this.docTempCard.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.docTempCard.Size = new System.Drawing.Size(202, 62);
+            this.docTempCard.Size = new System.Drawing.Size(204, 72);
             this.docTempCard.TabIndex = 1;
             // 
             // label17
@@ -821,11 +874,11 @@
             this.label17.AutoEllipsis = true;
             this.label17.Dock = System.Windows.Forms.DockStyle.Fill;
             this.label17.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.label17.ForeColor = System.Drawing.Color.FromArgb(63, 48, 112);
+            this.label17.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(63)))), ((int)(((byte)(48)))), ((int)(((byte)(112)))));
             this.label17.Location = new System.Drawing.Point(10, 0);
             this.label17.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.label17.Name = "label17";
-            this.label17.Size = new System.Drawing.Size(182, 22);
+            this.label17.Size = new System.Drawing.Size(184, 22);
             this.label17.TabIndex = 0;
             this.label17.Text = "Temperature";
             this.label17.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -835,31 +888,31 @@
             this.lblTemp.AutoEllipsis = true;
             this.lblTemp.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lblTemp.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold);
-            this.lblTemp.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
+            this.lblTemp.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
             this.lblTemp.Location = new System.Drawing.Point(10, 22);
             this.lblTemp.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblTemp.Name = "lblTemp";
-            this.lblTemp.Size = new System.Drawing.Size(182, 40);
+            this.lblTemp.Size = new System.Drawing.Size(184, 50);
             this.lblTemp.TabIndex = 1;
             this.lblTemp.Text = "[???] °C";
             this.lblTemp.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // docBPCard
             // 
-            this.docBPCard.BackColor = System.Drawing.Color.FromArgb(255, 255, 255);
+            this.docBPCard.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.docBPCard.ColumnCount = 1;
             this.docBPCard.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.docBPCard.Controls.Add(this.label18, 0, 0);
             this.docBPCard.Controls.Add(this.lbBP, 0, 1);
             this.docBPCard.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.docBPCard.Location = new System.Drawing.Point(419, 0);
+            this.docBPCard.Location = new System.Drawing.Point(423, 0);
             this.docBPCard.Margin = new System.Windows.Forms.Padding(3, 0, 3, 0);
             this.docBPCard.Name = "docBPCard";
             this.docBPCard.Padding = new System.Windows.Forms.Padding(6, 0, 6, 0);
             this.docBPCard.RowCount = 2;
             this.docBPCard.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 22F));
             this.docBPCard.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.docBPCard.Size = new System.Drawing.Size(202, 62);
+            this.docBPCard.Size = new System.Drawing.Size(204, 72);
             this.docBPCard.TabIndex = 2;
             // 
             // label18
@@ -867,11 +920,11 @@
             this.label18.AutoEllipsis = true;
             this.label18.Dock = System.Windows.Forms.DockStyle.Fill;
             this.label18.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.label18.ForeColor = System.Drawing.Color.FromArgb(63, 48, 112);
+            this.label18.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(63)))), ((int)(((byte)(48)))), ((int)(((byte)(112)))));
             this.label18.Location = new System.Drawing.Point(10, 0);
             this.label18.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.label18.Name = "label18";
-            this.label18.Size = new System.Drawing.Size(182, 22);
+            this.label18.Size = new System.Drawing.Size(184, 22);
             this.label18.TabIndex = 0;
             this.label18.Text = "Blood pressure";
             this.label18.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -881,31 +934,31 @@
             this.lbBP.AutoEllipsis = true;
             this.lbBP.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lbBP.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold);
-            this.lbBP.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
+            this.lbBP.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
             this.lbBP.Location = new System.Drawing.Point(10, 22);
             this.lbBP.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lbBP.Name = "lbBP";
-            this.lbBP.Size = new System.Drawing.Size(182, 40);
+            this.lbBP.Size = new System.Drawing.Size(184, 50);
             this.lbBP.TabIndex = 1;
             this.lbBP.Text = "[???] mmHg";
             this.lbBP.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // docWeightCard
             // 
-            this.docWeightCard.BackColor = System.Drawing.Color.FromArgb(255, 255, 255);
+            this.docWeightCard.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.docWeightCard.ColumnCount = 1;
             this.docWeightCard.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.docWeightCard.Controls.Add(this.label20, 0, 0);
             this.docWeightCard.Controls.Add(this.lbWeight, 0, 1);
             this.docWeightCard.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.docWeightCard.Location = new System.Drawing.Point(627, 0);
+            this.docWeightCard.Location = new System.Drawing.Point(633, 0);
             this.docWeightCard.Margin = new System.Windows.Forms.Padding(3, 0, 3, 0);
             this.docWeightCard.Name = "docWeightCard";
             this.docWeightCard.Padding = new System.Windows.Forms.Padding(6, 0, 6, 0);
             this.docWeightCard.RowCount = 2;
             this.docWeightCard.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 22F));
             this.docWeightCard.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.docWeightCard.Size = new System.Drawing.Size(205, 62);
+            this.docWeightCard.Size = new System.Drawing.Size(206, 72);
             this.docWeightCard.TabIndex = 3;
             // 
             // label20
@@ -913,11 +966,11 @@
             this.label20.AutoEllipsis = true;
             this.label20.Dock = System.Windows.Forms.DockStyle.Fill;
             this.label20.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.label20.ForeColor = System.Drawing.Color.FromArgb(63, 48, 112);
+            this.label20.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(63)))), ((int)(((byte)(48)))), ((int)(((byte)(112)))));
             this.label20.Location = new System.Drawing.Point(10, 0);
             this.label20.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.label20.Name = "label20";
-            this.label20.Size = new System.Drawing.Size(185, 22);
+            this.label20.Size = new System.Drawing.Size(186, 22);
             this.label20.TabIndex = 0;
             this.label20.Text = "Weight";
             this.label20.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -927,11 +980,11 @@
             this.lbWeight.AutoEllipsis = true;
             this.lbWeight.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lbWeight.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold);
-            this.lbWeight.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
+            this.lbWeight.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
             this.lbWeight.Location = new System.Drawing.Point(10, 22);
             this.lbWeight.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lbWeight.Name = "lbWeight";
-            this.lbWeight.Size = new System.Drawing.Size(185, 40);
+            this.lbWeight.Size = new System.Drawing.Size(186, 50);
             this.lbWeight.TabIndex = 1;
             this.lbWeight.Text = "[???] kg";
             this.lbWeight.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -941,11 +994,11 @@
             this.label12.AutoEllipsis = true;
             this.label12.Dock = System.Windows.Forms.DockStyle.Fill;
             this.label12.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
-            this.label12.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
-            this.label12.Location = new System.Drawing.Point(14, 98);
+            this.label12.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
+            this.label12.Location = new System.Drawing.Point(12, 109);
             this.label12.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.label12.Name = "label12";
-            this.label12.Size = new System.Drawing.Size(839, 26);
+            this.label12.Size = new System.Drawing.Size(846, 26);
             this.label12.TabIndex = 1;
             this.label12.Text = "Diagnosis";
             this.label12.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -955,13 +1008,13 @@
             this.txtDiagnosis.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.txtDiagnosis.Dock = System.Windows.Forms.DockStyle.Fill;
             this.txtDiagnosis.Font = new System.Drawing.Font("Segoe UI", 10F);
-            this.txtDiagnosis.Location = new System.Drawing.Point(14, 127);
+            this.txtDiagnosis.Location = new System.Drawing.Point(12, 138);
             this.txtDiagnosis.Margin = new System.Windows.Forms.Padding(4, 3, 4, 4);
             this.txtDiagnosis.MaxLength = 50;
             this.txtDiagnosis.Multiline = true;
             this.txtDiagnosis.Name = "txtDiagnosis";
             this.txtDiagnosis.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.txtDiagnosis.Size = new System.Drawing.Size(839, 80);
+            this.txtDiagnosis.Size = new System.Drawing.Size(846, 87);
             this.txtDiagnosis.TabIndex = 2;
             this.txtDiagnosis.Validating += new System.ComponentModel.CancelEventHandler(this.txtDiagnosis_Validating);
             // 
@@ -970,11 +1023,11 @@
             this.label4.AutoEllipsis = true;
             this.label4.Dock = System.Windows.Forms.DockStyle.Fill;
             this.label4.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
-            this.label4.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
-            this.label4.Location = new System.Drawing.Point(14, 211);
+            this.label4.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
+            this.label4.Location = new System.Drawing.Point(12, 229);
             this.label4.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.label4.Name = "label4";
-            this.label4.Size = new System.Drawing.Size(839, 26);
+            this.label4.Size = new System.Drawing.Size(846, 26);
             this.label4.TabIndex = 3;
             this.label4.Text = "Visit notes";
             this.label4.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -984,13 +1037,13 @@
             this.txtNotes.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.txtNotes.Dock = System.Windows.Forms.DockStyle.Fill;
             this.txtNotes.Font = new System.Drawing.Font("Segoe UI", 10F);
-            this.txtNotes.Location = new System.Drawing.Point(14, 240);
+            this.txtNotes.Location = new System.Drawing.Point(12, 258);
             this.txtNotes.Margin = new System.Windows.Forms.Padding(4, 3, 4, 4);
             this.txtNotes.MaxLength = 50;
             this.txtNotes.Multiline = true;
             this.txtNotes.Name = "txtNotes";
             this.txtNotes.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.txtNotes.Size = new System.Drawing.Size(839, 80);
+            this.txtNotes.Size = new System.Drawing.Size(846, 87);
             this.txtNotes.TabIndex = 4;
             // 
             // docConsultButtons
@@ -1001,30 +1054,29 @@
             this.docConsultButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 28F));
             this.docConsultButtons.Controls.Add(this.btnSaveVisit, 1, 0);
             this.docConsultButtons.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.docConsultButtons.Location = new System.Drawing.Point(10, 324);
+            this.docConsultButtons.Location = new System.Drawing.Point(8, 349);
             this.docConsultButtons.Margin = new System.Windows.Forms.Padding(0);
             this.docConsultButtons.Name = "docConsultButtons";
             this.docConsultButtons.RowCount = 1;
             this.docConsultButtons.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.docConsultButtons.Size = new System.Drawing.Size(847, 42);
+            this.docConsultButtons.Size = new System.Drawing.Size(854, 42);
             this.docConsultButtons.TabIndex = 5;
             // 
             // btnSaveVisit
             // 
             this.btnSaveVisit.AutoEllipsis = true;
-            this.btnSaveVisit.BackColor = System.Drawing.Color.FromArgb(0, 111, 112);
+            this.btnSaveVisit.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(111)))), ((int)(((byte)(112)))));
             this.btnSaveVisit.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnSaveVisit.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.btnSaveVisit.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(215, 223, 231);
-            this.btnSaveVisit.FlatAppearance.BorderSize = 1;
-            this.btnSaveVisit.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(0, 91, 93);
+            this.btnSaveVisit.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(215)))), ((int)(((byte)(223)))), ((int)(((byte)(231)))));
+            this.btnSaveVisit.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(91)))), ((int)(((byte)(93)))));
             this.btnSaveVisit.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnSaveVisit.Font = new System.Drawing.Font("Segoe UI Semibold", 10F, System.Drawing.FontStyle.Regular);
+            this.btnSaveVisit.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
             this.btnSaveVisit.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
-            this.btnSaveVisit.Location = new System.Drawing.Point(613, 3);
+            this.btnSaveVisit.Location = new System.Drawing.Point(618, 3);
             this.btnSaveVisit.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             this.btnSaveVisit.Name = "btnSaveVisit";
-            this.btnSaveVisit.Size = new System.Drawing.Size(230, 36);
+            this.btnSaveVisit.Size = new System.Drawing.Size(232, 36);
             this.btnSaveVisit.TabIndex = 0;
             this.btnSaveVisit.Text = "Next: Services";
             this.btnSaveVisit.UseVisualStyleBackColor = false;
@@ -1045,7 +1097,7 @@
             this.label16.AutoEllipsis = true;
             this.label16.Dock = System.Windows.Forms.DockStyle.Fill;
             this.label16.Font = new System.Drawing.Font("Segoe UI", 10F);
-            this.label16.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
+            this.label16.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
             this.label16.Location = new System.Drawing.Point(0, 0);
             this.label16.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.label16.Name = "label16";
@@ -1059,7 +1111,7 @@
             this.lbVisitID.AutoEllipsis = true;
             this.lbVisitID.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lbVisitID.Font = new System.Drawing.Font("Segoe UI", 10F);
-            this.lbVisitID.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
+            this.lbVisitID.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
             this.lbVisitID.Location = new System.Drawing.Point(0, 0);
             this.lbVisitID.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lbVisitID.Name = "lbVisitID";
@@ -1073,10 +1125,10 @@
             this.tpServices.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.tpServices.Controls.Add(this.pnlServicesInfo);
             this.tpServices.Controls.Add(this.panel5);
-            this.tpServices.Location = new System.Drawing.Point(4, 48);
+            this.tpServices.Location = new System.Drawing.Point(4, 38);
             this.tpServices.Name = "tpServices";
             this.tpServices.Padding = new System.Windows.Forms.Padding(6);
-            this.tpServices.Size = new System.Drawing.Size(878, 382);
+            this.tpServices.Size = new System.Drawing.Size(882, 408);
             this.tpServices.TabIndex = 1;
             this.tpServices.Text = "Services";
             // 
@@ -1087,7 +1139,7 @@
             this.pnlServicesInfo.Dock = System.Windows.Forms.DockStyle.Fill;
             this.pnlServicesInfo.Location = new System.Drawing.Point(6, 6);
             this.pnlServicesInfo.Name = "pnlServicesInfo";
-            this.pnlServicesInfo.Size = new System.Drawing.Size(866, 370);
+            this.pnlServicesInfo.Size = new System.Drawing.Size(870, 396);
             this.pnlServicesInfo.TabIndex = 0;
             // 
             // docServiceLayout
@@ -1109,7 +1161,7 @@
             this.docServiceLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 42F));
             this.docServiceLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.docServiceLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 42F));
-            this.docServiceLayout.Size = new System.Drawing.Size(866, 370);
+            this.docServiceLayout.Size = new System.Drawing.Size(870, 396);
             this.docServiceLayout.TabIndex = 0;
             // 
             // docServiceInputs
@@ -1134,7 +1186,7 @@
             this.docServiceInputs.RowCount = 2;
             this.docServiceInputs.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 25F));
             this.docServiceInputs.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 42F));
-            this.docServiceInputs.Size = new System.Drawing.Size(846, 70);
+            this.docServiceInputs.Size = new System.Drawing.Size(850, 70);
             this.docServiceInputs.TabIndex = 0;
             // 
             // lbServeces
@@ -1143,11 +1195,11 @@
             this.docServiceInputs.SetColumnSpan(this.lbServeces, 2);
             this.lbServeces.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lbServeces.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
-            this.lbServeces.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
+            this.lbServeces.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
             this.lbServeces.Location = new System.Drawing.Point(4, 0);
             this.lbServeces.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lbServeces.Name = "lbServeces";
-            this.lbServeces.Size = new System.Drawing.Size(499, 25);
+            this.lbServeces.Size = new System.Drawing.Size(502, 25);
             this.lbServeces.TabIndex = 0;
             this.lbServeces.Text = "Service";
             this.lbServeces.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -1157,11 +1209,11 @@
             this.lbQuality.AutoEllipsis = true;
             this.lbQuality.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lbQuality.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
-            this.lbQuality.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
-            this.lbQuality.Location = new System.Drawing.Point(511, 0);
+            this.lbQuality.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
+            this.lbQuality.Location = new System.Drawing.Point(514, 0);
             this.lbQuality.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lbQuality.Name = "lbQuality";
-            this.lbQuality.Size = new System.Drawing.Size(144, 25);
+            this.lbQuality.Size = new System.Drawing.Size(145, 25);
             this.lbQuality.TabIndex = 1;
             this.lbQuality.Text = "Quantity";
             this.lbQuality.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -1171,8 +1223,8 @@
             this.label8.AutoEllipsis = true;
             this.label8.Dock = System.Windows.Forms.DockStyle.Fill;
             this.label8.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
-            this.label8.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
-            this.label8.Location = new System.Drawing.Point(663, 0);
+            this.label8.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
+            this.label8.Location = new System.Drawing.Point(667, 0);
             this.label8.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.label8.Name = "label8";
             this.label8.Size = new System.Drawing.Size(179, 25);
@@ -1189,7 +1241,7 @@
             this.cmbServices.Location = new System.Drawing.Point(4, 28);
             this.cmbServices.Margin = new System.Windows.Forms.Padding(4, 3, 4, 4);
             this.cmbServices.Name = "cmbServices";
-            this.cmbServices.Size = new System.Drawing.Size(398, 31);
+            this.cmbServices.Size = new System.Drawing.Size(400, 31);
             this.cmbServices.TabIndex = 3;
             // 
             // btnNewService
@@ -1197,16 +1249,15 @@
             this.btnNewService.AutoEllipsis = true;
             this.btnNewService.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.btnNewService.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnNewService.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.btnNewService.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(215, 223, 231);
+            this.btnNewService.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(215)))), ((int)(((byte)(223)))), ((int)(((byte)(231)))));
             this.btnNewService.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(224)))), ((int)(((byte)(241)))), ((int)(((byte)(239)))));
             this.btnNewService.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnNewService.Font = new System.Drawing.Font("Segoe UI Semibold", 10F, System.Drawing.FontStyle.Regular);
-            this.btnNewService.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
-            this.btnNewService.Location = new System.Drawing.Point(410, 28);
+            this.btnNewService.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
+            this.btnNewService.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
+            this.btnNewService.Location = new System.Drawing.Point(412, 28);
             this.btnNewService.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             this.btnNewService.Name = "btnNewService";
-            this.btnNewService.Size = new System.Drawing.Size(93, 39);
+            this.btnNewService.Size = new System.Drawing.Size(93, 30);
             this.btnNewService.TabIndex = 4;
             this.btnNewService.Text = "New";
             this.btnNewService.UseVisualStyleBackColor = false;
@@ -1216,7 +1267,7 @@
             // 
             this.nudQuality.Dock = System.Windows.Forms.DockStyle.Fill;
             this.nudQuality.Font = new System.Drawing.Font("Segoe UI", 10F);
-            this.nudQuality.Location = new System.Drawing.Point(511, 28);
+            this.nudQuality.Location = new System.Drawing.Point(514, 28);
             this.nudQuality.Margin = new System.Windows.Forms.Padding(4, 3, 4, 4);
             this.nudQuality.Minimum = new decimal(new int[] {
             1,
@@ -1224,7 +1275,7 @@
             0,
             0});
             this.nudQuality.Name = "nudQuality";
-            this.nudQuality.Size = new System.Drawing.Size(144, 30);
+            this.nudQuality.Size = new System.Drawing.Size(145, 30);
             this.nudQuality.TabIndex = 5;
             this.nudQuality.Value = new decimal(new int[] {
             1,
@@ -1237,7 +1288,7 @@
             this.txtDiscount.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.txtDiscount.Dock = System.Windows.Forms.DockStyle.Fill;
             this.txtDiscount.Font = new System.Drawing.Font("Segoe UI", 10F);
-            this.txtDiscount.Location = new System.Drawing.Point(663, 28);
+            this.txtDiscount.Location = new System.Drawing.Point(667, 28);
             this.txtDiscount.Margin = new System.Windows.Forms.Padding(4, 3, 4, 4);
             this.txtDiscount.MaxLength = 50;
             this.txtDiscount.Name = "txtDiscount";
@@ -1260,25 +1311,24 @@
             this.docServiceButtons.Name = "docServiceButtons";
             this.docServiceButtons.RowCount = 1;
             this.docServiceButtons.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.docServiceButtons.Size = new System.Drawing.Size(846, 42);
+            this.docServiceButtons.Size = new System.Drawing.Size(850, 42);
             this.docServiceButtons.TabIndex = 1;
             // 
             // btnAddService
             // 
             this.btnAddService.AutoEllipsis = true;
-            this.btnAddService.BackColor = System.Drawing.Color.FromArgb(0, 111, 112);
+            this.btnAddService.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(111)))), ((int)(((byte)(112)))));
             this.btnAddService.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnAddService.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.btnAddService.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(215, 223, 231);
-            this.btnAddService.FlatAppearance.BorderSize = 1;
-            this.btnAddService.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(0, 91, 93);
+            this.btnAddService.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(215)))), ((int)(((byte)(223)))), ((int)(((byte)(231)))));
+            this.btnAddService.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(91)))), ((int)(((byte)(93)))));
             this.btnAddService.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnAddService.Font = new System.Drawing.Font("Segoe UI Semibold", 10F, System.Drawing.FontStyle.Regular);
+            this.btnAddService.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
             this.btnAddService.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
-            this.btnAddService.Location = new System.Drawing.Point(613, 3);
+            this.btnAddService.Location = new System.Drawing.Point(616, 3);
             this.btnAddService.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             this.btnAddService.Name = "btnAddService";
-            this.btnAddService.Size = new System.Drawing.Size(229, 36);
+            this.btnAddService.Size = new System.Drawing.Size(230, 36);
             this.btnAddService.TabIndex = 0;
             this.btnAddService.Text = "Add service +";
             this.btnAddService.UseVisualStyleBackColor = false;
@@ -1289,35 +1339,35 @@
             this.dgvServices.AllowUserToAddRows = false;
             this.dgvServices.AllowUserToDeleteRows = false;
             this.dgvServices.AllowUserToResizeRows = false;
-            dataGridViewCellStyle1.BackColor = System.Drawing.Color.FromArgb(250, 252, 253);
+            dataGridViewCellStyle1.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(250)))), ((int)(((byte)(252)))), ((int)(((byte)(253)))));
             this.dgvServices.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
             this.dgvServices.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
-            this.dgvServices.BackgroundColor = System.Drawing.Color.FromArgb(255, 255, 255);
+            this.dgvServices.BackgroundColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.dgvServices.BorderStyle = System.Windows.Forms.BorderStyle.None;
             this.dgvServices.CellBorderStyle = System.Windows.Forms.DataGridViewCellBorderStyle.SingleHorizontal;
             this.dgvServices.ColumnHeadersBorderStyle = System.Windows.Forms.DataGridViewHeaderBorderStyle.None;
             dataGridViewCellStyle2.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
-            dataGridViewCellStyle2.BackColor = System.Drawing.Color.FromArgb(244, 247, 250);
-            dataGridViewCellStyle2.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-            dataGridViewCellStyle2.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
-            dataGridViewCellStyle2.SelectionBackColor = System.Drawing.Color.FromArgb(244, 247, 250);
-            dataGridViewCellStyle2.SelectionForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
+            dataGridViewCellStyle2.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(244)))), ((int)(((byte)(247)))), ((int)(((byte)(250)))));
+            dataGridViewCellStyle2.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            dataGridViewCellStyle2.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
+            dataGridViewCellStyle2.SelectionBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(244)))), ((int)(((byte)(247)))), ((int)(((byte)(250)))));
+            dataGridViewCellStyle2.SelectionForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
             dataGridViewCellStyle2.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
             this.dgvServices.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
             this.dgvServices.ColumnHeadersHeight = 46;
             this.dgvServices.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             dataGridViewCellStyle3.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
             dataGridViewCellStyle3.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
-            dataGridViewCellStyle3.Font = new System.Drawing.Font("Segoe UI", 9.5F);
-            dataGridViewCellStyle3.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
-            dataGridViewCellStyle3.SelectionBackColor = System.Drawing.Color.FromArgb(232, 247, 246);
-            dataGridViewCellStyle3.SelectionForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
+            dataGridViewCellStyle3.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            dataGridViewCellStyle3.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
+            dataGridViewCellStyle3.SelectionBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(232)))), ((int)(((byte)(247)))), ((int)(((byte)(246)))));
+            dataGridViewCellStyle3.SelectionForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
             dataGridViewCellStyle3.WrapMode = System.Windows.Forms.DataGridViewTriState.False;
             this.dgvServices.DefaultCellStyle = dataGridViewCellStyle3;
             this.dgvServices.Dock = System.Windows.Forms.DockStyle.Fill;
             this.dgvServices.EditMode = System.Windows.Forms.DataGridViewEditMode.EditProgrammatically;
             this.dgvServices.EnableHeadersVisualStyles = false;
-            this.dgvServices.GridColor = System.Drawing.Color.FromArgb(233, 238, 242);
+            this.dgvServices.GridColor = System.Drawing.Color.FromArgb(((int)(((byte)(233)))), ((int)(((byte)(238)))), ((int)(((byte)(242)))));
             this.dgvServices.Location = new System.Drawing.Point(14, 120);
             this.dgvServices.Margin = new System.Windows.Forms.Padding(4, 2, 4, 4);
             this.dgvServices.MultiSelect = false;
@@ -1327,7 +1377,7 @@
             this.dgvServices.RowHeadersWidth = 51;
             this.dgvServices.RowTemplate.Height = 42;
             this.dgvServices.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-            this.dgvServices.Size = new System.Drawing.Size(838, 200);
+            this.dgvServices.Size = new System.Drawing.Size(842, 226);
             this.dgvServices.TabIndex = 2;
             this.dgvServices.CellContentClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvServices_CellContentClick);
             this.dgvServices.CellMouseMove += new System.Windows.Forms.DataGridViewCellMouseEventHandler(this.dataGridView_CellMouseMove);
@@ -1335,16 +1385,15 @@
             // btnSaveVisitServices
             // 
             this.btnSaveVisitServices.AutoEllipsis = true;
-            this.btnSaveVisitServices.BackColor = System.Drawing.Color.FromArgb(0, 111, 112);
+            this.btnSaveVisitServices.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(111)))), ((int)(((byte)(112)))));
             this.btnSaveVisitServices.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnSaveVisitServices.Dock = System.Windows.Forms.DockStyle.Right;
-            this.btnSaveVisitServices.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(215, 223, 231);
-            this.btnSaveVisitServices.FlatAppearance.BorderSize = 1;
-            this.btnSaveVisitServices.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(0, 91, 93);
+            this.btnSaveVisitServices.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(215)))), ((int)(((byte)(223)))), ((int)(((byte)(231)))));
+            this.btnSaveVisitServices.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(91)))), ((int)(((byte)(93)))));
             this.btnSaveVisitServices.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnSaveVisitServices.Font = new System.Drawing.Font("Segoe UI Semibold", 10F, System.Drawing.FontStyle.Regular);
+            this.btnSaveVisitServices.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
             this.btnSaveVisitServices.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
-            this.btnSaveVisitServices.Location = new System.Drawing.Point(662, 327);
+            this.btnSaveVisitServices.Location = new System.Drawing.Point(666, 353);
             this.btnSaveVisitServices.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             this.btnSaveVisitServices.Name = "btnSaveVisitServices";
             this.btnSaveVisitServices.Size = new System.Drawing.Size(190, 36);
@@ -1367,7 +1416,7 @@
             this.label21.AutoEllipsis = true;
             this.label21.Dock = System.Windows.Forms.DockStyle.Fill;
             this.label21.Font = new System.Drawing.Font("Segoe UI", 10F);
-            this.label21.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
+            this.label21.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
             this.label21.Location = new System.Drawing.Point(0, 0);
             this.label21.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.label21.Name = "label21";
@@ -1381,10 +1430,10 @@
             this.tpPrescriptionInfo.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.tpPrescriptionInfo.Controls.Add(this.pnlPrescriptionInfo);
             this.tpPrescriptionInfo.Controls.Add(this.panel6);
-            this.tpPrescriptionInfo.Location = new System.Drawing.Point(4, 48);
+            this.tpPrescriptionInfo.Location = new System.Drawing.Point(4, 38);
             this.tpPrescriptionInfo.Name = "tpPrescriptionInfo";
             this.tpPrescriptionInfo.Padding = new System.Windows.Forms.Padding(6);
-            this.tpPrescriptionInfo.Size = new System.Drawing.Size(879, 382);
+            this.tpPrescriptionInfo.Size = new System.Drawing.Size(882, 408);
             this.tpPrescriptionInfo.TabIndex = 2;
             this.tpPrescriptionInfo.Text = "Prescription";
             // 
@@ -1395,7 +1444,7 @@
             this.pnlPrescriptionInfo.Dock = System.Windows.Forms.DockStyle.Fill;
             this.pnlPrescriptionInfo.Location = new System.Drawing.Point(6, 6);
             this.pnlPrescriptionInfo.Name = "pnlPrescriptionInfo";
-            this.pnlPrescriptionInfo.Size = new System.Drawing.Size(867, 370);
+            this.pnlPrescriptionInfo.Size = new System.Drawing.Size(870, 396);
             this.pnlPrescriptionInfo.TabIndex = 0;
             // 
             // docRxLayout
@@ -1419,12 +1468,12 @@
             this.docRxLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.docRxLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 26F));
             this.docRxLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 72F));
-            this.docRxLayout.Size = new System.Drawing.Size(867, 370);
+            this.docRxLayout.Size = new System.Drawing.Size(870, 396);
             this.docRxLayout.TabIndex = 0;
             // 
             // docRxHeader
             // 
-            this.docRxHeader.BackColor = System.Drawing.Color.FromArgb(244, 247, 250);
+            this.docRxHeader.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(244)))), ((int)(((byte)(247)))), ((int)(((byte)(250)))));
             this.docRxHeader.ColumnCount = 2;
             this.docRxHeader.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 35F));
             this.docRxHeader.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 65F));
@@ -1436,7 +1485,7 @@
             this.docRxHeader.Name = "docRxHeader";
             this.docRxHeader.RowCount = 1;
             this.docRxHeader.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.docRxHeader.Size = new System.Drawing.Size(847, 34);
+            this.docRxHeader.Size = new System.Drawing.Size(850, 34);
             this.docRxHeader.TabIndex = 0;
             // 
             // label11
@@ -1444,11 +1493,11 @@
             this.label11.AutoEllipsis = true;
             this.label11.Dock = System.Windows.Forms.DockStyle.Fill;
             this.label11.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
-            this.label11.ForeColor = System.Drawing.Color.FromArgb(63, 48, 112);
+            this.label11.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(63)))), ((int)(((byte)(48)))), ((int)(((byte)(112)))));
             this.label11.Location = new System.Drawing.Point(4, 0);
             this.label11.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.label11.Name = "label11";
-            this.label11.Size = new System.Drawing.Size(288, 34);
+            this.label11.Size = new System.Drawing.Size(289, 34);
             this.label11.TabIndex = 0;
             this.label11.Text = "Prescription ID";
             this.label11.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -1458,11 +1507,11 @@
             this.lbPrescriptionID.AutoEllipsis = true;
             this.lbPrescriptionID.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lbPrescriptionID.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold);
-            this.lbPrescriptionID.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
-            this.lbPrescriptionID.Location = new System.Drawing.Point(300, 0);
+            this.lbPrescriptionID.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
+            this.lbPrescriptionID.Location = new System.Drawing.Point(301, 0);
             this.lbPrescriptionID.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lbPrescriptionID.Name = "lbPrescriptionID";
-            this.lbPrescriptionID.Size = new System.Drawing.Size(543, 34);
+            this.lbPrescriptionID.Size = new System.Drawing.Size(545, 34);
             this.lbPrescriptionID.TabIndex = 1;
             this.lbPrescriptionID.Text = "[???]";
             this.lbPrescriptionID.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -1484,7 +1533,7 @@
             this.docRxInputs.RowCount = 2;
             this.docRxInputs.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 22F));
             this.docRxInputs.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 32F));
-            this.docRxInputs.Size = new System.Drawing.Size(847, 54);
+            this.docRxInputs.Size = new System.Drawing.Size(850, 54);
             this.docRxInputs.TabIndex = 1;
             // 
             // lbPrescriptionDate
@@ -1492,8 +1541,8 @@
             this.lbPrescriptionDate.AutoEllipsis = true;
             this.lbPrescriptionDate.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lbPrescriptionDate.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
-            this.lbPrescriptionDate.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
-            this.lbPrescriptionDate.Location = new System.Drawing.Point(579, 0);
+            this.lbPrescriptionDate.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
+            this.lbPrescriptionDate.Location = new System.Drawing.Point(582, 0);
             this.lbPrescriptionDate.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lbPrescriptionDate.Name = "lbPrescriptionDate";
             this.lbPrescriptionDate.Size = new System.Drawing.Size(264, 22);
@@ -1507,7 +1556,7 @@
             this.dtpPrescriptionDate.Dock = System.Windows.Forms.DockStyle.Fill;
             this.dtpPrescriptionDate.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.dtpPrescriptionDate.Format = System.Windows.Forms.DateTimePickerFormat.Custom;
-            this.dtpPrescriptionDate.Location = new System.Drawing.Point(579, 25);
+            this.dtpPrescriptionDate.Location = new System.Drawing.Point(582, 25);
             this.dtpPrescriptionDate.Margin = new System.Windows.Forms.Padding(4, 3, 4, 4);
             this.dtpPrescriptionDate.Name = "dtpPrescriptionDate";
             this.dtpPrescriptionDate.Size = new System.Drawing.Size(264, 30);
@@ -1516,20 +1565,19 @@
             // btnAddMedicen
             // 
             this.btnAddMedicen.AutoEllipsis = true;
-            this.btnAddMedicen.BackColor = System.Drawing.Color.FromArgb(0, 111, 112);
+            this.btnAddMedicen.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(111)))), ((int)(((byte)(112)))));
             this.btnAddMedicen.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnAddMedicen.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.btnAddMedicen.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(215, 223, 231);
-            this.btnAddMedicen.FlatAppearance.BorderSize = 1;
-            this.btnAddMedicen.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(0, 91, 93);
+            this.btnAddMedicen.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(215)))), ((int)(((byte)(223)))), ((int)(((byte)(231)))));
+            this.btnAddMedicen.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(91)))), ((int)(((byte)(93)))));
             this.btnAddMedicen.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnAddMedicen.Font = new System.Drawing.Font("Segoe UI Semibold", 10F, System.Drawing.FontStyle.Regular);
+            this.btnAddMedicen.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
             this.btnAddMedicen.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.btnAddMedicen.Location = new System.Drawing.Point(4, 3);
             this.btnAddMedicen.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             this.btnAddMedicen.Name = "btnAddMedicen";
             this.docRxInputs.SetRowSpan(this.btnAddMedicen, 2);
-            this.btnAddMedicen.Size = new System.Drawing.Size(296, 48);
+            this.btnAddMedicen.Size = new System.Drawing.Size(298, 48);
             this.btnAddMedicen.TabIndex = 2;
             this.btnAddMedicen.Text = "Add medicine +";
             this.btnAddMedicen.UseVisualStyleBackColor = false;
@@ -1540,35 +1588,35 @@
             this.dgvMedicines.AllowUserToAddRows = false;
             this.dgvMedicines.AllowUserToDeleteRows = false;
             this.dgvMedicines.AllowUserToResizeRows = false;
-            dataGridViewCellStyle4.BackColor = System.Drawing.Color.FromArgb(250, 252, 253);
+            dataGridViewCellStyle4.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(250)))), ((int)(((byte)(252)))), ((int)(((byte)(253)))));
             this.dgvMedicines.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle4;
             this.dgvMedicines.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
-            this.dgvMedicines.BackgroundColor = System.Drawing.Color.FromArgb(255, 255, 255);
+            this.dgvMedicines.BackgroundColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.dgvMedicines.BorderStyle = System.Windows.Forms.BorderStyle.None;
             this.dgvMedicines.CellBorderStyle = System.Windows.Forms.DataGridViewCellBorderStyle.SingleHorizontal;
             this.dgvMedicines.ColumnHeadersBorderStyle = System.Windows.Forms.DataGridViewHeaderBorderStyle.None;
             dataGridViewCellStyle5.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
-            dataGridViewCellStyle5.BackColor = System.Drawing.Color.FromArgb(244, 247, 250);
-            dataGridViewCellStyle5.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-            dataGridViewCellStyle5.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
-            dataGridViewCellStyle5.SelectionBackColor = System.Drawing.Color.FromArgb(244, 247, 250);
-            dataGridViewCellStyle5.SelectionForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
+            dataGridViewCellStyle5.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(244)))), ((int)(((byte)(247)))), ((int)(((byte)(250)))));
+            dataGridViewCellStyle5.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            dataGridViewCellStyle5.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
+            dataGridViewCellStyle5.SelectionBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(244)))), ((int)(((byte)(247)))), ((int)(((byte)(250)))));
+            dataGridViewCellStyle5.SelectionForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
             dataGridViewCellStyle5.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
             this.dgvMedicines.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle5;
             this.dgvMedicines.ColumnHeadersHeight = 46;
             this.dgvMedicines.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             dataGridViewCellStyle6.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
             dataGridViewCellStyle6.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
-            dataGridViewCellStyle6.Font = new System.Drawing.Font("Segoe UI", 9.5F);
-            dataGridViewCellStyle6.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
-            dataGridViewCellStyle6.SelectionBackColor = System.Drawing.Color.FromArgb(232, 247, 246);
-            dataGridViewCellStyle6.SelectionForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
+            dataGridViewCellStyle6.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            dataGridViewCellStyle6.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
+            dataGridViewCellStyle6.SelectionBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(232)))), ((int)(((byte)(247)))), ((int)(((byte)(246)))));
+            dataGridViewCellStyle6.SelectionForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
             dataGridViewCellStyle6.WrapMode = System.Windows.Forms.DataGridViewTriState.False;
             this.dgvMedicines.DefaultCellStyle = dataGridViewCellStyle6;
             this.dgvMedicines.Dock = System.Windows.Forms.DockStyle.Fill;
             this.dgvMedicines.EditMode = System.Windows.Forms.DataGridViewEditMode.EditProgrammatically;
             this.dgvMedicines.EnableHeadersVisualStyles = false;
-            this.dgvMedicines.GridColor = System.Drawing.Color.FromArgb(233, 238, 242);
+            this.dgvMedicines.GridColor = System.Drawing.Color.FromArgb(((int)(((byte)(233)))), ((int)(((byte)(238)))), ((int)(((byte)(242)))));
             this.dgvMedicines.Location = new System.Drawing.Point(14, 95);
             this.dgvMedicines.Margin = new System.Windows.Forms.Padding(4, 2, 4, 4);
             this.dgvMedicines.MultiSelect = false;
@@ -1578,7 +1626,7 @@
             this.dgvMedicines.RowHeadersWidth = 51;
             this.dgvMedicines.RowTemplate.Height = 42;
             this.dgvMedicines.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-            this.dgvMedicines.Size = new System.Drawing.Size(839, 169);
+            this.dgvMedicines.Size = new System.Drawing.Size(842, 195);
             this.dgvMedicines.TabIndex = 2;
             this.dgvMedicines.CellContentClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvMedicines_CellContentClick);
             this.dgvMedicines.CellMouseMove += new System.Windows.Forms.DataGridViewCellMouseEventHandler(this.dataGridView_CellMouseMove);
@@ -1588,11 +1636,11 @@
             this.label15.AutoEllipsis = true;
             this.label15.Dock = System.Windows.Forms.DockStyle.Fill;
             this.label15.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
-            this.label15.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
-            this.label15.Location = new System.Drawing.Point(14, 268);
+            this.label15.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
+            this.label15.Location = new System.Drawing.Point(14, 294);
             this.label15.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.label15.Name = "label15";
-            this.label15.Size = new System.Drawing.Size(839, 26);
+            this.label15.Size = new System.Drawing.Size(842, 26);
             this.label15.TabIndex = 3;
             this.label15.Text = "Prescription notes";
             this.label15.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -1602,13 +1650,13 @@
             this.txtPrescriptionNotes.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.txtPrescriptionNotes.Dock = System.Windows.Forms.DockStyle.Fill;
             this.txtPrescriptionNotes.Font = new System.Drawing.Font("Segoe UI", 10F);
-            this.txtPrescriptionNotes.Location = new System.Drawing.Point(14, 297);
+            this.txtPrescriptionNotes.Location = new System.Drawing.Point(14, 323);
             this.txtPrescriptionNotes.Margin = new System.Windows.Forms.Padding(4, 3, 4, 4);
             this.txtPrescriptionNotes.MaxLength = 50;
             this.txtPrescriptionNotes.Multiline = true;
             this.txtPrescriptionNotes.Name = "txtPrescriptionNotes";
             this.txtPrescriptionNotes.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.txtPrescriptionNotes.Size = new System.Drawing.Size(839, 65);
+            this.txtPrescriptionNotes.Size = new System.Drawing.Size(842, 65);
             this.txtPrescriptionNotes.TabIndex = 4;
             // 
             // panel6
@@ -1623,10 +1671,10 @@
             // 
             this.tpLabTestInfo.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.tpLabTestInfo.Controls.Add(this.pnlLabTestInfo);
-            this.tpLabTestInfo.Location = new System.Drawing.Point(4, 48);
+            this.tpLabTestInfo.Location = new System.Drawing.Point(4, 38);
             this.tpLabTestInfo.Name = "tpLabTestInfo";
             this.tpLabTestInfo.Padding = new System.Windows.Forms.Padding(6);
-            this.tpLabTestInfo.Size = new System.Drawing.Size(879, 382);
+            this.tpLabTestInfo.Size = new System.Drawing.Size(882, 408);
             this.tpLabTestInfo.TabIndex = 3;
             this.tpLabTestInfo.Text = "Lab tests";
             // 
@@ -1637,7 +1685,7 @@
             this.pnlLabTestInfo.Dock = System.Windows.Forms.DockStyle.Fill;
             this.pnlLabTestInfo.Location = new System.Drawing.Point(6, 6);
             this.pnlLabTestInfo.Name = "pnlLabTestInfo";
-            this.pnlLabTestInfo.Size = new System.Drawing.Size(867, 370);
+            this.pnlLabTestInfo.Size = new System.Drawing.Size(870, 396);
             this.pnlLabTestInfo.TabIndex = 0;
             // 
             // docLabLayout
@@ -1661,7 +1709,7 @@
             this.docLabLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 28F));
             this.docLabLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.docLabLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 30F));
-            this.docLabLayout.Size = new System.Drawing.Size(867, 370);
+            this.docLabLayout.Size = new System.Drawing.Size(870, 396);
             this.docLabLayout.TabIndex = 0;
             // 
             // lblSearchTest
@@ -1669,11 +1717,11 @@
             this.lblSearchTest.AutoEllipsis = true;
             this.lblSearchTest.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lblSearchTest.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
-            this.lblSearchTest.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
+            this.lblSearchTest.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
             this.lblSearchTest.Location = new System.Drawing.Point(14, 5);
             this.lblSearchTest.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblSearchTest.Name = "lblSearchTest";
-            this.lblSearchTest.Size = new System.Drawing.Size(839, 26);
+            this.lblSearchTest.Size = new System.Drawing.Size(842, 26);
             this.lblSearchTest.TabIndex = 0;
             this.lblSearchTest.Text = "Search lab tests";
             this.lblSearchTest.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -1686,7 +1734,7 @@
             this.txtSearchTest.Location = new System.Drawing.Point(14, 34);
             this.txtSearchTest.Margin = new System.Windows.Forms.Padding(4, 3, 4, 4);
             this.txtSearchTest.Name = "txtSearchTest";
-            this.txtSearchTest.Size = new System.Drawing.Size(839, 30);
+            this.txtSearchTest.Size = new System.Drawing.Size(842, 30);
             this.txtSearchTest.TabIndex = 1;
             this.txtSearchTest.TextChanged += new System.EventHandler(this.txtSearchTest_TextChanged);
             // 
@@ -1695,11 +1743,11 @@
             this.lblLabTests.AutoEllipsis = true;
             this.lblLabTests.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lblLabTests.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
-            this.lblLabTests.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
+            this.lblLabTests.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
             this.lblLabTests.Location = new System.Drawing.Point(14, 65);
             this.lblLabTests.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblLabTests.Name = "lblLabTests";
-            this.lblLabTests.Size = new System.Drawing.Size(839, 28);
+            this.lblLabTests.Size = new System.Drawing.Size(842, 28);
             this.lblLabTests.TabIndex = 2;
             this.lblLabTests.Text = "Available tests";
             this.lblLabTests.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -1715,7 +1763,7 @@
             this.lstTests.Location = new System.Drawing.Point(14, 96);
             this.lstTests.Margin = new System.Windows.Forms.Padding(4, 3, 4, 4);
             this.lstTests.Name = "lstTests";
-            this.lstTests.Size = new System.Drawing.Size(839, 236);
+            this.lstTests.Size = new System.Drawing.Size(842, 262);
             this.lstTests.TabIndex = 3;
             this.lstTests.ItemCheck += new System.Windows.Forms.ItemCheckEventHandler(this.lstTests_ItemCheck);
             // 
@@ -1724,72 +1772,18 @@
             this.lblSelected.AutoEllipsis = true;
             this.lblSelected.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lblSelected.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
-            this.lblSelected.ForeColor = System.Drawing.Color.FromArgb(0, 111, 112);
-            this.lblSelected.Location = new System.Drawing.Point(14, 336);
+            this.lblSelected.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(111)))), ((int)(((byte)(112)))));
+            this.lblSelected.Location = new System.Drawing.Point(14, 362);
             this.lblSelected.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblSelected.Name = "lblSelected";
-            this.lblSelected.Size = new System.Drawing.Size(839, 30);
+            this.lblSelected.Size = new System.Drawing.Size(842, 30);
             this.lblSelected.TabIndex = 4;
             this.lblSelected.Text = "Selected tests: 0";
             this.lblSelected.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
-            // btnClose
-            // 
-            this.btnClose.AutoEllipsis = true;
-            this.btnClose.BackColor = System.Drawing.Color.FromArgb(255, 255, 255);
-            this.btnClose.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnClose.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-            this.btnClose.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.btnClose.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(215, 223, 231);
-            this.btnClose.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(224)))), ((int)(((byte)(241)))), ((int)(((byte)(239)))));
-            this.btnClose.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnClose.Font = new System.Drawing.Font("Segoe UI Semibold", 10F, System.Drawing.FontStyle.Regular);
-            this.btnClose.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
-            this.btnClose.Location = new System.Drawing.Point(1158, 7);
-            this.btnClose.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            this.btnClose.Name = "btnClose";
-            this.btnClose.Size = new System.Drawing.Size(150, 45);
-            this.btnClose.TabIndex = 2;
-            this.btnClose.Text = "Close";
-            this.btnClose.UseVisualStyleBackColor = false;
-            this.btnClose.Click += new System.EventHandler(this.btnClose_Click);
-            // 
-            // btnPostpone
-            // 
-            this.btnPostpone.AutoEllipsis = true;
-            this.btnPostpone.BackColor = System.Drawing.Color.FromArgb(255, 248, 234);
-            this.btnPostpone.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnPostpone.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.btnPostpone.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(229)))), ((int)(((byte)(211)))), ((int)(((byte)(165)))));
-            this.btnPostpone.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(224)))), ((int)(((byte)(241)))), ((int)(((byte)(239)))));
-            this.btnPostpone.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnPostpone.Font = new System.Drawing.Font("Segoe UI Semibold", 10F, System.Drawing.FontStyle.Regular);
-            this.btnPostpone.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(128)))), ((int)(((byte)(85)))), ((int)(((byte)(18)))));
-            this.btnPostpone.Location = new System.Drawing.Point(458, 3);
-            this.btnPostpone.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            this.btnPostpone.Name = "btnPostpone";
-            this.btnPostpone.Size = new System.Drawing.Size(219, 39);
-            this.btnPostpone.TabIndex = 2;
-            this.btnPostpone.Text = "Postpone";
-            this.btnPostpone.UseVisualStyleBackColor = false;
-            this.btnPostpone.Click += new System.EventHandler(this.btnPostpone_Click);
-            // 
-            // panel3
-            // 
-            this.panel3.BackColor = System.Drawing.Color.FromArgb(242, 245, 248);
-            this.panel3.Controls.Add(this.tcVisitInfo);
-            this.panel3.Controls.Add(this.pnlWaittingList);
-            this.panel3.Controls.Add(this.pnlActions);
-            this.panel3.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.panel3.Location = new System.Drawing.Point(12, 200);
-            this.panel3.Name = "panel3";
-            this.panel3.Padding = new System.Windows.Forms.Padding(0, 8, 0, 0);
-            this.panel3.Size = new System.Drawing.Size(1316, 508);
-            this.panel3.TabIndex = 0;
-            // 
             // pnlWaittingList
             // 
-            this.pnlWaittingList.BackColor = System.Drawing.Color.FromArgb(242, 245, 248);
+            this.pnlWaittingList.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(242)))), ((int)(((byte)(245)))), ((int)(((byte)(248)))));
             this.pnlWaittingList.Controls.Add(this.docQueueLayout);
             this.pnlWaittingList.Controls.Add(this.panel1);
             this.pnlWaittingList.Controls.Add(this.panel2);
@@ -1797,7 +1791,7 @@
             this.pnlWaittingList.Location = new System.Drawing.Point(0, 8);
             this.pnlWaittingList.Name = "pnlWaittingList";
             this.pnlWaittingList.Padding = new System.Windows.Forms.Padding(0, 0, 8, 0);
-            this.pnlWaittingList.Size = new System.Drawing.Size(430, 434);
+            this.pnlWaittingList.Size = new System.Drawing.Size(430, 450);
             this.pnlWaittingList.TabIndex = 1;
             // 
             // docQueueLayout
@@ -1823,24 +1817,24 @@
             this.docQueueLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 34F));
             this.docQueueLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.docQueueLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 34F));
-            this.docQueueLayout.Size = new System.Drawing.Size(422, 434);
+            this.docQueueLayout.Size = new System.Drawing.Size(422, 450);
             this.docQueueLayout.TabIndex = 0;
             // 
             // docQueueHeader
             // 
-            this.docQueueHeader.BackColor = System.Drawing.Color.FromArgb(255, 255, 255);
+            this.docQueueHeader.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.docQueueHeader.ColumnCount = 2;
             this.docQueueHeader.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 67F));
             this.docQueueHeader.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 33F));
             this.docQueueHeader.Controls.Add(this.label2, 0, 0);
             this.docQueueHeader.Controls.Add(this.btnRefresh, 1, 0);
             this.docQueueHeader.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.docQueueHeader.Location = new System.Drawing.Point(8, 4);
+            this.docQueueHeader.Location = new System.Drawing.Point(8, 6);
             this.docQueueHeader.Margin = new System.Windows.Forms.Padding(0);
             this.docQueueHeader.Name = "docQueueHeader";
             this.docQueueHeader.RowCount = 1;
             this.docQueueHeader.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.docQueueHeader.Size = new System.Drawing.Size(406, 40);
+            this.docQueueHeader.Size = new System.Drawing.Size(406, 44);
             this.docQueueHeader.TabIndex = 0;
             // 
             // label2
@@ -1848,11 +1842,11 @@
             this.label2.AutoEllipsis = true;
             this.label2.Dock = System.Windows.Forms.DockStyle.Fill;
             this.label2.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold);
-            this.label2.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
+            this.label2.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
             this.label2.Location = new System.Drawing.Point(4, 0);
             this.label2.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.label2.Name = "label2";
-            this.label2.Size = new System.Drawing.Size(264, 40);
+            this.label2.Size = new System.Drawing.Size(264, 44);
             this.label2.TabIndex = 0;
             this.label2.Text = "Patient queue";
             this.label2.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -1863,15 +1857,15 @@
             this.btnRefresh.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.btnRefresh.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnRefresh.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.btnRefresh.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(215, 223, 231);
+            this.btnRefresh.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(215)))), ((int)(((byte)(223)))), ((int)(((byte)(231)))));
             this.btnRefresh.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(224)))), ((int)(((byte)(241)))), ((int)(((byte)(239)))));
             this.btnRefresh.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnRefresh.Font = new System.Drawing.Font("Segoe UI Semibold", 10F, System.Drawing.FontStyle.Regular);
-            this.btnRefresh.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
+            this.btnRefresh.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
+            this.btnRefresh.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
             this.btnRefresh.Location = new System.Drawing.Point(276, 3);
             this.btnRefresh.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             this.btnRefresh.Name = "btnRefresh";
-            this.btnRefresh.Size = new System.Drawing.Size(126, 34);
+            this.btnRefresh.Size = new System.Drawing.Size(126, 38);
             this.btnRefresh.TabIndex = 1;
             this.btnRefresh.Text = "Refresh";
             this.btnRefresh.UseVisualStyleBackColor = false;
@@ -1886,7 +1880,7 @@
             this.docQueueFilters.Controls.Add(this.docQueueToday, 0, 0);
             this.docQueueFilters.Controls.Add(this.docQueueDate, 1, 0);
             this.docQueueFilters.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.docQueueFilters.Location = new System.Drawing.Point(8, 44);
+            this.docQueueFilters.Location = new System.Drawing.Point(8, 50);
             this.docQueueFilters.Margin = new System.Windows.Forms.Padding(0);
             this.docQueueFilters.Name = "docQueueFilters";
             this.docQueueFilters.RowCount = 1;
@@ -1926,8 +1920,8 @@
             this.docSearchCaption.AutoEllipsis = true;
             this.docSearchCaption.Dock = System.Windows.Forms.DockStyle.Fill;
             this.docSearchCaption.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-            this.docSearchCaption.ForeColor = System.Drawing.Color.FromArgb(63, 48, 112);
-            this.docSearchCaption.Location = new System.Drawing.Point(12, 80);
+            this.docSearchCaption.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(63)))), ((int)(((byte)(48)))), ((int)(((byte)(112)))));
+            this.docSearchCaption.Location = new System.Drawing.Point(12, 86);
             this.docSearchCaption.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.docSearchCaption.Name = "docSearchCaption";
             this.docSearchCaption.Size = new System.Drawing.Size(398, 28);
@@ -1940,7 +1934,7 @@
             this.docQueueSearch.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.docQueueSearch.Dock = System.Windows.Forms.DockStyle.Fill;
             this.docQueueSearch.Font = new System.Drawing.Font("Segoe UI", 10F);
-            this.docQueueSearch.Location = new System.Drawing.Point(12, 111);
+            this.docQueueSearch.Location = new System.Drawing.Point(12, 117);
             this.docQueueSearch.Margin = new System.Windows.Forms.Padding(4, 3, 4, 4);
             this.docQueueSearch.Name = "docQueueSearch";
             this.docQueueSearch.Size = new System.Drawing.Size(398, 30);
@@ -1952,36 +1946,36 @@
             this.dgvDoctorQueue.AllowUserToAddRows = false;
             this.dgvDoctorQueue.AllowUserToDeleteRows = false;
             this.dgvDoctorQueue.AllowUserToResizeRows = false;
-            dataGridViewCellStyle7.BackColor = System.Drawing.Color.FromArgb(250, 252, 253);
+            dataGridViewCellStyle7.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(250)))), ((int)(((byte)(252)))), ((int)(((byte)(253)))));
             this.dgvDoctorQueue.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle7;
             this.dgvDoctorQueue.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
-            this.dgvDoctorQueue.BackgroundColor = System.Drawing.Color.FromArgb(255, 255, 255);
+            this.dgvDoctorQueue.BackgroundColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.dgvDoctorQueue.BorderStyle = System.Windows.Forms.BorderStyle.None;
             this.dgvDoctorQueue.CellBorderStyle = System.Windows.Forms.DataGridViewCellBorderStyle.SingleHorizontal;
             this.dgvDoctorQueue.ColumnHeadersBorderStyle = System.Windows.Forms.DataGridViewHeaderBorderStyle.None;
             dataGridViewCellStyle8.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
-            dataGridViewCellStyle8.BackColor = System.Drawing.Color.FromArgb(244, 247, 250);
-            dataGridViewCellStyle8.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-            dataGridViewCellStyle8.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
-            dataGridViewCellStyle8.SelectionBackColor = System.Drawing.Color.FromArgb(244, 247, 250);
-            dataGridViewCellStyle8.SelectionForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
+            dataGridViewCellStyle8.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(244)))), ((int)(((byte)(247)))), ((int)(((byte)(250)))));
+            dataGridViewCellStyle8.Font = new System.Drawing.Font("Segoe UI", 10F);
+            dataGridViewCellStyle8.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
+            dataGridViewCellStyle8.SelectionBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(244)))), ((int)(((byte)(247)))), ((int)(((byte)(250)))));
+            dataGridViewCellStyle8.SelectionForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
             dataGridViewCellStyle8.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
             this.dgvDoctorQueue.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle8;
             this.dgvDoctorQueue.ColumnHeadersHeight = 46;
             this.dgvDoctorQueue.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             dataGridViewCellStyle9.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
             dataGridViewCellStyle9.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
-            dataGridViewCellStyle9.Font = new System.Drawing.Font("Segoe UI", 9.5F);
-            dataGridViewCellStyle9.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
-            dataGridViewCellStyle9.SelectionBackColor = System.Drawing.Color.FromArgb(232, 247, 246);
-            dataGridViewCellStyle9.SelectionForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
+            dataGridViewCellStyle9.Font = new System.Drawing.Font("Segoe UI", 10F);
+            dataGridViewCellStyle9.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
+            dataGridViewCellStyle9.SelectionBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(232)))), ((int)(((byte)(247)))), ((int)(((byte)(246)))));
+            dataGridViewCellStyle9.SelectionForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
             dataGridViewCellStyle9.WrapMode = System.Windows.Forms.DataGridViewTriState.False;
             this.dgvDoctorQueue.DefaultCellStyle = dataGridViewCellStyle9;
             this.dgvDoctorQueue.Dock = System.Windows.Forms.DockStyle.Fill;
             this.dgvDoctorQueue.EditMode = System.Windows.Forms.DataGridViewEditMode.EditProgrammatically;
             this.dgvDoctorQueue.EnableHeadersVisualStyles = false;
-            this.dgvDoctorQueue.GridColor = System.Drawing.Color.FromArgb(233, 238, 242);
-            this.dgvDoctorQueue.Location = new System.Drawing.Point(12, 144);
+            this.dgvDoctorQueue.GridColor = System.Drawing.Color.FromArgb(((int)(((byte)(233)))), ((int)(((byte)(238)))), ((int)(((byte)(242)))));
+            this.dgvDoctorQueue.Location = new System.Drawing.Point(12, 150);
             this.dgvDoctorQueue.Margin = new System.Windows.Forms.Padding(4, 2, 4, 4);
             this.dgvDoctorQueue.MultiSelect = false;
             this.dgvDoctorQueue.Name = "dgvDoctorQueue";
@@ -1998,19 +1992,19 @@
             // 
             // docQueueCounter
             // 
-            this.docQueueCounter.BackColor = System.Drawing.Color.FromArgb(244, 247, 250);
+            this.docQueueCounter.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(244)))), ((int)(((byte)(247)))), ((int)(((byte)(250)))));
             this.docQueueCounter.ColumnCount = 2;
             this.docQueueCounter.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 70F));
             this.docQueueCounter.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 30F));
             this.docQueueCounter.Controls.Add(this.label22, 0, 0);
             this.docQueueCounter.Controls.Add(this.lblRecordsCount, 1, 0);
             this.docQueueCounter.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.docQueueCounter.Location = new System.Drawing.Point(8, 404);
+            this.docQueueCounter.Location = new System.Drawing.Point(8, 410);
             this.docQueueCounter.Margin = new System.Windows.Forms.Padding(0);
             this.docQueueCounter.Name = "docQueueCounter";
             this.docQueueCounter.RowCount = 1;
             this.docQueueCounter.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.docQueueCounter.Size = new System.Drawing.Size(406, 28);
+            this.docQueueCounter.Size = new System.Drawing.Size(406, 34);
             this.docQueueCounter.TabIndex = 5;
             // 
             // label22
@@ -2018,11 +2012,11 @@
             this.label22.AutoEllipsis = true;
             this.label22.Dock = System.Windows.Forms.DockStyle.Fill;
             this.label22.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.label22.ForeColor = System.Drawing.Color.FromArgb(63, 48, 112);
+            this.label22.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(63)))), ((int)(((byte)(48)))), ((int)(((byte)(112)))));
             this.label22.Location = new System.Drawing.Point(4, 0);
             this.label22.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.label22.Name = "label22";
-            this.label22.Size = new System.Drawing.Size(276, 28);
+            this.label22.Size = new System.Drawing.Size(276, 34);
             this.label22.TabIndex = 0;
             this.label22.Text = "Patients in queue";
             this.label22.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -2030,14 +2024,14 @@
             // lblRecordsCount
             // 
             this.lblRecordsCount.AutoEllipsis = true;
-            this.lblRecordsCount.BackColor = System.Drawing.Color.FromArgb(232, 247, 246);
+            this.lblRecordsCount.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(232)))), ((int)(((byte)(247)))), ((int)(((byte)(246)))));
             this.lblRecordsCount.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lblRecordsCount.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
-            this.lblRecordsCount.ForeColor = System.Drawing.Color.FromArgb(0, 111, 112);
+            this.lblRecordsCount.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(111)))), ((int)(((byte)(112)))));
             this.lblRecordsCount.Location = new System.Drawing.Point(288, 0);
             this.lblRecordsCount.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblRecordsCount.Name = "lblRecordsCount";
-            this.lblRecordsCount.Size = new System.Drawing.Size(114, 28);
+            this.lblRecordsCount.Size = new System.Drawing.Size(114, 34);
             this.lblRecordsCount.TabIndex = 1;
             this.lblRecordsCount.Text = "0";
             this.lblRecordsCount.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -2060,10 +2054,10 @@
             // 
             // pnlActions
             // 
-            this.pnlActions.BackColor = System.Drawing.Color.FromArgb(242, 245, 248);
+            this.pnlActions.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(242)))), ((int)(((byte)(245)))), ((int)(((byte)(248)))));
             this.pnlActions.Controls.Add(this.docFooterLayout);
             this.pnlActions.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.pnlActions.Location = new System.Drawing.Point(0, 442);
+            this.pnlActions.Location = new System.Drawing.Point(0, 458);
             this.pnlActions.Name = "pnlActions";
             this.pnlActions.Padding = new System.Windows.Forms.Padding(0, 6, 0, 0);
             this.pnlActions.Size = new System.Drawing.Size(1320, 60);
@@ -2080,13 +2074,13 @@
             this.docFooterLayout.Controls.Add(this.btnFullSave, 1, 0);
             this.docFooterLayout.Controls.Add(this.btnClose, 2, 0);
             this.docFooterLayout.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.docFooterLayout.Location = new System.Drawing.Point(0, 7);
+            this.docFooterLayout.Location = new System.Drawing.Point(0, 6);
             this.docFooterLayout.Margin = new System.Windows.Forms.Padding(0);
             this.docFooterLayout.Name = "docFooterLayout";
             this.docFooterLayout.Padding = new System.Windows.Forms.Padding(4);
             this.docFooterLayout.RowCount = 1;
             this.docFooterLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.docFooterLayout.Size = new System.Drawing.Size(1316, 59);
+            this.docFooterLayout.Size = new System.Drawing.Size(1320, 54);
             this.docFooterLayout.TabIndex = 0;
             // 
             // pnlAction
@@ -2095,7 +2089,7 @@
             this.pnlAction.Dock = System.Windows.Forms.DockStyle.Fill;
             this.pnlAction.Location = new System.Drawing.Point(7, 7);
             this.pnlAction.Name = "pnlAction";
-            this.pnlAction.Size = new System.Drawing.Size(909, 45);
+            this.pnlAction.Size = new System.Drawing.Size(912, 40);
             this.pnlAction.TabIndex = 0;
             // 
             // docActionLayout
@@ -2116,24 +2110,24 @@
             this.docActionLayout.Name = "docActionLayout";
             this.docActionLayout.RowCount = 1;
             this.docActionLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.docActionLayout.Size = new System.Drawing.Size(909, 45);
+            this.docActionLayout.Size = new System.Drawing.Size(912, 40);
             this.docActionLayout.TabIndex = 0;
             // 
             // btnInProgress
             // 
             this.btnInProgress.AutoEllipsis = true;
-            this.btnInProgress.BackColor = System.Drawing.Color.FromArgb(235, 244, 253);
+            this.btnInProgress.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(244)))), ((int)(((byte)(253)))));
             this.btnInProgress.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnInProgress.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.btnInProgress.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(215, 223, 231);
+            this.btnInProgress.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(215)))), ((int)(((byte)(223)))), ((int)(((byte)(231)))));
             this.btnInProgress.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(224)))), ((int)(((byte)(241)))), ((int)(((byte)(239)))));
             this.btnInProgress.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnInProgress.Font = new System.Drawing.Font("Segoe UI Semibold", 10F, System.Drawing.FontStyle.Regular);
+            this.btnInProgress.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
             this.btnInProgress.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(31)))), ((int)(((byte)(84)))), ((int)(((byte)(140)))));
             this.btnInProgress.Location = new System.Drawing.Point(4, 3);
             this.btnInProgress.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             this.btnInProgress.Name = "btnInProgress";
-            this.btnInProgress.Size = new System.Drawing.Size(219, 39);
+            this.btnInProgress.Size = new System.Drawing.Size(220, 34);
             this.btnInProgress.TabIndex = 0;
             this.btnInProgress.Text = "In progress";
             this.btnInProgress.UseVisualStyleBackColor = false;
@@ -2142,18 +2136,18 @@
             // btnNextPatient
             // 
             this.btnNextPatient.AutoEllipsis = true;
-            this.btnNextPatient.BackColor = System.Drawing.Color.FromArgb(255, 255, 255);
+            this.btnNextPatient.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.btnNextPatient.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnNextPatient.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.btnNextPatient.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(215, 223, 231);
+            this.btnNextPatient.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(215)))), ((int)(((byte)(223)))), ((int)(((byte)(231)))));
             this.btnNextPatient.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(224)))), ((int)(((byte)(241)))), ((int)(((byte)(239)))));
             this.btnNextPatient.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnNextPatient.Font = new System.Drawing.Font("Segoe UI Semibold", 10F, System.Drawing.FontStyle.Regular);
-            this.btnNextPatient.ForeColor = System.Drawing.Color.FromArgb(28, 39, 53);
-            this.btnNextPatient.Location = new System.Drawing.Point(231, 3);
+            this.btnNextPatient.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
+            this.btnNextPatient.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(53)))));
+            this.btnNextPatient.Location = new System.Drawing.Point(232, 3);
             this.btnNextPatient.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             this.btnNextPatient.Name = "btnNextPatient";
-            this.btnNextPatient.Size = new System.Drawing.Size(219, 39);
+            this.btnNextPatient.Size = new System.Drawing.Size(220, 34);
             this.btnNextPatient.TabIndex = 1;
             this.btnNextPatient.Text = "Next patient";
             this.btnNextPatient.UseVisualStyleBackColor = false;
@@ -2162,18 +2156,18 @@
             // btnCalnceVisit
             // 
             this.btnCalnceVisit.AutoEllipsis = true;
-            this.btnCalnceVisit.BackColor = System.Drawing.Color.FromArgb(253, 240, 242);
+            this.btnCalnceVisit.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(253)))), ((int)(((byte)(240)))), ((int)(((byte)(242)))));
             this.btnCalnceVisit.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnCalnceVisit.Dock = System.Windows.Forms.DockStyle.Fill;
             this.btnCalnceVisit.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(241)))), ((int)(((byte)(198)))), ((int)(((byte)(202)))));
             this.btnCalnceVisit.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(224)))), ((int)(((byte)(241)))), ((int)(((byte)(239)))));
             this.btnCalnceVisit.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnCalnceVisit.Font = new System.Drawing.Font("Segoe UI Semibold", 10F, System.Drawing.FontStyle.Regular);
+            this.btnCalnceVisit.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
             this.btnCalnceVisit.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(166)))), ((int)(((byte)(46)))), ((int)(((byte)(60)))));
-            this.btnCalnceVisit.Location = new System.Drawing.Point(685, 3);
+            this.btnCalnceVisit.Location = new System.Drawing.Point(688, 3);
             this.btnCalnceVisit.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             this.btnCalnceVisit.Name = "btnCalnceVisit";
-            this.btnCalnceVisit.Size = new System.Drawing.Size(220, 39);
+            this.btnCalnceVisit.Size = new System.Drawing.Size(220, 34);
             this.btnCalnceVisit.TabIndex = 3;
             this.btnCalnceVisit.Text = "Cancel visit";
             this.btnCalnceVisit.UseVisualStyleBackColor = false;
@@ -2182,19 +2176,18 @@
             // btnFullSave
             // 
             this.btnFullSave.AutoEllipsis = true;
-            this.btnFullSave.BackColor = System.Drawing.Color.FromArgb(0, 111, 112);
+            this.btnFullSave.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(111)))), ((int)(((byte)(112)))));
             this.btnFullSave.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnFullSave.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.btnFullSave.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(215, 223, 231);
-            this.btnFullSave.FlatAppearance.BorderSize = 1;
-            this.btnFullSave.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(0, 91, 93);
+            this.btnFullSave.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(215)))), ((int)(((byte)(223)))), ((int)(((byte)(231)))));
+            this.btnFullSave.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(91)))), ((int)(((byte)(93)))));
             this.btnFullSave.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnFullSave.Font = new System.Drawing.Font("Segoe UI Semibold", 10F, System.Drawing.FontStyle.Regular);
+            this.btnFullSave.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
             this.btnFullSave.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
-            this.btnFullSave.Location = new System.Drawing.Point(923, 7);
+            this.btnFullSave.Location = new System.Drawing.Point(926, 7);
             this.btnFullSave.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             this.btnFullSave.Name = "btnFullSave";
-            this.btnFullSave.Size = new System.Drawing.Size(227, 45);
+            this.btnFullSave.Size = new System.Drawing.Size(228, 40);
             this.btnFullSave.TabIndex = 1;
             this.btnFullSave.Text = "Save visit";
             this.btnFullSave.UseVisualStyleBackColor = false;
@@ -2202,17 +2195,17 @@
             // 
             // panTitle
             // 
-            this.panTitle.BackColor = System.Drawing.Color.FromArgb(40, 35, 77);
+            this.panTitle.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(40)))), ((int)(((byte)(35)))), ((int)(((byte)(77)))));
             this.panTitle.Controls.Add(this.docHeaderLayout);
             this.panTitle.Dock = System.Windows.Forms.DockStyle.Top;
-            this.panTitle.Location = new System.Drawing.Point(12, 12);
+            this.panTitle.Location = new System.Drawing.Point(10, 10);
             this.panTitle.Name = "panTitle";
             this.panTitle.Size = new System.Drawing.Size(1320, 68);
             this.panTitle.TabIndex = 2;
             // 
             // docHeaderLayout
             // 
-            this.docHeaderLayout.BackColor = System.Drawing.Color.FromArgb(40, 35, 77);
+            this.docHeaderLayout.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(40)))), ((int)(((byte)(35)))), ((int)(((byte)(77)))));
             this.docHeaderLayout.ColumnCount = 3;
             this.docHeaderLayout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 65F));
             this.docHeaderLayout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
@@ -2228,12 +2221,12 @@
             this.docHeaderLayout.RowCount = 2;
             this.docHeaderLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.docHeaderLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 9F));
-            this.docHeaderLayout.Size = new System.Drawing.Size(1316, 72);
+            this.docHeaderLayout.Size = new System.Drawing.Size(1320, 68);
             this.docHeaderLayout.TabIndex = 0;
             // 
             // docHeaderTitle
             // 
-            this.docHeaderTitle.BackColor = System.Drawing.Color.FromArgb(40, 35, 77);
+            this.docHeaderTitle.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(40)))), ((int)(((byte)(35)))), ((int)(((byte)(77)))));
             this.docHeaderTitle.ColumnCount = 2;
             this.docHeaderTitle.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 220F));
             this.docHeaderTitle.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
@@ -2245,20 +2238,20 @@
             this.docHeaderTitle.Name = "docHeaderTitle";
             this.docHeaderTitle.RowCount = 1;
             this.docHeaderTitle.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.docHeaderTitle.Size = new System.Drawing.Size(839, 53);
+            this.docHeaderTitle.Size = new System.Drawing.Size(842, 49);
             this.docHeaderTitle.TabIndex = 0;
             // 
             // label24
             // 
             this.label24.AutoEllipsis = true;
-            this.label24.BackColor = System.Drawing.Color.FromArgb(63, 48, 112);
+            this.label24.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(63)))), ((int)(((byte)(48)))), ((int)(((byte)(112)))));
             this.label24.Dock = System.Windows.Forms.DockStyle.Fill;
             this.label24.Font = new System.Drawing.Font("Segoe UI", 16F, System.Drawing.FontStyle.Bold);
             this.label24.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.label24.Location = new System.Drawing.Point(4, 0);
             this.label24.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.label24.Name = "label24";
-            this.label24.Size = new System.Drawing.Size(831, 30);
+            this.label24.Size = new System.Drawing.Size(212, 49);
             this.label24.TabIndex = 0;
             this.label24.Text = "Doctor Station";
             this.label24.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -2266,14 +2259,14 @@
             // lblTitle
             // 
             this.lblTitle.AutoEllipsis = true;
+            this.lblTitle.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(63)))), ((int)(((byte)(48)))), ((int)(((byte)(112)))));
             this.lblTitle.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.lblTitle.BackColor = System.Drawing.Color.FromArgb(63, 48, 112);
             this.lblTitle.Font = new System.Drawing.Font("Segoe UI", 10F);
-            this.lblTitle.ForeColor = System.Drawing.Color.FromArgb(238, 231, 255);
-            this.lblTitle.Location = new System.Drawing.Point(4, 30);
+            this.lblTitle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(238)))), ((int)(((byte)(231)))), ((int)(((byte)(255)))));
+            this.lblTitle.Location = new System.Drawing.Point(224, 0);
             this.lblTitle.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblTitle.Name = "lblTitle";
-            this.lblTitle.Size = new System.Drawing.Size(184, 22);
+            this.lblTitle.Size = new System.Drawing.Size(614, 49);
             this.lblTitle.TabIndex = 1;
             this.lblTitle.Text = "Add New Visit";
             this.lblTitle.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -2281,16 +2274,34 @@
             // lbDate
             // 
             this.lbDate.AutoEllipsis = true;
-            this.lbDate.BackColor = System.Drawing.Color.FromArgb(63, 48, 112);
+            this.lbDate.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(63)))), ((int)(((byte)(48)))), ((int)(((byte)(112)))));
             this.lbDate.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lbDate.Font = new System.Drawing.Font("Segoe UI", 10F);
-            this.lbDate.ForeColor = System.Drawing.Color.FromArgb(238, 231, 255);
-            this.lbDate.Location = new System.Drawing.Point(855, 5);
+            this.lbDate.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(238)))), ((int)(((byte)(231)))), ((int)(((byte)(255)))));
+            this.lbDate.Location = new System.Drawing.Point(858, 5);
             this.lbDate.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lbDate.Name = "lbDate";
-            this.lbDate.Size = new System.Drawing.Size(315, 53);
+            this.lbDate.Size = new System.Drawing.Size(316, 49);
             this.lbDate.TabIndex = 1;
             this.lbDate.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            // 
+            // btnExit
+            // 
+            this.btnExit.BackColor = System.Drawing.Color.Transparent;
+            this.btnExit.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnExit.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnExit.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(150)))), ((int)(((byte)(136)))));
+            this.btnExit.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnExit.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
+            this.btnExit.ForeColor = System.Drawing.Color.White;
+            this.btnExit.Location = new System.Drawing.Point(1181, 8);
+            this.btnExit.Name = "btnExit";
+            this.btnExit.Size = new System.Drawing.Size(124, 43);
+            this.btnExit.TabIndex = 256;
+            this.btnExit.Text = "Close";
+            this.btnExit.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.btnExit.UseVisualStyleBackColor = false;
+            this.btnExit.Click += new System.EventHandler(this.btnExit_Click);
             // 
             // timer1
             // 
@@ -2306,30 +2317,11 @@
             // 
             this.errorProvider1.ContainerControl = this;
             // 
-            // btnExit
-            // 
-            this.btnExit.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.btnExit.BackColor = System.Drawing.Color.Transparent;
-            this.btnExit.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnExit.FlatAppearance.BorderSize = 1;
-            this.btnExit.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(150)))), ((int)(((byte)(136)))));
-            this.btnExit.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnExit.Font = new System.Drawing.Font("Segoe UI Semibold", 10F, System.Drawing.FontStyle.Regular);
-            this.btnExit.ForeColor = System.Drawing.Color.White;
-            this.btnExit.Text = "Close";
-            this.btnExit.Location = new System.Drawing.Point(1228, 8);
-            this.btnExit.Name = "btnExit";
-            this.btnExit.Size = new System.Drawing.Size(73, 39);
-            this.btnExit.TabIndex = 256;
-            this.btnExit.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.btnExit.UseVisualStyleBackColor = false;
-            this.btnExit.Click += new System.EventHandler(this.btnExit_Click);
-            // 
             // frmDoctor
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(9F, 23F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.BackColor = System.Drawing.Color.FromArgb(242, 245, 248);
+            this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(242)))), ((int)(((byte)(245)))), ((int)(((byte)(248)))));
             this.CancelButton = this.btnClose;
             this.ClientSize = new System.Drawing.Size(1340, 720);
             this.Controls.Add(this.panel3);
@@ -2364,6 +2356,7 @@
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox14)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox7)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox6)).EndInit();
+            this.panel3.ResumeLayout(false);
             this.tcVisitInfo.ResumeLayout(false);
             this.tpVisitInfo.ResumeLayout(false);
             this.pnlVisitInfo.ResumeLayout(false);
@@ -2397,7 +2390,6 @@
             this.pnlLabTestInfo.ResumeLayout(false);
             this.docLabLayout.ResumeLayout(false);
             this.docLabLayout.PerformLayout();
-            this.panel3.ResumeLayout(false);
             this.pnlWaittingList.ResumeLayout(false);
             this.docQueueLayout.ResumeLayout(false);
             this.docQueueLayout.PerformLayout();

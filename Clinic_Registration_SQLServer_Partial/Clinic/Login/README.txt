@@ -1,0 +1,1 @@
+Replace both C# files. In Properties Resources replace ClinicLoginPhoto with supplied PNG, retaining resource key ClinicLoginPhoto. Keep existing frmLogin.resx. Rebuild. DPI settings unchanged; check Windows scaling and application manifest if still blurry. Not compiled in Visual Studio.
