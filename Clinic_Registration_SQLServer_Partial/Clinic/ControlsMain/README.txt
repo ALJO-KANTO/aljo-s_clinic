@@ -1,0 +1,1 @@
+Replace the two matching source files. Keep Designer and resx unchanged. Do not compile duplicate Modern.cs. Rebuild and test English and Arabic at your screen resolution. No full project compilation performed.
