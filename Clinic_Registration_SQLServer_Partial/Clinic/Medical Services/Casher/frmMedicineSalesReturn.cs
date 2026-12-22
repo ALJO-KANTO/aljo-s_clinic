@@ -254,7 +254,7 @@ namespace Clinic.Medical_Services.Casher
             HideColumn("MedicineID");
             HideColumn("TaxRate");
             HideColumn("LabRequestID");
-            HideColumn("MaxRefundable");
+            HideColumn("QtyReturnedBefore");
             HideColumn("PaidAllocation");
 
             // Quantity is no longer used for refund entry.
@@ -274,6 +274,7 @@ namespace Clinic.Medical_Services.Casher
             SetColumn("UnitPrice", T("Unit Price"), 110, true);
             SetColumn("ItemType", T("Item Type"), 100, true);
             SetColumn("PrescriptionStatus", T("Status"), 120, true);
+            SetColumn("MaxRefundable", "Maximum Refundable", 140, true);
 
             dgvReturnItems.SelectionMode =
                 DataGridViewSelectionMode.CellSelect;
