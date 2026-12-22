@@ -565,17 +565,17 @@ namespace Clinic.Login
             this.chkRememberMe.TabIndex = 2;
             this.chkRememberMe.Text = "Remember Me";
             // 
-            // lblForgot
-            // 
-            this.lblForgot.BackColor = System.Drawing.Color.Transparent;
-            this.lblForgot.Font = new System.Drawing.Font("Segoe UI", 11F);
-            this.lblForgot.ForeColor = System.Drawing.Color.FromArgb(18, 139, 160);
-            this.lblForgot.Location = new System.Drawing.Point(255, 300);
-            this.lblForgot.Name = "lblForgot";
-            this.lblForgot.Size = new System.Drawing.Size(220, 32);
-            this.lblForgot.TabIndex = 5;
-            this.lblForgot.Text = "Forgot Password?";
-            this.lblForgot.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            //// lblForgot
+            //// 
+            //this.lblForgot.BackColor = System.Drawing.Color.Transparent;
+            //this.lblForgot.Font = new System.Drawing.Font("Segoe UI", 11F);
+            //this.lblForgot.ForeColor = System.Drawing.Color.FromArgb(18, 139, 160);
+            //this.lblForgot.Location = new System.Drawing.Point(255, 300);
+            //this.lblForgot.Name = "lblForgot";
+            //this.lblForgot.Size = new System.Drawing.Size(220, 32);
+            //this.lblForgot.TabIndex = 5;
+            //this.lblForgot.Text = "Forgot Password?";
+            //this.lblForgot.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
             // 
             // btnLogin
             // 
