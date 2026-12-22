@@ -169,7 +169,7 @@
             this.lblBillNumber.Name = "lblBillNumber";
             this.lblBillNumber.Size = new System.Drawing.Size(86, 20);
             this.lblBillNumber.TabIndex = 5;
-            this.lblBillNumber.Text = "B-1001";
+            this.lblBillNumber.Text = "";
             this.lblBillNumber.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
             // lblBillIDTitle
@@ -191,7 +191,7 @@
             this.lblPatientName.Name = "lblPatientName";
             this.lblPatientName.Size = new System.Drawing.Size(167, 20);
             this.lblPatientName.TabIndex = 3;
-            this.lblPatientName.Text = "أحمد مصطفى";
+            this.lblPatientName.Text = "";
             this.lblPatientName.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
             // lblPatientNameTitle
@@ -213,7 +213,7 @@
             this.lblBillDate.Name = "lblBillDate";
             this.lblBillDate.Size = new System.Drawing.Size(109, 20);
             this.lblBillDate.TabIndex = 1;
-            this.lblBillDate.Text = "2024/05/15";
+            this.lblBillDate.Text = "";
             this.lblBillDate.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
             // lblDateTitle
@@ -305,8 +305,7 @@
             this.lblTotalRefundAmount.Name = "lblTotalRefundAmount";
             this.lblTotalRefundAmount.Size = new System.Drawing.Size(169, 45);
             this.lblTotalRefundAmount.TabIndex = 1;
-            this.lblTotalRefundAmount.Text = "15.00 ر.س";
-            // 
+            this.lblTotalRefundAmount.Text = "0.00 AED";            
             // lblTotalRefundTitle
             // 
             this.lblTotalRefundTitle.AutoSize = true;
