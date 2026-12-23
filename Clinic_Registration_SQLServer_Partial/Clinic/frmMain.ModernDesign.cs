@@ -106,7 +106,16 @@ namespace Clinic
             statusStrip1.Visible = false;
 
             Text = "Clinic Management System";
+
+            // Remove default Windows title bar and border
+            FormBorderStyle = FormBorderStyle.None;
+            ControlBox = false;
+            MinimizeBox = false;
+            MaximizeBox = false;
+
+            // Keep the dashboard maximized
             WindowState = FormWindowState.Maximized;
+
             BackColor = canvasColor;
             MinimumSize = new Size(1000, 650);
             modernRoot = new Panel { Dock = DockStyle.Fill, BackColor = canvasColor };
