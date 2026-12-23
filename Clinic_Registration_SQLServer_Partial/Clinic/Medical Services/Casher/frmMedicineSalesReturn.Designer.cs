@@ -54,13 +54,14 @@
             // 
             // pnlTopHeader
             // 
-            this.pnlTopHeader.BackColor = System.Drawing.Color.FromArgb(11, 61, 107);
+            this.pnlTopHeader.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(11)))), ((int)(((byte)(61)))), ((int)(((byte)(107)))));
             this.pnlTopHeader.Controls.Add(this.btnExit);
             this.pnlTopHeader.Controls.Add(this.lblTitle);
             this.pnlTopHeader.Dock = System.Windows.Forms.DockStyle.Top;
             this.pnlTopHeader.Location = new System.Drawing.Point(0, 0);
+            this.pnlTopHeader.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
             this.pnlTopHeader.Name = "pnlTopHeader";
-            this.pnlTopHeader.Size = new System.Drawing.Size(1037, 60);
+            this.pnlTopHeader.Size = new System.Drawing.Size(1383, 74);
             this.pnlTopHeader.TabIndex = 0;
             // 
             // btnExit
@@ -71,10 +72,10 @@
             this.btnExit.Font = new System.Drawing.Font("Segoe UI", 13.8F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.btnExit.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(236)))), ((int)(((byte)(240)))), ((int)(((byte)(241)))));
             this.btnExit.Image = global::Clinic.Properties.Resources.sign_out_32__2;
-            this.btnExit.Location = new System.Drawing.Point(908, 12);
-            this.btnExit.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.btnExit.Location = new System.Drawing.Point(1211, 15);
+            this.btnExit.Margin = new System.Windows.Forms.Padding(4, 2, 4, 2);
             this.btnExit.Name = "btnExit";
-            this.btnExit.Size = new System.Drawing.Size(83, 34);
+            this.btnExit.Size = new System.Drawing.Size(111, 42);
             this.btnExit.TabIndex = 255;
             this.btnExit.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             this.btnExit.UseVisualStyleBackColor = false;
@@ -86,9 +87,10 @@
             this.lblTitle.AutoSize = true;
             this.lblTitle.Font = new System.Drawing.Font("Segoe UI", 20F, System.Drawing.FontStyle.Bold);
             this.lblTitle.ForeColor = System.Drawing.Color.White;
-            this.lblTitle.Location = new System.Drawing.Point(320, 9);
+            this.lblTitle.Location = new System.Drawing.Point(427, 11);
+            this.lblTitle.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblTitle.Name = "lblTitle";
-            this.lblTitle.Size = new System.Drawing.Size(399, 37);
+            this.lblTitle.Size = new System.Drawing.Size(495, 46);
             this.lblTitle.TabIndex = 0;
             this.lblTitle.Text = "Medicine Sales Return System";
             // 
@@ -97,22 +99,24 @@
             this.lblSearchTitle.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.lblSearchTitle.AutoSize = true;
             this.lblSearchTitle.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold);
-            this.lblSearchTitle.ForeColor = System.Drawing.Color.FromArgb(11, 61, 107);
-            this.lblSearchTitle.Location = new System.Drawing.Point(804, 76);
+            this.lblSearchTitle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(11)))), ((int)(((byte)(61)))), ((int)(((byte)(107)))));
+            this.lblSearchTitle.Location = new System.Drawing.Point(1072, 94);
+            this.lblSearchTitle.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblSearchTitle.Name = "lblSearchTitle";
-            this.lblSearchTitle.Size = new System.Drawing.Size(175, 21);
+            this.lblSearchTitle.Size = new System.Drawing.Size(221, 28);
             this.lblSearchTitle.TabIndex = 1;
             this.lblSearchTitle.Text = "Enter Bill ID to Search";
             // 
             // pnlSearchGlow
             // 
             this.pnlSearchGlow.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.pnlSearchGlow.BackColor = System.Drawing.Color.FromArgb(220, 230, 240);
+            this.pnlSearchGlow.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(220)))), ((int)(((byte)(230)))), ((int)(((byte)(240)))));
             this.pnlSearchGlow.Controls.Add(this.txtBillIDSearch);
-            this.pnlSearchGlow.Location = new System.Drawing.Point(551, 67);
+            this.pnlSearchGlow.Location = new System.Drawing.Point(735, 82);
+            this.pnlSearchGlow.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
             this.pnlSearchGlow.Name = "pnlSearchGlow";
-            this.pnlSearchGlow.Padding = new System.Windows.Forms.Padding(2);
-            this.pnlSearchGlow.Size = new System.Drawing.Size(246, 32);
+            this.pnlSearchGlow.Padding = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.pnlSearchGlow.Size = new System.Drawing.Size(328, 39);
             this.pnlSearchGlow.TabIndex = 2;
             // 
             // txtBillIDSearch
@@ -121,25 +125,27 @@
             this.txtBillIDSearch.BorderStyle = System.Windows.Forms.BorderStyle.None;
             this.txtBillIDSearch.Dock = System.Windows.Forms.DockStyle.Fill;
             this.txtBillIDSearch.Font = new System.Drawing.Font("Segoe UI", 14F);
-            this.txtBillIDSearch.ForeColor = System.Drawing.Color.FromArgb(11, 61, 107);
-            this.txtBillIDSearch.Location = new System.Drawing.Point(2, 2);
+            this.txtBillIDSearch.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(11)))), ((int)(((byte)(61)))), ((int)(((byte)(107)))));
+            this.txtBillIDSearch.Location = new System.Drawing.Point(3, 2);
+            this.txtBillIDSearch.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
             this.txtBillIDSearch.Name = "txtBillIDSearch";
-            this.txtBillIDSearch.Size = new System.Drawing.Size(242, 25);
+            this.txtBillIDSearch.Size = new System.Drawing.Size(322, 32);
             this.txtBillIDSearch.TabIndex = 0;
             this.txtBillIDSearch.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
             // btnSearch
             // 
             this.btnSearch.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnSearch.BackColor = System.Drawing.Color.FromArgb(11, 61, 107);
+            this.btnSearch.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(11)))), ((int)(((byte)(61)))), ((int)(((byte)(107)))));
             this.btnSearch.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnSearch.FlatAppearance.BorderSize = 0;
             this.btnSearch.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnSearch.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
             this.btnSearch.ForeColor = System.Drawing.Color.White;
-            this.btnSearch.Location = new System.Drawing.Point(423, 71);
+            this.btnSearch.Location = new System.Drawing.Point(564, 87);
+            this.btnSearch.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
             this.btnSearch.Name = "btnSearch";
-            this.btnSearch.Size = new System.Drawing.Size(94, 36);
+            this.btnSearch.Size = new System.Drawing.Size(125, 44);
             this.btnSearch.TabIndex = 3;
             this.btnSearch.Text = "🔍 Search";
             this.btnSearch.UseVisualStyleBackColor = false;
@@ -156,29 +162,31 @@
             this.pnlPatientInfo.Controls.Add(this.lblPatientNameTitle);
             this.pnlPatientInfo.Controls.Add(this.lblBillDate);
             this.pnlPatientInfo.Controls.Add(this.lblDateTitle);
-            this.pnlPatientInfo.Location = new System.Drawing.Point(608, 120);
+            this.pnlPatientInfo.Location = new System.Drawing.Point(811, 148);
+            this.pnlPatientInfo.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
             this.pnlPatientInfo.Name = "pnlPatientInfo";
-            this.pnlPatientInfo.Size = new System.Drawing.Size(417, 74);
+            this.pnlPatientInfo.Size = new System.Drawing.Size(555, 91);
             this.pnlPatientInfo.TabIndex = 4;
             // 
             // lblBillNumber
             // 
             this.lblBillNumber.Font = new System.Drawing.Font("Segoe UI", 11F);
-            this.lblBillNumber.ForeColor = System.Drawing.Color.FromArgb(11, 61, 107);
-            this.lblBillNumber.Location = new System.Drawing.Point(7, 39);
+            this.lblBillNumber.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(11)))), ((int)(((byte)(61)))), ((int)(((byte)(107)))));
+            this.lblBillNumber.Location = new System.Drawing.Point(9, 48);
+            this.lblBillNumber.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblBillNumber.Name = "lblBillNumber";
-            this.lblBillNumber.Size = new System.Drawing.Size(112, 20);
+            this.lblBillNumber.Size = new System.Drawing.Size(149, 25);
             this.lblBillNumber.TabIndex = 5;
-            this.lblBillNumber.Text = "";
             this.lblBillNumber.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
             // lblBillIDTitle
             // 
             this.lblBillIDTitle.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
             this.lblBillIDTitle.ForeColor = System.Drawing.Color.Gray;
-            this.lblBillIDTitle.Location = new System.Drawing.Point(7, 11);
+            this.lblBillIDTitle.Location = new System.Drawing.Point(9, 14);
+            this.lblBillIDTitle.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblBillIDTitle.Name = "lblBillIDTitle";
-            this.lblBillIDTitle.Size = new System.Drawing.Size(112, 20);
+            this.lblBillIDTitle.Size = new System.Drawing.Size(149, 25);
             this.lblBillIDTitle.TabIndex = 4;
             this.lblBillIDTitle.Text = "Bill Number";
             this.lblBillIDTitle.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -186,21 +194,22 @@
             // lblPatientName
             // 
             this.lblPatientName.Font = new System.Drawing.Font("Segoe UI", 11F);
-            this.lblPatientName.ForeColor = System.Drawing.Color.FromArgb(11, 61, 107);
-            this.lblPatientName.Location = new System.Drawing.Point(122, 39);
+            this.lblPatientName.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(11)))), ((int)(((byte)(61)))), ((int)(((byte)(107)))));
+            this.lblPatientName.Location = new System.Drawing.Point(163, 48);
+            this.lblPatientName.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblPatientName.Name = "lblPatientName";
-            this.lblPatientName.Size = new System.Drawing.Size(167, 20);
+            this.lblPatientName.Size = new System.Drawing.Size(223, 25);
             this.lblPatientName.TabIndex = 3;
-            this.lblPatientName.Text = "";
             this.lblPatientName.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
             // lblPatientNameTitle
             // 
             this.lblPatientNameTitle.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
             this.lblPatientNameTitle.ForeColor = System.Drawing.Color.Gray;
-            this.lblPatientNameTitle.Location = new System.Drawing.Point(122, 11);
+            this.lblPatientNameTitle.Location = new System.Drawing.Point(163, 14);
+            this.lblPatientNameTitle.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblPatientNameTitle.Name = "lblPatientNameTitle";
-            this.lblPatientNameTitle.Size = new System.Drawing.Size(167, 20);
+            this.lblPatientNameTitle.Size = new System.Drawing.Size(223, 25);
             this.lblPatientNameTitle.TabIndex = 2;
             this.lblPatientNameTitle.Text = "Patient Name";
             this.lblPatientNameTitle.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -208,21 +217,22 @@
             // lblBillDate
             // 
             this.lblBillDate.Font = new System.Drawing.Font("Segoe UI", 11F);
-            this.lblBillDate.ForeColor = System.Drawing.Color.FromArgb(11, 61, 107);
-            this.lblBillDate.Location = new System.Drawing.Point(295, 39);
+            this.lblBillDate.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(11)))), ((int)(((byte)(61)))), ((int)(((byte)(107)))));
+            this.lblBillDate.Location = new System.Drawing.Point(393, 48);
+            this.lblBillDate.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblBillDate.Name = "lblBillDate";
-            this.lblBillDate.Size = new System.Drawing.Size(109, 20);
+            this.lblBillDate.Size = new System.Drawing.Size(145, 25);
             this.lblBillDate.TabIndex = 1;
-            this.lblBillDate.Text = "";
             this.lblBillDate.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
             // lblDateTitle
             // 
             this.lblDateTitle.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
             this.lblDateTitle.ForeColor = System.Drawing.Color.Gray;
-            this.lblDateTitle.Location = new System.Drawing.Point(295, 11);
+            this.lblDateTitle.Location = new System.Drawing.Point(393, 14);
+            this.lblDateTitle.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblDateTitle.Name = "lblDateTitle";
-            this.lblDateTitle.Size = new System.Drawing.Size(109, 20);
+            this.lblDateTitle.Size = new System.Drawing.Size(145, 25);
             this.lblDateTitle.TabIndex = 0;
             this.lblDateTitle.Text = "Date";
             this.lblDateTitle.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -231,17 +241,16 @@
             // 
             this.dgvReturnItems.AllowUserToAddRows = false;
             this.dgvReturnItems.AllowUserToDeleteRows = false;
-            this.dgvReturnItems.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom)
-            | System.Windows.Forms.AnchorStyles.Left)
+            this.dgvReturnItems.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
             | System.Windows.Forms.AnchorStyles.Right)));
             this.dgvReturnItems.BackgroundColor = System.Drawing.Color.White;
-            this.dgvReturnItems.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.dgvReturnItems.ColumnHeadersBorderStyle = System.Windows.Forms.DataGridViewHeaderBorderStyle.None;
             dataGridViewCellStyle1.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
-            dataGridViewCellStyle1.BackColor = System.Drawing.Color.FromArgb(11, 61, 107);
+            dataGridViewCellStyle1.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(11)))), ((int)(((byte)(61)))), ((int)(((byte)(107)))));
             dataGridViewCellStyle1.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
             dataGridViewCellStyle1.ForeColor = System.Drawing.Color.White;
-            dataGridViewCellStyle1.SelectionBackColor = System.Drawing.Color.FromArgb(11, 61, 107);
+            dataGridViewCellStyle1.SelectionBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(11)))), ((int)(((byte)(61)))), ((int)(((byte)(107)))));
             dataGridViewCellStyle1.SelectionForeColor = System.Drawing.Color.White;
             dataGridViewCellStyle1.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
             this.dgvReturnItems.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
@@ -249,32 +258,34 @@
             dataGridViewCellStyle2.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
             dataGridViewCellStyle2.BackColor = System.Drawing.Color.White;
             dataGridViewCellStyle2.Font = new System.Drawing.Font("Segoe UI", 10F);
-            dataGridViewCellStyle2.ForeColor = System.Drawing.Color.FromArgb(11, 61, 107);
-            dataGridViewCellStyle2.SelectionBackColor = System.Drawing.Color.FromArgb(220, 235, 248);
-            dataGridViewCellStyle2.SelectionForeColor = System.Drawing.Color.FromArgb(11, 61, 107);
+            dataGridViewCellStyle2.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(11)))), ((int)(((byte)(61)))), ((int)(((byte)(107)))));
+            dataGridViewCellStyle2.SelectionBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(220)))), ((int)(((byte)(235)))), ((int)(((byte)(248)))));
+            dataGridViewCellStyle2.SelectionForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(11)))), ((int)(((byte)(61)))), ((int)(((byte)(107)))));
             dataGridViewCellStyle2.WrapMode = System.Windows.Forms.DataGridViewTriState.False;
             this.dgvReturnItems.DefaultCellStyle = dataGridViewCellStyle2;
             this.dgvReturnItems.EnableHeadersVisualStyles = false;
-            this.dgvReturnItems.GridColor = System.Drawing.Color.FromArgb(220, 230, 240);
-            this.dgvReturnItems.Location = new System.Drawing.Point(12, 212);
+            this.dgvReturnItems.GridColor = System.Drawing.Color.FromArgb(((int)(((byte)(220)))), ((int)(((byte)(230)))), ((int)(((byte)(240)))));
+            this.dgvReturnItems.Location = new System.Drawing.Point(16, 261);
+            this.dgvReturnItems.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
             this.dgvReturnItems.Name = "dgvReturnItems";
             this.dgvReturnItems.RowHeadersVisible = false;
             this.dgvReturnItems.RowHeadersWidth = 51;
             this.dgvReturnItems.RowTemplate.Height = 38;
             this.dgvReturnItems.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-            this.dgvReturnItems.Size = new System.Drawing.Size(1013, 344);
+            this.dgvReturnItems.Size = new System.Drawing.Size(1351, 423);
             this.dgvReturnItems.TabIndex = 5;
             // 
             // pnlFooter
             // 
-            this.pnlFooter.BackColor = System.Drawing.Color.FromArgb(11, 61, 107);
+            this.pnlFooter.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(11)))), ((int)(((byte)(61)))), ((int)(((byte)(107)))));
             this.pnlFooter.Controls.Add(this.btnConfirmReturn);
             this.pnlFooter.Controls.Add(this.lblTotalRefundAmount);
             this.pnlFooter.Controls.Add(this.lblTotalRefundTitle);
             this.pnlFooter.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.pnlFooter.Location = new System.Drawing.Point(0, 560);
+            this.pnlFooter.Location = new System.Drawing.Point(0, 690);
+            this.pnlFooter.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
             this.pnlFooter.Name = "pnlFooter";
-            this.pnlFooter.Size = new System.Drawing.Size(1037, 80);
+            this.pnlFooter.Size = new System.Drawing.Size(1383, 98);
             this.pnlFooter.TabIndex = 6;
             // 
             // btnConfirmReturn
@@ -282,15 +293,15 @@
             this.btnConfirmReturn.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
             this.btnConfirmReturn.BackColor = System.Drawing.Color.White;
             this.btnConfirmReturn.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnConfirmReturn.FlatAppearance.BorderSize = 1;
             this.btnConfirmReturn.FlatAppearance.BorderColor = System.Drawing.Color.White;
-            this.btnConfirmReturn.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(230, 240, 250);
+            this.btnConfirmReturn.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(230)))), ((int)(((byte)(240)))), ((int)(((byte)(250)))));
             this.btnConfirmReturn.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnConfirmReturn.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold);
-            this.btnConfirmReturn.ForeColor = System.Drawing.Color.FromArgb(11, 61, 107);
-            this.btnConfirmReturn.Location = new System.Drawing.Point(757, 15);
+            this.btnConfirmReturn.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(11)))), ((int)(((byte)(61)))), ((int)(((byte)(107)))));
+            this.btnConfirmReturn.Location = new System.Drawing.Point(1009, 18);
+            this.btnConfirmReturn.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
             this.btnConfirmReturn.Name = "btnConfirmReturn";
-            this.btnConfirmReturn.Size = new System.Drawing.Size(268, 50);
+            this.btnConfirmReturn.Size = new System.Drawing.Size(357, 62);
             this.btnConfirmReturn.TabIndex = 2;
             this.btnConfirmReturn.Text = "Confirm and Return Cash   ✔";
             this.btnConfirmReturn.UseVisualStyleBackColor = false;
@@ -301,28 +312,31 @@
             this.lblTotalRefundAmount.AutoSize = true;
             this.lblTotalRefundAmount.Font = new System.Drawing.Font("Segoe UI", 24F, System.Drawing.FontStyle.Bold);
             this.lblTotalRefundAmount.ForeColor = System.Drawing.Color.White;
-            this.lblTotalRefundAmount.Location = new System.Drawing.Point(12, 17);
+            this.lblTotalRefundAmount.Location = new System.Drawing.Point(16, 21);
+            this.lblTotalRefundAmount.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblTotalRefundAmount.Name = "lblTotalRefundAmount";
-            this.lblTotalRefundAmount.Size = new System.Drawing.Size(169, 45);
+            this.lblTotalRefundAmount.Size = new System.Drawing.Size(193, 54);
             this.lblTotalRefundAmount.TabIndex = 1;
             this.lblTotalRefundAmount.Text = "0.00 AED";
+            // 
             // lblTotalRefundTitle
             // 
             this.lblTotalRefundTitle.AutoSize = true;
             this.lblTotalRefundTitle.Font = new System.Drawing.Font("Segoe UI", 14F, System.Drawing.FontStyle.Bold);
             this.lblTotalRefundTitle.ForeColor = System.Drawing.Color.White;
-            this.lblTotalRefundTitle.Location = new System.Drawing.Point(188, 30);
+            this.lblTotalRefundTitle.Location = new System.Drawing.Point(251, 37);
+            this.lblTotalRefundTitle.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblTotalRefundTitle.Name = "lblTotalRefundTitle";
-            this.lblTotalRefundTitle.Size = new System.Drawing.Size(308, 25);
+            this.lblTotalRefundTitle.Size = new System.Drawing.Size(394, 32);
             this.lblTotalRefundTitle.TabIndex = 0;
             this.lblTotalRefundTitle.Text = "Total Refund Amount for Patient:";
             // 
             // frmMedicineSalesReturn
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 16F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.BackColor = System.Drawing.Color.FromArgb(245, 248, 252);
-            this.ClientSize = new System.Drawing.Size(1037, 640);
+            this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(248)))), ((int)(((byte)(252)))));
+            this.ClientSize = new System.Drawing.Size(1383, 788);
             this.Controls.Add(this.pnlFooter);
             this.Controls.Add(this.dgvReturnItems);
             this.Controls.Add(this.pnlPatientInfo);
@@ -331,7 +345,8 @@
             this.Controls.Add(this.lblSearchTitle);
             this.Controls.Add(this.pnlTopHeader);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.None;
-            this.MinimumSize = new System.Drawing.Size(1037, 622);
+            this.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.MinimumSize = new System.Drawing.Size(1383, 766);
             this.Name = "frmMedicineSalesReturn";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Load += new System.EventHandler(this.frmMedicineSalesReturn_Load);
