@@ -315,7 +315,7 @@ namespace YamyProject
                     string date = row.Cells["Date"]?.Value?.ToString() ?? "";
                     string num = row.Cells["Num"]?.Value?.ToString() ?? "";
                     string account = row.Cells["Account"]?.Value?.ToString() ?? "";
-                    string amountStr = row.Cells["Total"]?.Value?.ToString()?.Replace("◀", "").Trim() ?? "0";
+                    string amountStr = row.Cells["Amount"]?.Value?.ToString()?.Replace("◀", "").Trim() ?? "0";
                     string balance = row.Cells["Balance"]?.Value?.ToString()?.Replace("◀", "").Trim() ?? "0";
 
                     if (account.ToUpper().Contains("TOTAL")) continue;

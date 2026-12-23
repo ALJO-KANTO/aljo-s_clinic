@@ -874,14 +874,35 @@ namespace Clinic.Medical_Services.Casher
                 return;
             }
 
-            // REFUND ONLY - invoice editing is handled outside Bill Management.
+            // REFUND ONLY - open refund screen for the selected bill category.
             if (columnName == "btnRefundAction")
             {
                 if (currentStatus != "Paid" && currentStatus != "Partial")
                     return;
 
-                using (frmMedicineSalesReturn frm = new frmMedicineSalesReturn(billID))
+                string refundItemType;
+
+                if (HasRadiologyTests(itemsTotal))
+                {
+                    refundItemType = "XRay";
+                }
+                else if (Regex.IsMatch(
+                    itemsTotal ?? "",
+                    @"\b[1-9]\d*\s+Lab Tests?\b",
+                    RegexOptions.IgnoreCase))
+                {
+                    refundItemType = "Laboratory";
+                }
+                else
+                {
+                    refundItemType = "Medicine";
+                }
+
+                using (frmMedicineSalesReturn frm =
+                    new frmMedicineSalesReturn(billID, refundItemType))
+                {
                     frm.ShowDialog(this);
+                }
 
                 _RefreshBillsList();
                 return;
