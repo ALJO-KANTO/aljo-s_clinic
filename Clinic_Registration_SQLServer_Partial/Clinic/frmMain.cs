@@ -802,6 +802,7 @@ namespace Clinic
             if (summaryAppointments != null) summaryAppointments.Text = dashboardStats.TodayAppointments.ToString("N0");
             if (summaryVisits != null) summaryVisits.Text = dashboardStats.ActiveVisits.ToString("N0");
             if (summaryRevenue != null) summaryRevenue.Text = dashboardStats.TodayRevenue.ToString("N2");
+            RecordClinicOverview();
             if (modernDashboard != null) modernDashboard.Invalidate(true);
         }
 

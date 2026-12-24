@@ -615,6 +615,106 @@ namespace Clinic
         {
             var line = new Panel { Dock = DockStyle.Top, Height = 39, BackColor = Color.White, Padding = new Padding(8, 0, 8, 0) }; var value = new Label { Dock = DockStyle.Right, Width = 100, Text = "—", Font = new Font("Segoe UI", 12, FontStyle.Bold), ForeColor = ink, TextAlign = ContentAlignment.MiddleCenter }; var label = Caption(title, 10, ink, false); label.Dock = DockStyle.Fill; line.Controls.Add(label); line.Controls.Add(value); panel.Controls.Add(line); return value;
         }
+        private Panel overviewGraph;
+        private readonly List<DateTime> overviewTimes = new List<DateTime>();
+        private readonly List<float> overviewAppointments = new List<float>();
+        private readonly List<float> overviewVisits = new List<float>();
+
+        private void RecordClinicOverview()
+        {
+            if (overviewGraph == null || dashboardStats == null) return;
+            DateTime now = DateTime.Now;
+            if (overviewTimes.Count > 0 && overviewTimes[0].Date != now.Date)
+            {
+                overviewTimes.Clear(); overviewAppointments.Clear(); overviewVisits.Clear();
+            }
+            overviewTimes.Add(now);
+            overviewAppointments.Add(Math.Max(0f, (float)dashboardStats.TodayAppointments));
+            overviewVisits.Add(Math.Max(0f, (float)dashboardStats.ActiveVisits));
+            if (overviewTimes.Count > 60)
+            {
+                overviewTimes.RemoveAt(0); overviewAppointments.RemoveAt(0); overviewVisits.RemoveAt(0);
+            }
+            overviewGraph.Invalidate();
+        }
+
+        private void PaintClinicOverview(object sender, PaintEventArgs e)
+        {
+            var panel = (Panel)sender;
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            if (panel.Width < 160 || panel.Height < 90) return;
+            Color teal = Color.FromArgb(13, 166, 145);
+            Color cobalt = Color.FromArgb(48, 105, 211);
+            using (var font = new Font("Segoe UI", 8.5f))
+            using (var grid = new Pen(Color.FromArgb(231, 237, 245)))
+            {
+                string note = TranslateText("Live activity · This session", "النشاط المباشر · الجلسة الحالية");
+                TextRenderer.DrawText(g, note, font, new Rectangle(8, 0, panel.Width - 16, 20), Color.SlateGray, TextFormatFlags.HorizontalCenter | TextFormatFlags.SingleLine);
+                if (overviewTimes.Count == 0) return;
+                float top = 45, bottom = panel.Height - 25, left = 36, right = panel.Width - 14;
+                if (bottom <= top) return;
+                float max = Math.Max(4f, Math.Max(overviewAppointments.Max(), overviewVisits.Max()));
+                max = (float)Math.Ceiling(max / 4f) * 4f;
+                for (int i = 0; i <= 4; i++)
+                {
+                    float y = bottom - (bottom - top) * i / 4f;
+                    g.DrawLine(grid, left, y, right, y);
+                    TextRenderer.DrawText(g, (max * i / 4f).ToString("0"), font, new Rectangle(0, (int)y - 9, 32, 18), Color.SlateGray, TextFormatFlags.Right | TextFormatFlags.VerticalCenter);
+                }
+                string ap = TranslateText("Appointments", "المواعيد");
+                string vi = TranslateText("Active Visits", "الزيارات النشطة");
+                DrawOverviewLegend(g, font, 10, 23, teal, ap);
+                DrawOverviewLegend(g, font, panel.Width / 2, 23, cobalt, vi);
+                int n = overviewTimes.Count;
+                Func<int, float> xAt = i => n == 1 ? (left + right) / 2f : left + (right - left) * i / (n - 1f);
+                for (int i = 0; i < n; i += Math.Max(1, (int)Math.Ceiling(n / 4.0)))
+                {
+                    float x = xAt(i);
+                    TextRenderer.DrawText(g, overviewTimes[i].ToString("HH:mm"), font, new Rectangle((int)x - 25, (int)bottom + 4, 50, 20), Color.SlateGray, TextFormatFlags.HorizontalCenter);
+                }
+                DrawOverviewSeries(g, overviewAppointments.Select((v, i) => new PointF(xAt(i), bottom - (bottom - top) * v / max)).ToArray(), teal, top, bottom);
+                DrawOverviewSeries(g, overviewVisits.Select((v, i) => new PointF(xAt(i), bottom - (bottom - top) * v / max)).ToArray(), cobalt, top, bottom);
+            }
+        }
+
+        private void DrawOverviewLegend(Graphics g, Font font, int x, int y, Color color, string text)
+        {
+            using (var brush = new SolidBrush(color)) g.FillEllipse(brush, x, y + 5, 8, 8);
+            TextRenderer.DrawText(g, text, font, new Point(x + 12, y), ink, TextFormatFlags.NoPrefix);
+        }
+
+        private void DrawOverviewSeries(Graphics g, PointF[] points, Color color, float top, float bottom)
+        {
+            if (points.Length == 0) return;
+            using (var pen = new Pen(color, 2.3f))
+            using (var line = new GraphicsPath())
+            {
+                pen.StartCap = pen.EndCap = LineCap.Round;
+                if (points.Length > 1)
+                {
+                    // Horizontal tangents keep the curve within the measured values.
+                    for (int i = 1; i < points.Length; i++)
+                    {
+                        PointF a = points[i - 1], b = points[i];
+                        float mid = (a.X + b.X) / 2f;
+                        line.AddBezier(a, new PointF(mid, a.Y), new PointF(mid, b.Y), b);
+                    }
+                    using (var area = (GraphicsPath)line.Clone())
+                    using (var fill = new LinearGradientBrush(new RectangleF(0, top, 1, bottom - top), Color.FromArgb(55, color), Color.FromArgb(0, color), LinearGradientMode.Vertical))
+                    {
+                        area.AddLine(points[points.Length - 1], new PointF(points[points.Length - 1].X, bottom));
+                        area.AddLine(new PointF(points[points.Length - 1].X, bottom), new PointF(points[0].X, bottom));
+                        area.CloseFigure(); g.FillPath(fill, area);
+                    }
+                    g.DrawPath(pen, line);
+                }
+                PointF last = points[points.Length - 1];
+                g.FillEllipse(Brushes.White, last.X - 3, last.Y - 3, 6, 6);
+                g.DrawEllipse(pen, last.X - 3, last.Y - 3, 6, 6);
+            }
+        }
+
         private void BuildDashboardRows()
         {
             var welcome = Surface(Color.FromArgb(25, 65, 120)); welcome.Dock = DockStyle.Top; welcome.Height = 104;
@@ -665,7 +765,11 @@ namespace Clinic
                 RoleCard(roles, 3, "Appointments", Color.FromArgb(255, 240, 222), () => appointmentsToolStripMenuItem_Click(this, EventArgs.Empty));
                 modernDashboard.Controls.Add(roles);
                 var overview = Row(218, 62, 38); var left = Surface(Color.White); left.Dock = DockStyle.Fill;
-                var graph = new Panel { Dock = DockStyle.Fill }; graph.Paint += (a, e) => { if (dashboardStats == null) return; var g = e.Graphics; if (dashboardStats.TodayAppointments == 0 && dashboardStats.ActiveVisits == 0) { TextRenderer.DrawText(g, TranslateText("No appointments or active visits today", "لا توجد مواعيد أو زيارات نشطة اليوم"), new Font("Segoe UI", 11), graph.ClientRectangle, Color.SlateGray, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak); return; } g.SmoothingMode = SmoothingMode.AntiAlias; float max = Math.Max(1, Math.Max((float)dashboardStats.TodayAppointments, (float)dashboardStats.ActiveVisits)); string[] names = { TranslateText("Appointments", "المواعيد"), TranslateText("Active Visits", "الزيارات النشطة") }; float[] vals = { (float)dashboardStats.TodayAppointments, (float)dashboardStats.ActiveVisits }; for (int i = 0; i < 2; i++) { int y = 12 + i * 65; int width = Math.Max(1, graph.Width - 24); using (var track = new SolidBrush(pale)) using (var fill = new SolidBrush(i == 0 ? blue : Color.FromArgb(124, 91, 205))) { g.FillRectangle(track, 12, y + 26, width, 12); g.FillRectangle(fill, 12, y + 26, width * vals[i] / max, 12); } TextRenderer.DrawText(g, names[i] + "  ·  " + vals[i].ToString("N0"), Font, new Rectangle(12, y, width, 24), ink, TextFormatFlags.Left); } }; left.Controls.Add(graph); left.Controls.Add(Caption("Clinic Overview", 14, ink, true)); overview.Controls.Add(left, 0, 0);
+                overviewGraph = new BufferedPanel { Dock = DockStyle.Fill, BackColor = Color.White };
+                overviewGraph.Paint += PaintClinicOverview;
+                left.Controls.Add(overviewGraph);
+                left.Controls.Add(Caption("Clinic Overview", 14, ink, true));
+                overview.Controls.Add(left, 0, 0);
                 var right = Surface(Color.White); right.Dock = DockStyle.Fill; summaryRevenue = SummaryLine(right, "Revenue"); summaryVisits = SummaryLine(right, "Active Visits"); summaryAppointments = SummaryLine(right, "Appointments"); right.Controls.Add(Caption("Today's Summary", 14, ink, true)); overview.Controls.Add(right, 1, 0); modernDashboard.Controls.Add(overview);
                 var stats = Row(126, 25, 25, 25, 25); AddStat(stats, 0, "Total Patients", Color.FromArgb(17, 123, 234), out lblTotalPatients); AddStat(stats, 1, "Today's Appointments", Color.FromArgb(100, 76, 210), out lblTodayAppointments); AddStat(stats, 2, "Today's Revenue", Color.FromArgb(0, 145, 110), out lblTodayRevenue); AddStat(stats, 3, "Active Visits", Color.FromArgb(220, 120, 25), out lblActiveVisits); modernDashboard.Controls.Add(stats);
             }
