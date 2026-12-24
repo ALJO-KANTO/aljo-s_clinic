@@ -1576,7 +1576,17 @@ namespace Clinic
            {"Refund Reason","سبب الاسترداد" },
            {"Refund Amount","مبلغ الاسترداد" },
            {"Item Type","نوع الصنف" },
-           {"Maximum Refundable","الحد الأقصى للمبلغ القابل للاسترداد" }
+           {"Maximum Refundable","الحد الأقصى للمبلغ القابل للاسترداد" },
+
+           // Modern Dashboard - Missing Arabic Translations
+{ "Today's Summary", "ملخص اليوم" },
+{ "Revenue", "الإيرادات" },
+{ "Clinic Overview", "نظرة عامة على العيادة" },
+{ "Lab Request", "طلب مختبر" },
+{ "Create Invoice", "إنشاء فاتورة" },
+{ "Direct Sales", "المبيعات المباشرة" },
+{ "People", "الأشخاص" },
+{ "Appointment Types", "أنواع المواعيد" },
 
         };
         public static bool IsArabic { get; set; } = false;

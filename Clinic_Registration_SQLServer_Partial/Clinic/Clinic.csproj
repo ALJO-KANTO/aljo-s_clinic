@@ -1157,6 +1157,7 @@
       <DependentUpon>frmVendorSummary.cs</DependentUpon>
     </Compile>
     <Compile Include="TranslationClass.cs" />
+    <Compile Include="UIPerformanceHelper.cs" />
     <Compile Include="User\Controls\ctrCardUserInfo.cs">
       <SubType>UserControl</SubType>
     </Compile>

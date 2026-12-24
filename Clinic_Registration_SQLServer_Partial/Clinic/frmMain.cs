@@ -32,7 +32,7 @@ namespace Clinic
     {
 
         private frmLogin _frmLogin;
-
+        private bool _dashboardRefreshing = false;
         private clsDashboard dashboardStats;
         private int dashboardRefreshCounter = 0;
         private Label lblTotalPatients;
@@ -77,6 +77,7 @@ namespace Clinic
                     AddTranslateButton();
                     ChangeDashboardLanguage(false);
                     ApplyDashboardRoleVisibility();
+                    UIPerformanceHelper.EnableDoubleBuffering(this);
                     Shown += (a, b) => BeginInvoke(new Action(() => { LayoutModernShell(); modernMenu.AutoScrollPosition = Point.Empty; modernDashboard.AutoScrollPosition = Point.Empty; }));
                 }
                 catch (Exception ex)
@@ -268,6 +269,7 @@ namespace Clinic
         }
         private void frmMain_Load(object sender, EventArgs e)
         {
+            timer1.Interval = 1000;
             timer1.Start();
             if (clsGlobal.CurrentUser == null)
                 return;
@@ -752,35 +754,47 @@ namespace Clinic
         {
             this.Close();
         }
-
-        private void timer1_Tick(object sender, EventArgs e)
+        private async void timer1_Tick(object sender, EventArgs e)
         {
-
-            timer1.Interval = 1000;
             lblDateTime.Text = DateTime.Now.ToString();
 
             dashboardRefreshCounter++;
 
-            // Refresh dashboard every 60 seconds
-            if (dashboardRefreshCounter >= 60)
+            if (dashboardRefreshCounter < 60)
+                return;
+
+            dashboardRefreshCounter = 0;
+
+            if (_dashboardRefreshing ||
+                IsDisposed ||
+                Disposing ||
+                !CanAccessMenu(UserRole.Admin))
+                return;
+
+            _dashboardRefreshing = true;
+
+            try
             {
-                dashboardRefreshCounter = 0;
-                if (!CanAccessMenu(UserRole.Admin)) return;
+                var stats = await Task.Run(() =>
+                    clsDashboard.GetDashboardStats());
 
-                try
-                {
-                    dashboardStats = clsDashboard.GetDashboardStats();
+                if (IsDisposed || Disposing)
+                    return;
 
-                    if (dashboardStats != null)
-                    {
-                        UpdateDashboardStats();
-                    }
-                }
-                catch (Exception ex)
+                if (stats != null)
                 {
-                    System.Diagnostics.Debug.WriteLine(
-                        "Dashboard Refresh Error: " + ex.Message);
+                    dashboardStats = stats;
+                    UpdateDashboardStats();
                 }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    "Dashboard Refresh Error: " + ex.Message);
+            }
+            finally
+            {
+                _dashboardRefreshing = false;
             }
         }
         private void UpdateDashboardStats()
@@ -803,7 +817,7 @@ namespace Clinic
             if (summaryVisits != null) summaryVisits.Text = dashboardStats.ActiveVisits.ToString("N0");
             if (summaryRevenue != null) summaryRevenue.Text = dashboardStats.TodayRevenue.ToString("N2");
             RecordClinicOverview();
-            if (modernDashboard != null) modernDashboard.Invalidate(true);
+            modernDashboard?.Invalidate();
         }
 
         private void TranslateSidebar()
