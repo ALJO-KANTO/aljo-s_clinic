@@ -332,9 +332,10 @@ namespace Clinic.Medical_Services.Visit
             dgvVisit.CellFormatting += dgvVisit_CellFormatting;
         }
 
+
         private void dgvVisit_CellFormatting(
-     object sender,
-     DataGridViewCellFormattingEventArgs e)
+            object sender,
+            DataGridViewCellFormattingEventArgs e)
         {
             if (e.Value == null || e.Value == DBNull.Value)
                 return;
@@ -346,53 +347,57 @@ namespace Clinic.Medical_Services.Visit
 
             string status = e.Value.ToString().Trim();
 
-            // Normalize existing text statuses.
             switch (status.ToLowerInvariant())
             {
                 case "1":
                 case "open":
-                    status = "Open";
+                case "inqueue":
+                case "in_queue":
+                case "in queue":
+                    status = "In Queue";
                     break;
 
+                case "2":
+                case "inprogress":
+                case "in_progress":
+                case "in progress":
+                    status = "In Progress";
+                    break;
+
+                case "3":
+                case "pending_billing":
+                case "pending billing":
+                    status = "Pending Billing";
+                    break;
+
+                case "4":
                 case "completed":
                     status = "Completed";
                     break;
 
-                case "closed":
-                    status = "Closed";
-                    break;
-
+                case "5":
                 case "cancelled":
                 case "canceled":
                     status = "Cancelled";
                     break;
-
-                case "pending_billing":
-                    status = "Pending Billing";
-                    break;
-
-                case "in_billing":
-                    status = "In Billing";
-                    break;
             }
 
-            // Translate recognized text statuses when Arabic is selected.
             if (TranslationClass.IsArabic)
             {
                 switch (status)
                 {
-                    case "Open": status = "مفتوحة"; break;
-                    case "Completed": status = "مكتملة"; break;
-                    case "Closed": status = "مغلقة"; break;
-                    case "Cancelled": status = "ملغاة"; break;
+                    case "In Queue": status = "في قائمة الانتظار"; break;
+                    case "In Progress": status = "قيد التنفيذ"; break;
                     case "Pending Billing": status = "بانتظار الفوترة"; break;
-                    case "In Billing": status = "قيد الفوترة"; break;
+                    case "Completed": status = "مكتملة"; break;
+                    case "Cancelled": status = "ملغاة"; break;
                 }
             }
 
             e.Value = status;
             e.FormattingApplied = true;
         }
+
 
         private void cbFilterBy_SelectedIndexChanged(object sender, EventArgs e)
         {
