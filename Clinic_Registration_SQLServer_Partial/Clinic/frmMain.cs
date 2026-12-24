@@ -73,10 +73,11 @@ namespace Clinic
                     BuildModernDashboardDesign();
                     RemoveProfitAndLossDetailMenu();
                     BindMigratedAdminSubmenus();
-                    AddXRayDashboardButton();
+                    // Radiology is registered in BuildNavigation.
                     AddTranslateButton();
                     ChangeDashboardLanguage(false);
                     ApplyDashboardRoleVisibility();
+                    Shown += (a, b) => BeginInvoke(new Action(() => { LayoutModernShell(); modernMenu.AutoScrollPosition = Point.Empty; modernDashboard.AutoScrollPosition = Point.Empty; }));
                 }
                 catch (Exception ex)
                 {
@@ -92,7 +93,7 @@ namespace Clinic
         }
         private void AddXRayDashboardButton()
         {
-            if (modernSidebar == null)
+            if (modernSidebar == null || !CanAccessMenu(UserRole.Doctor, UserRole.Nurse))
                 return;
 
             FlowLayoutPanel menu = null;
@@ -121,15 +122,16 @@ namespace Clinic
             Button btnXRay = new Button
             {
                 Name = "btnXRay",
+                UseMnemonic = false,
                 Text = "   🩻    X-Ray / Radiology",
                 Tag = "X-Ray / Radiology",
-                Height = 45,
-                Width = Math.Max(180, menu.ClientSize.Width - 10),
+                Height = 38,
+                Width = Math.Max(180, menu.ClientSize.Width - 28),
                 Margin = new Padding(3, 2, 3, 2),
-                BackColor = Color.FromArgb(7, 59, 96),
+                BackColor = navy,
                 ForeColor = Color.White,
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI", 10F),
+                Font = new Font("Segoe UI", 9.5F),
                 TextAlign = ContentAlignment.MiddleLeft,
                 Cursor = Cursors.Hand
             };
@@ -139,6 +141,7 @@ namespace Clinic
             btnXRay.Click += (s, e) => OpenXRay();
 
             menu.Controls.Add(btnXRay);
+            SizeModernMenu(menu);
         }
         private ToolStripMenuItem xrayToolStripMenuItem;
 
@@ -280,7 +283,7 @@ namespace Clinic
             if (modernUser != null)
             {
                 modernUser.Text = roleName;
-                modernAccountRole.Text = roleName;
+                if (modernAccountRole != null) modernAccountRole.Text = roleName;
             }
 
             // Modern dashboard welcome message
@@ -299,22 +302,33 @@ namespace Clinic
             if (modernHeader == null)
                 return;
 
-            btnTranslate = new Button
+            btnTranslate = new SmoothButton
             {
+                Radius = 10,
+                Outline = Color.Transparent,
                 Name = "btnTranslate",
-                Text = isArabic ? "English" : "🌐 Translate",
-                Size = new Size(115, 34),
-                BackColor = Color.FromArgb(11, 96, 156),
-                ForeColor = Color.White,
+                Text = isArabic ? "English" : "العربية",
+                RightToLeft = RightToLeft.No,
+                AccessibleName = "Switch language",
+                Size = new Size(96, 44),
+                BackColor = Color.White,
+                ForeColor = ink,
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+                Font = new Font("Segoe UI Semibold", 10.5F, FontStyle.Regular),
                 Cursor = Cursors.Hand,
                 Anchor = AnchorStyles.Top | AnchorStyles.Left
             };
 
             btnTranslate.FlatAppearance.BorderSize = 0;
+            btnTranslate.FlatAppearance.BorderColor = Color.FromArgb(90, 110, 140);
+            btnTranslate.FlatAppearance.MouseOverBackColor = Color.FromArgb(28, 48, 76);
+            btnTranslate.FlatAppearance.MouseDownBackColor = Color.FromArgb(15, 35, 65);
+            btnTranslate.BackColor = navy;
+            btnTranslate.ForeColor = Color.White;
+            btnTranslate.UseVisualStyleBackColor = false;
 
             modernHeader.Controls.Add(btnTranslate);
+
 
             btnTranslate.Click += BtnTranslate_Click;
 
@@ -331,9 +345,9 @@ namespace Clinic
 
             btnTranslate.Anchor = AnchorStyles.Top | AnchorStyles.Left;
 
-            btnTranslate.Size = new Size(115, 34);
+            btnTranslate.Size = new Size(96, 44);
 
-            btnTranslate.Top = 15;
+            btnTranslate.Top = (modernHeader.ClientSize.Height - btnTranslate.Height) / 2;
 
             // English: right side
             // Arabic: left side
@@ -720,9 +734,7 @@ namespace Clinic
 
             if (btnTranslate != null)
             {
-                btnTranslate.Text = isArabic
-                    ? "English"
-                    : "🌐 Translate";
+                btnTranslate.Text = isArabic ? "English" : "العربية";
             }
 
             TranslateSidebar();
@@ -753,6 +765,7 @@ namespace Clinic
             if (dashboardRefreshCounter >= 60)
             {
                 dashboardRefreshCounter = 0;
+                if (!CanAccessMenu(UserRole.Admin)) return;
 
                 try
                 {
@@ -782,98 +795,33 @@ namespace Clinic
                 lblTodayAppointments.Text = dashboardStats.TodayAppointments.ToString("N0");
 
             if (lblTodayRevenue != null)
-                lblTodayRevenue.Text = dashboardStats.TodayRevenue.ToString("N0");
+                lblTodayRevenue.Text = dashboardStats.TodayRevenue.ToString("N2");
 
             if (lblActiveVisits != null)
                 lblActiveVisits.Text = dashboardStats.ActiveVisits.ToString("N0");
+            if (summaryAppointments != null) summaryAppointments.Text = dashboardStats.TodayAppointments.ToString("N0");
+            if (summaryVisits != null) summaryVisits.Text = dashboardStats.ActiveVisits.ToString("N0");
+            if (summaryRevenue != null) summaryRevenue.Text = dashboardStats.TodayRevenue.ToString("N2");
+            if (modernDashboard != null) modernDashboard.Invalidate(true);
         }
 
         private void TranslateSidebar()
         {
-            if (modernSidebar == null)
-                return;
-
-            foreach (Control container in modernSidebar.Controls)
+            if (modernMenu == null) return;
+            modernBrand.Text = TranslateText("✚  Clinic Management", "✚  إدارة العيادة");
+            foreach (Control control in modernMenu.Controls)
             {
-                FlowLayoutPanel menu =
-                    container as FlowLayoutPanel;
-
-                if (menu == null)
-                    continue;
-
-                foreach (Control control in menu.Controls)
+                string key = control.Tag as string;
+                if (string.IsNullOrEmpty(key)) continue;
+                string caption = TranslateAdminNav(key);
+                if (control is Button button)
                 {
-                    // Translate expandable administrator groups and their children.
-                    Panel adminGroup = control as Panel;
-                    if (adminGroup != null &&
-                        adminGroup.Name.StartsWith("adminGroup", StringComparison.Ordinal))
-                    {
-                        TranslateAdminGroup(adminGroup);
-                        continue;
-                    }
-
-                    string english = control.Tag as string;
-
-                    if (string.IsNullOrEmpty(english))
-                        continue;
-
-                    //string translated = english;
-
-                    //if (isArabic &&
-                    //    TranslationClass.sidebarTranslations.ContainsKey(english))
-                    //{
-                    //    translated = TranslationClass.sidebarTranslations[english];
-                    //}
-                    string translated = english;
-
-                    if (isArabic)
-                    {
-                        if (TranslationClass.sidebarTranslations.TryGetValue(
-                            english, out string arabicText))
-                        {
-                            translated = arabicText;
-                        }
-                        else
-                        {
-                            translated = TranslationClass.Translate(english, true);
-                        }
-                    }
-
-                    if (control is Button)
-                    {
-                        Button button = (Button)control;
-
-                        // Preserve the existing navigation symbol.
-                        string symbol = "";
-
-                        string original = button.Text.Trim();
-
-                        int spaceIndex = original.IndexOf(' ');
-
-                        if (spaceIndex > 0)
-                            symbol = original.Substring(0, spaceIndex);
-
-                        button.Text = "   " + symbol + "    " + translated;
-
-                        button.TextAlign = isArabic
-                            ? ContentAlignment.MiddleRight
-                            : ContentAlignment.MiddleLeft;
-
-                        button.RightToLeft = isArabic
-                            ? RightToLeft.Yes
-                            : RightToLeft.No;
-                    }
-                    else if (control is Label)
-                    {
-                        control.Text = translated;
-
-                        Label label = (Label)control;
-
-                        label.TextAlign = isArabic
-                            ? ContentAlignment.MiddleRight
-                            : ContentAlignment.MiddleLeft;
-                    }
+                    button.Text = NavGlyph(key) + "    " + caption;
+                    button.UseMnemonic = false;
+                    button.RightToLeft = isArabic ? RightToLeft.Yes : RightToLeft.No;
+                    button.TextAlign = isArabic ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft;
                 }
+                else control.Text = caption;
             }
         }
 
@@ -890,7 +838,8 @@ namespace Clinic
                         caption == "Vendors" ? "🛒" :
                         caption == "Inventory" ? "⬡" :
                         caption == "Reports" ? "▥" : "♙";
-                    header.Text = "   " + symbol + "    " + translated + "  ▾";
+                    header.UseMnemonic = false;
+                    header.Text = "   " + NavGlyph(caption) + "    " + translated + "  ▾";
                     header.TextAlign = isArabic ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft;
                     header.RightToLeft = isArabic ? RightToLeft.Yes : RightToLeft.No;
                 }
@@ -926,6 +875,12 @@ namespace Clinic
             if (!isArabic) return english;
             switch (english)
             {
+                case "Clinic Operations": return "عمليات العيادة";
+                case "Management": return "الإدارة";
+                case "Patient Management": return "إدارة المرضى";
+                case "Pharmacy": return "الصيدلية";
+                case "Clinic Services": return "خدمات العيادة";
+                case "Administration": return "الإدارة";
                 case "Accountant": return "المحاسبة";
                 case "Employee": return "الموظفون";
                 case "PettyCash": return "المصروفات النثرية";
@@ -966,7 +921,7 @@ namespace Clinic
                 case "End Of Services": return "نهاية الخدمة";
                 case "Loans": return "القروض";
                 case "Final Settlement": return "التسوية النهائية";
-                default: return TranslationClass.Translate(english, true);
+                default: return TranslationClass.sidebarTranslations.TryGetValue(english, out string translated) ? translated : TranslationClass.Translate(english, true);
             }
         }
 
@@ -996,6 +951,7 @@ namespace Clinic
                     ? ContentAlignment.MiddleRight
                     : ContentAlignment.MiddleLeft;
 
+            modernGreeting.ForeColor = Color.White;
             modernGreeting.Font = new Font(
     "Segoe UI",
     isArabic ? 16F : 16F,
@@ -1096,8 +1052,7 @@ namespace Clinic
 
                 modernUser.Text = translatedRole;
 
-                modernAccountRole.Text =
-      TranslationClass.Translate(roleName, isArabic);
+                if (modernAccountRole != null) modernAccountRole.Text = translatedRole;
             }
         }
 
@@ -1372,38 +1327,10 @@ namespace Clinic
                     { "Final Settlement", "MasterFinalSettlement" }
                 };
 
-            foreach (Control container in modernSidebar.Controls)
+            foreach (var entry in forms)
             {
-                FlowLayoutPanel menu = container as FlowLayoutPanel;
-                if (menu == null) continue;
-
-                foreach (Control control in menu.Controls)
-                {
-                    Panel group = control as Panel;
-                    if (group == null || !group.Name.StartsWith("adminGroup", StringComparison.Ordinal))
-                        continue;
-
-                    foreach (Control child in group.Controls)
-                    {
-                        FlowLayoutPanel submenu = child as FlowLayoutPanel;
-                        if (submenu == null) continue;
-
-                        foreach (Control item in submenu.Controls)
-                        {
-                            Button button = item as Button;
-                            if (button == null) continue;
-                            string caption = button.Tag as string;
-                            string formName = button.AccessibleDescription;
-                            if (string.IsNullOrWhiteSpace(formName) &&
-                                (caption == null || !forms.TryGetValue(caption, out formName)))
-                                continue;
-                            if (string.IsNullOrWhiteSpace(formName)) continue;
-
-                            string target = formName;
-                            button.Click += (sender, args) => OpenMigratedAdminForm(target);
-                        }
-                    }
-                }
+                string target = entry.Value;
+                sidebarActions[entry.Key] = () => OpenMigratedAdminForm(target);
             }
         }
         private void RemoveProfitAndLossDetailMenu()
@@ -1465,9 +1392,7 @@ namespace Clinic
                         ? RightToLeft.Yes
                         : RightToLeft.No;
 
-                    menu.Padding = isArabic
-                        ? new Padding(0, 16, 8, 12)
-                        : new Padding(8, 16, 0, 12);
+                    menu.Padding = new Padding(8);
 
                     foreach (Control control in menu.Controls)
                     {
