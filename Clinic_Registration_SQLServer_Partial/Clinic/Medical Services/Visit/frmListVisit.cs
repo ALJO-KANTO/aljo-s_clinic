@@ -57,7 +57,7 @@ namespace Clinic.Medical_Services.Visit
             if (dgvVisit.Columns.Count > 0)
             {
                 TranslateColumnHeader("VisitID", "Visit ID", isArabic);
-                TranslateColumnHeader("AppointmentID", "App.ID", isArabic);
+               // TranslateColumnHeader("AppointmentID", "App.ID", isArabic);
                 TranslateColumnHeader("PatientName", "Patient Name", isArabic);
                 TranslateColumnHeader("DoctorName", "Doctor Name", isArabic);
                 TranslateColumnHeader("VisitDate", "Visit Date", isArabic);
@@ -305,8 +305,9 @@ namespace Clinic.Medical_Services.Visit
                 dgvVisit.Columns["PatientID"].Visible = false; //PatientID
                 dgvVisit.Columns["DoctorID"].Visible = false; //DoctorID
 
-                dgvVisit.Columns["AppointmentID"].HeaderText = "App.ID";
-                dgvVisit.Columns["AppointmentID"].Width = 90;
+                // dgvVisit.Columns["AppointmentID"].HeaderText = "App.ID";
+                // dgvVisit.Columns["AppointmentID"].Width = 90;
+                dgvVisit.Columns["AppointmentID"].Visible = false;
 
                 dgvVisit.Columns["PatientName"].HeaderText = "Patient Name";
                 dgvVisit.Columns["PatientName"].Width = 200;
@@ -324,7 +325,8 @@ namespace Clinic.Medical_Services.Visit
                 dgvVisit.Columns["StatusText"].Width = 100;
 
                 dgvVisit.Columns["CreatedByUserID"].HeaderText = "C.UserID";
-                dgvVisit.Columns["CreatedByUserID"].Width = 90;
+                // dgvVisit.Columns["CreatedByUserID"].Width = 90;
+                dgvVisit.Columns["CreatedByUserID"].Visible = false;
             }
 
             ApplyVisitFormTranslation();
