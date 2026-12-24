@@ -950,47 +950,35 @@ namespace Clinic
 
         private void TranslateDashboardWelcome()
         {
-            if (modernGreeting == null ||
-                clsGlobal.CurrentUser == null)
+            if (modernGreeting == null || clsGlobal.CurrentUser == null)
                 return;
 
-            string roleName =
-                clsGlobal.CurrentUser.RoleInfo.RoleName;
+            bool isDoctor =
+                clsGlobal.CurrentUser.RoleID == (int)UserRole.Doctor;
 
-            string translatedRole =
-                TranslationClass.Translate(roleName, isArabic);
+            string displayName;
 
-            string welcome =
-                TranslationClass.Translate("Welcome Back", isArabic);
+            if (isDoctor)
+            {
+                string doctorName = clsGlobal.CurrentUser.PersonInfo?.Name;
 
-            modernGreeting.Text =
-                welcome + ", " + translatedRole;
+                displayName = !string.IsNullOrWhiteSpace(doctorName)
+                    ? (isArabic ? "د. " : "Dr. ") + doctorName
+                    : TranslationClass.Translate("Doctor", isArabic);
+            }
+            else
+            {
+                displayName = TranslationClass.Translate(
+                    clsGlobal.CurrentUser.RoleInfo.RoleName, isArabic);
+            }
 
-            modernGreeting.RightToLeft =
-                isArabic ? RightToLeft.Yes : RightToLeft.No;
+            string welcome = TranslationClass.Translate("Welcome Back", isArabic);
 
-            modernGreeting.TextAlign =
-                isArabic
-                    ? ContentAlignment.MiddleRight
-                    : ContentAlignment.MiddleLeft;
-
-            modernGreeting.ForeColor = Color.White;
-            modernGreeting.Font = new Font(
-    "Segoe UI",
-    isArabic ? 16F : 16F,
-    FontStyle.Bold
-);
-
-            modernGreeting.Top = 8;
-            modernGreeting.Height = 42;
-
-            modernGreeting.RightToLeft =
-                isArabic ? RightToLeft.Yes : RightToLeft.No;
-
-            modernGreeting.TextAlign =
-                isArabic
-                    ? ContentAlignment.MiddleRight
-                    : ContentAlignment.MiddleLeft;
+            modernGreeting.Text = welcome + ", " + displayName;
+            modernGreeting.RightToLeft = isArabic
+                ? RightToLeft.Yes : RightToLeft.No;
+            modernGreeting.TextAlign = isArabic
+                ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft;
         }
 
         private void TranslateRoleDashboard()
