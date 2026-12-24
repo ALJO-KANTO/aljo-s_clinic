@@ -1673,6 +1673,9 @@
     <EmbeddedResource Include="Report\Accountant\frmCostCenterSummery.resx">
       <DependentUpon>frmCostCenterSummery.cs</DependentUpon>
     </EmbeddedResource>
+    <EmbeddedResource Include="Report\Accountant\MasterTrialBalance.resx">
+      <DependentUpon>MasterTrialBalance.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="Report\Accountant\ProfitandLossDetailReport.resx">
       <DependentUpon>ProfitandLossDetailReport.cs</DependentUpon>
     </EmbeddedResource>

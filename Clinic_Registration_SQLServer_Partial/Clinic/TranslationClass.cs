@@ -1572,7 +1572,11 @@ namespace Clinic
 { "Active", "نشط" },
 { "Inactive", "غير نشط" },
            {"End Time","وقت الانتهاء" },
-           {"Start Time","وقت البدء" }
+           {"Start Time","وقت البدء" },
+           {"Refund Reason","سبب الاسترداد" },
+           {"Refund Amount","مبلغ الاسترداد" },
+           {"Item Type","نوع الصنف" },
+           {"Maximum Refundable","الحد الأقصى للمبلغ القابل للاسترداد" }
 
         };
         public static bool IsArabic { get; set; } = false;

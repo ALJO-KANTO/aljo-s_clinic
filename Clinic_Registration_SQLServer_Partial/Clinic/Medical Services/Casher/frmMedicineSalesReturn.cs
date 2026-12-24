@@ -972,7 +972,7 @@ namespace Clinic.Medical_Services.Casher
             {
                 Text = arabic
                     ? "مرتجعات المبيعات"
-                    : "Medicine Sales Return System";
+                    : "Sales Return System";
 
                 RightToLeft = arabic
                     ? RightToLeft.Yes
@@ -1041,24 +1041,34 @@ namespace Clinic.Medical_Services.Casher
         { "PrescriptionStatus", "Status" },
         { "QtyReturned", "Qty Returned" },
         { "ItemType", "Item Type" },
+        { "MaxRefundable", "Maximum Refundable" },
         { "RefundAmount", "Refund Amount" },
         { "RefundReason", "Refund Reason" }
     };
 
             foreach (var item in headers)
             {
-                if (dgvReturnItems.Columns.Contains(item.Key))
+                if (!dgvReturnItems.Columns.Contains(item.Key))
+                    continue;
+
+                string headerText;
+
+                if (arabic && item.Key == "SavedMedicineName")
+                    headerText = "اسم الصنف";
+                else if (arabic && item.Key == "MaxRefundable")
+                    headerText = "الحد الأقصى للمبلغ القابل للاسترداد";
+                else
+                    headerText = arabic
+                        ? T(item.Value)
+                        : item.Value;
+
+                if (item.Key == "RefundAmount" ||
+                    item.Key == "RefundReason")
                 {
-                    string headerText = T(item.Value);
-
-                    if (item.Key == "RefundAmount" ||
-                        item.Key == "RefundReason")
-                    {
-                        headerText += " ✎";
-                    }
-
-                    dgvReturnItems.Columns[item.Key].HeaderText = headerText;
+                    headerText += " ✎";
                 }
+
+                dgvReturnItems.Columns[item.Key].HeaderText = headerText;
             }
 
             dgvReturnItems.ColumnHeadersDefaultCellStyle.Alignment =
