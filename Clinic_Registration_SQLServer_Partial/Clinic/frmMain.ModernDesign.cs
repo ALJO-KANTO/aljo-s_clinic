@@ -1,1152 +1,679 @@
+
+using Clinic.Appointment.AppointmentsType;
+using Clinic.Doctor;
+using Clinic.Login;
+using Clinic.Medical_Services.Appointment;
+using Clinic.Medical_Services.Casher;
+using Clinic.Medical_Services.Laboratory;
+using Clinic.Medical_Services.Pharmaciy;
+using Clinic.Medical_Services.Radiology;
+using Clinic.Medical_Services.Visit;
+using Clinic.Medical_Services.Vital;
+using Clinic.Patient;
+using Clinic.Serveces.ServecesType;
+using Clinic.User;
 using Clinic_Business;
 using Clinic_Common;
 using Clinic_DataAccess;
-using MySql.Data.MySqlClient;
 using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Data;
+using System.Data.SqlTypes;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 using System.Windows.Forms;
-
+using YamyProject;
+using System.Drawing.Drawing2D;
 namespace Clinic
 {
     public partial class frmMain
     {
+        private Panel modernRoot, modernSidebar, modernHeader, modernDashboard;
+        private Label modernGreeting, modernUser, modernAccountRole;
+        private readonly Color navy = Color.FromArgb(15, 30, 52);
+        private readonly Color ink = Color.FromArgb(15, 35, 65);
+        private readonly Color blue = Color.FromArgb(32, 91, 185);
+        private readonly Color canvas = Color.FromArgb(239, 244, 250);
+        private FlowLayoutPanel modernMenu;
         private Label modernBrand;
-        private Button modernAccount;
-        private TextBox modernSearch;
-        private Panel modernRoot;
-        private Panel modernSidebar;
-        private Panel modernHeader;
-        private Panel modernContent;
-        private FlowLayoutPanel modernDashboard;
-        private Label modernClock;
-        private Label modernGreeting;
-        private Label modernUser;
-        private readonly Color navy = Color.FromArgb(7, 59, 96);
-        private readonly Color ink = Color.FromArgb(10, 53, 91);
-        private readonly Color cyan = Color.FromArgb(11, 96, 156);
-        private readonly Color canvasColor = Color.FromArgb(239, 247, 252);
-
-        private static Label TextLabel(string text, float size, Color color, bool bold = false)
+        private Label dashboardHeading, summaryAppointments, summaryVisits, summaryRevenue;
+        private Button accountButton;
+        private sealed class ClinicMenuRenderer : ToolStripProfessionalRenderer
         {
-            return new Label
+            public ClinicMenuRenderer() : base(new ClinicMenuColors()) { RoundedEdges = false; }
+            protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
             {
-                Text = text,
-                Tag = text,
-                AutoSize = false,
-                ForeColor = color,
-                Font = new Font("Segoe UI", size, bold ? FontStyle.Bold : FontStyle.Regular),
-                TextAlign = ContentAlignment.MiddleLeft,
-                BackColor = Color.Transparent
-            };
+                var r = new Rectangle(2, 1, e.Item.Width - 4, e.Item.Height - 2);
+                using (var brush = new SolidBrush(e.Item.Selected ? Color.FromArgb(229, 239, 253) : Color.White))
+                    e.Graphics.FillRectangle(brush, r);
+            }
         }
-
-        private static Panel Rounded(Color color, int radius = 16)
+        private sealed class ClinicMenuColors : ProfessionalColorTable
         {
-            Panel panel = new Panel { BackColor = color, Margin = new Padding(0) };
-            panel.Resize += (s, e) =>
+            public override Color MenuBorder => Color.FromArgb(214, 225, 239);
+            public override Color ToolStripDropDownBackground => Color.White;
+        }
+        private void StylePopup(ContextMenuStrip menu)
+        {
+            menu.Renderer = new ClinicMenuRenderer();
+            menu.ShowImageMargin = false;
+            menu.Font = new Font("Segoe UI", 10F);
+            menu.Padding = new Padding(8);
+            menu.RightToLeft = isArabic ? RightToLeft.Yes : RightToLeft.No;
+            foreach (ToolStripItem item in menu.Items)
             {
-                if (panel.Width <= 0 || panel.Height <= 0) return;
-                using (GraphicsPath p = new GraphicsPath())
+                item.AutoSize = false;
+                item.Size = new Size(240, 38);
+                item.ForeColor = ink;
+                item.TextAlign = isArabic ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft;
+            }
+        }
+        private Color pale = Color.FromArgb(235, 244, 255);
+        private string NavGlyph(string title)
+        {
+            switch (title)
+            {
+                case "Dashboard": return "⌂";
+                case "Patient Management": case "HR": case "Administration": return "♙";
+                case "Clinic Services": return "✚";
+                case "Pharmacy": return "▧";
+                case "Vendors": case "Inventory": case "Reports": return "▦";
+                case "Patients": case "People": case "Users": case "Doctors": return "♙";
+                case "Appointments": case "Appointment Types": return "▦";
+                case "Billing & Payments": case "Accounts": case "Invoices": return "▤";
+                case "Doctor Station": case "Nurse Station": case "Visits": return "✚";
+                case "Prescriptions": case "Prescription Dispensing": case "Medicines": return "▧";
+                case "Laboratory": case "Direct Lab Request": return "◇";
+                default: return "▪";
+            }
+        }
+        private GraphicsPath CardPath(Rectangle r, int radius)
+        {
+            var p = new GraphicsPath(); int w = Math.Max(2, r.Width - 1), h = Math.Max(2, r.Height - 1), d = Math.Min(radius * 2, Math.Min(w, h));
+            p.AddArc(0, 0, d, d, 180, 90); p.AddArc(w - d, 0, d, d, 270, 90); p.AddArc(w - d, h - d, d, d, 0, 90); p.AddArc(0, h - d, d, d, 90, 90); p.CloseFigure(); return p;
+        }
+        private Panel IconTile(int kind, Color accent)
+        {
+            var tile = new Panel { BackColor = Color.White, Margin = Padding.Empty };
+            tile.Paint += (sender, e) => {
+                var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
+                int x = (tile.Width - 40) / 2, y = (tile.Height - 40) / 2;
+                using (var b = new SolidBrush(Color.FromArgb(25, accent))) g.FillEllipse(b, x, y, 40, 40);
+                using (var pen = new Pen(accent, 2F))
                 {
-                    int r = Math.Min(radius * 2, Math.Min(panel.Width, panel.Height));
-                    p.AddArc(0, 0, r, r, 180, 90);
-                    p.AddArc(panel.Width - r - 1, 0, r, r, 270, 90);
-                    p.AddArc(panel.Width - r - 1, panel.Height - r - 1, r, r, 0, 90);
-                    p.AddArc(0, panel.Height - r - 1, r, r, 90, 90);
-                    p.CloseFigure();
-                    var old = panel.Region;
-                    panel.Region = new Region(p);
-                    if (old != null) old.Dispose();
+                    pen.StartCap = pen.EndCap = LineCap.Round; pen.LineJoin = LineJoin.Round;
+                    g.TranslateTransform(x + 8, y + 8);
+                    if (kind == 0) { g.DrawEllipse(pen, 8, 2, 8, 8); g.DrawArc(pen, 3, 12, 18, 13, 180, 180); }
+                    else if (kind == 1) { g.DrawRectangle(pen, 3, 5, 18, 16); g.DrawLine(pen, 3, 10, 21, 10); g.DrawLine(pen, 8, 2, 8, 7); g.DrawLine(pen, 16, 2, 16, 7); }
+                    else if (kind == 2) { g.DrawRectangle(pen, 2, 5, 20, 14); g.DrawEllipse(pen, 9, 8, 6, 8); }
+                    else { g.DrawLines(pen, new Point[] { new Point(1, 12), new Point(6, 12), new Point(10, 4), new Point(14, 20), new Point(18, 12), new Point(23, 12) }); }
+                    g.ResetTransform();
+                }
+            }; return tile;
+        }
+        private sealed class BufferedPanel : Panel
+        {
+            public int CornerRadius { get; set; }
+            public bool FineBorder { get; set; }
+            public BufferedPanel() { DoubleBuffered = true; ResizeRedraw = true; BorderStyle = BorderStyle.None; }
+            protected override void OnPaintBackground(PaintEventArgs e)
+            {
+                if (CornerRadius <= 0 || Parent == null || Width < 3 || Height < 3)
+                { base.OnPaintBackground(e); return; }
+                var g = e.Graphics;
+                g.Clear(Parent.BackColor);
+                var state = g.Save();
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                float w = Width, h = Height;
+                float d = Math.Min(CornerRadius * 2f, Math.Min(w, h));
+                using (var path = new GraphicsPath())
+                using (var brush = new SolidBrush(BackColor))
+                {
+                    path.AddArc(0f, 0f, d, d, 180, 90);
+                    path.AddArc(w - d, 0f, d, d, 270, 90);
+                    path.AddArc(w - d, h - d, d, d, 0, 90);
+                    path.AddArc(0f, h - d, d, d, 90, 90);
+                    path.CloseFigure();
+                    g.FillPath(brush, path);
+                    if (FineBorder)
+                    {
+                        using (var pen = new Pen(Color.FromArgb(218, 228, 240), 1f))
+                        {
+                            pen.Alignment = PenAlignment.Inset;
+                            g.DrawPath(pen, path);
+                        }
+                    }
+                }
+                g.Restore(state);
+            }
+        }
+        private sealed class BufferedFlow : FlowLayoutPanel
+        {
+            public BufferedFlow() { DoubleBuffered = true; ResizeRedraw = true; }
+        }
+        private sealed class SmoothButton : Button
+        {
+            public int Radius = 10;
+            public Color Outline = Color.Transparent;
+            private bool over, down;
+            public SmoothButton() { SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true); }
+            protected override void OnPaintBackground(PaintEventArgs e) { }
+            protected override void OnMouseEnter(EventArgs e) { over = true; base.OnMouseEnter(e); Invalidate(); }
+            protected override void OnMouseLeave(EventArgs e) { over = down = false; base.OnMouseLeave(e); Invalidate(); }
+            protected override void OnMouseDown(MouseEventArgs e) { down = true; base.OnMouseDown(e); Invalidate(); }
+            protected override void OnMouseUp(MouseEventArgs e) { down = false; base.OnMouseUp(e); Invalidate(); }
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                var g = e.Graphics;
+                g.Clear(Parent == null ? Color.White : Parent.BackColor);
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.PixelOffsetMode = PixelOffsetMode.Default;
+                if (Width < 3 || Height < 3) return;
+                float r = Math.Max(1f, Math.Min(Radius * 2f, Math.Min(Width, Height)));
+                using (var path = new GraphicsPath())
+                {
+                    path.AddArc(0, 0, r, r, 180, 90);
+                    path.AddArc(Width - r, 0, r, r, 270, 90);
+                    path.AddArc(Width - r, Height - r, r, r, 0, 90);
+                    path.AddArc(0, Height - r, r, r, 90, 90);
+                    path.CloseFigure();
+                    Color fill = down ? FlatAppearance.MouseDownBackColor : over ? FlatAppearance.MouseOverBackColor : BackColor;
+                    if (fill.IsEmpty) fill = BackColor;
+                    using (var brush = new SolidBrush(fill)) g.FillPath(brush, path);
+                    if (Outline != Color.Transparent) using (var pen = new Pen(Outline)) g.DrawPath(pen, path);
+                }
+                TextRenderer.DrawText(g, Text, Font, new Rectangle(8, 2, Math.Max(1, Width - 16), Math.Max(1, Height - 4)), ForeColor, (TextAlign == ContentAlignment.MiddleLeft ? TextFormatFlags.Left : TextAlign == ContentAlignment.MiddleRight ? TextFormatFlags.Right | TextFormatFlags.RightToLeft : TextFormatFlags.HorizontalCenter) | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
+                if (Focused && ShowFocusCues) ControlPaint.DrawFocusRectangle(g, Rectangle.Inflate(ClientRectangle, -5, -5));
+            }
+        }
+        private void Round(Control c, int radius = 12)
+        {
+            if (c is BufferedPanel panel)
+            {
+                panel.CornerRadius = radius;
+                panel.Invalidate();
+                return;
+            }
+            // Native buttons: cover corners with the parent background.
+            c.Paint += (sender, e) =>
+            {
+                if (c.Parent == null || c.Width < 3 || c.Height < 3) return;
+                var g = e.Graphics;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                using (var path = CardPath(c.ClientRectangle, radius))
+                using (var outside = new GraphicsPath(FillMode.Alternate))
+                using (var brush = new SolidBrush(c.Parent.BackColor))
+                {
+                    outside.AddRectangle(c.ClientRectangle);
+                    outside.CloseFigure();
+                    outside.AddPath(path, false);
+                    g.FillPath(brush, outside);
                 }
             };
-            return panel;
+            c.Resize += (sender, e) => c.Invalidate();
         }
+        private void Section(string title) { modernMenu.Controls.Add(new Label { Text = title, Tag = title, Height = 26, ForeColor = Color.FromArgb(151, 185, 219), Font = new Font("Segoe UI", 9), Padding = new Padding(9, 0, 0, 0), TextAlign = ContentAlignment.MiddleLeft, Margin = new Padding(3, 7, 3, 0) }); }
 
-        private static void Place(Panel parent, Control child, int x, int y, int w, int h)
-        {
-            child.SetBounds(x, y, w, h);
-            parent.Controls.Add(child);
-        }
-
-        private Button MakeNav(string symbol, string caption, Action action, bool selected = false)
-        {
-            Button b = new Button
-            {
-                Text = "   " + symbol + "    " + caption,
-                Tag = caption,
-                TextAlign = ContentAlignment.MiddleLeft,
-                FlatStyle = FlatStyle.Flat,
-                ForeColor = Color.White,
-                BackColor = selected ? Color.FromArgb(11, 96, 156) : navy,
-                Font = new Font("Segoe UI", 10F, selected ? FontStyle.Bold : FontStyle.Regular),
-                Height = 36,
-                Width = 216,
-                Margin = new Padding(4, 1, 4, 1),
-                Cursor = Cursors.Hand
-            };
-            b.FlatAppearance.BorderSize = 0;
-            b.FlatAppearance.MouseOverBackColor = Color.FromArgb(18, 79, 126);
-            if (action != null) b.Click += (s, e) => action();
-            return b;
-        }
 
         private void BuildModernDashboardDesign()
         {
+            DoubleBuffered = true;
             SuspendLayout();
-            AutoScaleMode = AutoScaleMode.None;
-            // Keep designer controls and their event handlers intact, but do not show the old UI.
-            msMainMenue.Visible = false;
-            tsQuick.Visible = false;
-            pictureBox1.Visible = false;
-            pnlCard1.Visible = false;
-            pnlCard2.Visible = false;
-            pnlCard3.Visible = false;
-            statusStrip1.Visible = false;
-
-            Text = "Clinic Management System";
-
-            // Remove default Windows title bar and border
-            FormBorderStyle = FormBorderStyle.None;
-            ControlBox = false;
-            MinimizeBox = false;
-            MaximizeBox = false;
-
-            // Keep the dashboard maximized
-            WindowState = FormWindowState.Maximized;
-
-            BackColor = canvasColor;
-            MinimumSize = new Size(1000, 650);
-            modernRoot = new Panel { Dock = DockStyle.Fill, BackColor = canvasColor };
-            Controls.Add(modernRoot);
-            modernRoot.BringToFront();
-
-            // Small toolbar for the Translate button only.
-            // No clinic title, search box, Account button or user label.
-            modernHeader = new Panel
+            try
             {
-                Name = "modernHeader",
-                Dock = DockStyle.None,
-                Height = 64,
-                BackColor = Color.FromArgb(6, 45, 77)
-            };
-
-            modernRoot.Controls.Add(modernHeader);
-
-            modernHeader.Resize += (s, e) =>
-            {
-                PositionTranslateButton();
-                PositionAccountHeader();
-            };
-            BuildAccountHeader();
-            modernBrand = TextLabel("Clinic Dashboard", 15F, Color.White, true);
-            modernBrand.SetBounds(22, 8, 250, 48);
-            modernHeader.Controls.Add(modernBrand);
-            // Create the sidebar before accessing it
-            modernSidebar = new Panel
-            {
-                Name = "modernSidebar",
-                Dock = DockStyle.None,
-                Width = 250,
-                BackColor = navy,
-                AutoScroll = false
-            };
-
-            modernRoot.Controls.Add(modernSidebar);
-            modernSidebar.BringToFront();
-            // The header spans the whole window, including the sidebar.
-            modernHeader.BringToFront();
-            FlowLayoutPanel menu = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                FlowDirection = FlowDirection.TopDown,
-                WrapContents = false,
-                AutoScroll = true,
-                BackColor = navy,
-                Padding = new Padding(8, 16, 0, 12)
-            };
-            modernSidebar.Controls.Add(menu);
-            menu.Controls.Add(MakeNav("⌂", "Dashboard", () => modernDashboard.AutoScrollPosition = new Point(0, 0), true));
-            if (CanAccessMenu(UserRole.Admin, UserRole.Doctor, UserRole.Nurse, UserRole.Receptionist, UserRole.Cashier))
-                AddMenuHeading(menu, "Main");
-            if (CanAccessMenu(UserRole.Doctor, UserRole.Nurse, UserRole.Receptionist))
-            {
-                menu.Controls.Add(MakeNav("♙", "Patients", () => PatientsToolStripMenuItem_Click(this, EventArgs.Empty)));
-            }
-            if (CanAccessMenu(UserRole.Doctor, UserRole.Nurse, UserRole.Receptionist, UserRole.Cashier))
-            {
-                menu.Controls.Add(MakeNav("▦", "Appointments", () => appointmentsToolStripMenuItem_Click(this, EventArgs.Empty)));
-            }
-            if (CanAccessMenu(UserRole.Doctor, UserRole.Nurse))
-            {
-                menu.Controls.Add(MakeNav("✚", "Visits", () => listVisitToolStripMenuItem_Click(this, EventArgs.Empty)));
-                menu.Controls.Add(MakeNav("▤", "Medical Records", () => doctorToolStripMenuItem2_Click(this, EventArgs.Empty)));
-            }
-            if (CanAccessMenu(UserRole.Admin, UserRole.Doctor, UserRole.Pharmacist, UserRole.Cashier))
-                AddMenuHeading(menu, "Clinic Services");
-            if (CanAccessMenu(UserRole.Cashier))
-            {
-                menu.Controls.Add(MakeNav("▣", "Billing & Payments", () => OpenManageBills()));
-            }
-            if (CanAccessMenu(UserRole.Cashier))
-            {
-                menu.Controls.Add(MakeNav("🧾", "Invoices", () => IssueInvoiceToolStripMenuItem_Click(this, EventArgs.Empty)));
-            }
-            if (CanAccessMenu(UserRole.Doctor, UserRole.Pharmacist))
-            {
-                menu.Controls.Add(MakeNav("✚", "Prescriptions", () => listPrescriptionToolStripMenuItem_Click(this, EventArgs.Empty)));
-            }
-
-            if (CanAccessMenu(UserRole.Doctor))
-            {
-                menu.Controls.Add(
-                    MakeNav("⚗", "Laboratory", () =>
-                    {
-                        OpenLaboratory();
-                    })
-                );
-            }
-            if (CanAccessMenu(UserRole.Receptionist))
-            {
-                menu.Controls.Add(
-                    MakeNav(
-                        "⚗",
-                        "Direct Lab Request",
-                        () => OpenReceptionLabRequest()
-                    )
-                );
-            }
-            // ERP-style expandable groups: visible only to Administrator.
-            if (clsGlobal.CurrentUser != null &&
-                clsGlobal.CurrentUser.RoleID == (int)UserRole.Admin)
-            {
-                AddAdminNavigationGroups(menu);
-            }
-
-            // Administrator gets expandable accounting reports; retain the existing
-            // Reports entry for Cashier without granting access to accounting reports.
-            if (clsGlobal.CurrentUser != null &&
-                clsGlobal.CurrentUser.RoleID == (int)UserRole.Admin)
-            {
-                AddAdminGroup(menu, "▥", "Reports", new string[]
+                foreach (Control c in Controls) c.Hide();
+                FormBorderStyle = FormBorderStyle.None;
+                WindowState = FormWindowState.Maximized;
+                modernRoot = new BufferedPanel { Dock = DockStyle.Fill, BackColor = canvas };
+                modernHeader = new Panel { BackColor = Color.White };
+                modernSidebar = new BufferedPanel { BackColor = sidebarNavy };
+                Round(modernSidebar, 22);
+                modernDashboard = new BufferedPanel { BackColor = canvas, AutoScroll = true, Padding = new Padding(20) };
+                Controls.Add(modernRoot);
+                modernRoot.Controls.Add(modernDashboard);
+                modernRoot.Controls.Add(modernSidebar);
+                modernRoot.Controls.Add(modernHeader);
+                modernRoot.BringToFront();
+                modernUser = new Label { Font = new Font("Segoe UI", 12, FontStyle.Bold), ForeColor = ink, AutoSize = false };
+                modernAccountRole = new Label { Font = new Font("Segoe UI", 9), ForeColor = Color.SlateGray, AutoSize = false };
+                modernHeader.Controls.Add(modernUser);
+                modernHeader.Controls.Add(modernAccountRole);
+                dashboardHeading = Caption("Clinic Dashboard", 19, ink, true); dashboardHeading.Dock = DockStyle.None; modernHeader.Controls.Add(dashboardHeading);
+                accountButton = new Button
                 {
-                    "Accountant|Account Ledger|frmAccountLedger",
-                    "Accountant|Balance Sheet|frmBalanceSheetReport",
-                    "Accountant|Cost Center Summary|frmCostCenterSummary",
-                    "Accountant|Trial Balance|MasterTrialBalance",
-                    "Accountant|Transactions|MasterTransactionJournal",
-                    "Accountant|Profit and Loss Detail|ProfitandLossDetailReport",
-                    "Accountant|Profit and Loss|ProfitandLossReport",
-                    "Employee|Employee Balance Details|frmEmployeeBalanceDetails",
-                    "Employee|Employee Balance Summary|frmEmployeeBalanceSummary",
-                    "Employee|Employee Salary Report|frmEmployeeSalaryReport",
-                    "Inventory|Physical Inventory Worksheet|frmMedicineStockReport",
-                    "PettyCash|Petty Cash Balance Detail EMP|frmPettyCashBalanceDetailEMP",
-                    "PettyCash|Petty Cash Balance Details|frmPettyCashBalanceDetails",
-                    "PettyCash|Petty Cash Detail EMP Transaction|frmPettyCashDetailEMPTransactions",
-                    "Purchase|Purchase by Vendor Details|frmPurchaseByVendorDetails",
-                    "Purchase|Purchase by Vendor Summary|frmPurchaseByVendorSummary",
-                    "Vendor|Vendor Balance Details|frmVendorBalanceDetails",
-                    "Vendor|Vendor Summary|frmVendorSummary"
-                });
+                    Text = "",
+                    Tag = null,
+                    AccessibleName = "Account menu",
+                    Size = new Size(64, 42),
+                    BackColor = Color.White,
+                    ForeColor = ink,
+                    FlatStyle = FlatStyle.Flat,
+                    Cursor = Cursors.Hand,
+                    TabStop = true
+                };
+                accountButton.FlatAppearance.BorderSize = 0;
+                accountButton.FlatAppearance.MouseOverBackColor = Color.FromArgb(219, 232, 250);
+                accountButton.BackColor = pale;
+                Round(accountButton, 10);
+                accountButton.Paint += PaintAccountButton;
+                modernHeader.Controls.Add(accountButton);
+                var accountMenu = new ContextMenuStrip(); accountMenu.Items.Add(TranslateText("Current User Info", "معلومات المستخدم"), null, (a, b) => currentUserInfoToolStripMenuItem1_Click(this, EventArgs.Empty)); accountMenu.Items.Add(TranslateText("Change Password", "تغيير كلمة المرور"), null, (a, b) => Password32ToolStripMenuItem_Click(this, EventArgs.Empty)); accountMenu.Items.Add(TranslateText("Sign Out", "تسجيل الخروج"), null, (a, b) => signOutToolStripMenuItem_Click(this, EventArgs.Empty)); StylePopup(accountMenu); accountButton.ContextMenuStrip = accountMenu; accountButton.Click += (a, b) => accountMenu.Show(accountButton, new Point(isArabic ? 0 : accountButton.Width, accountButton.Height), isArabic ? ToolStripDropDownDirection.BelowRight : ToolStripDropDownDirection.BelowLeft);
+                var brand = modernBrand = new Label { Dock = DockStyle.None, Height = 76, Text = "✚  Clinic Management", ForeColor = Color.White, Font = new Font("Segoe UI", 11, FontStyle.Bold), TextAlign = ContentAlignment.MiddleCenter };
+                modernMenu = new BufferedFlow { Dock = DockStyle.None, BackColor = sidebarNavy, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = false, Padding = new Padding(8, 8, 8, 8) };
+                modernSidebar.Controls.Add(modernMenu);
+                modernSidebar.Controls.Add(brand);
+                brand.BackColor = sidebarNavy;
+
+                brand.BringToFront();
+
+                brand.Text = TranslateText("✚  Clinic Management", "✚  إدارة العيادة");
+                BuildNavigation();
+                Disposed += (a, b) => hoverTimer.Dispose();
+                hoverTimer.Tick += (a, b) => CheckHover();
+                Deactivate += (a, b) => CloseHover();
+                BuildDashboardRows();
+                modernRoot.Resize += (s, e) => LayoutModernShell();
+                modernMenu.Resize += (s, e) => SizeModernMenu(modernMenu);
+                LayoutModernShell();
+                UpdateDashboardStats();
             }
-            // Cashier reports are hidden until a dedicated report screen is connected.
-            // Do not show navigation buttons without an action.
-            if (CanAccessMenu(UserRole.Admin))
-                AddMenuHeading(menu, "Administration");
-            if (CanAccessMenu(UserRole.Admin))
+            finally { ResumeLayout(true); }
+        }
+
+        private void LayoutModernShell()
+        {
+            if (modernRoot == null || modernRoot.IsDisposed) return;
+            int w = modernRoot.ClientSize.Width, h = modernRoot.ClientSize.Height;
+            int side = Math.Min(260, Math.Max(200, w / 4));
+            modernHeader.SetBounds(isArabic ? 0 : side, 0, Math.Max(0, w - side), 66);
+            modernDashboard.SetBounds(isArabic ? 0 : side, 66, Math.Max(0, w - side), Math.Max(0, h - 66));
+            modernSidebar.SetBounds(isArabic ? w - side + 10 : 10, 12, side - 20, Math.Max(1, h - 24));
+            int inner = side - 36;
+            modernBrand.SetBounds(8, 8, inner, 62);
+            modernMenu.SetBounds(0, 78, Math.Max(1, modernSidebar.ClientSize.Width), Math.Max(1, modernSidebar.ClientSize.Height - 102));
+
+            PositionAccountHeader(); PositionTranslateButton(); SizeModernMenu(modernMenu);
+            CloseHover();
+        }
+
+        private void PaintAccountButton(object sender, PaintEventArgs e)
+        {
+            var button = (Button)sender;
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            int y = (button.Height - 32) / 2;
+            int x = isArabic ? 26 : 6;
+            int arrow = isArabic ? 12 : 50;
+            using (var brush = new SolidBrush(Color.FromArgb(232, 239, 249)))
+                g.FillEllipse(brush, x, y, 32, 32);
+            using (var pen = new Pen(Color.FromArgb(25, 65, 120), 1.8F))
             {
-                menu.Controls.Add(MakeNav("♙", "Users", () => UsersToolStripMenuItem_Click(this, EventArgs.Empty)));
+                pen.StartCap = pen.EndCap = LineCap.Round;
+                g.DrawEllipse(pen, x + 12, y + 6, 8, 8);
+                g.DrawArc(pen, x + 7, y + 17, 18, 14, 180, 180);
+                int cy = button.Height / 2;
+                g.DrawLines(pen, new Point[] { new Point(arrow - 4, cy - 2), new Point(arrow, cy + 2), new Point(arrow + 4, cy - 2) });
             }
-            if (CanAccessMenu(UserRole.Admin))
-                menu.Controls.Add(MakeNav("⚑", "Doctors", () => DoctorsStripMenuItem1_Click(this, EventArgs.Empty)));
-            if (CanAccessMenu(UserRole.Admin))
-                menu.Controls.Add(MakeNav("⚙", "Manage Services", () => manageServicesToolStripMenuItem_Click(this, EventArgs.Empty)));
-
-            Button signOutNav = MakeNav("↪", "Sign Out", () => signOutToolStripMenuItem_Click(this, EventArgs.Empty));
-            menu.Controls.Add(signOutNav);
-            // frmMain.cs adds X-Ray after this method. Keep Sign Out last.
-            menu.ControlAdded += (sender, args) =>
-            {
-                if (args.Control != signOutNav && menu.Controls.Contains(signOutNav))
-                    menu.Controls.SetChildIndex(signOutNav, menu.Controls.Count - 1);
-            };
-
-            modernContent = new Panel { Dock = DockStyle.None, BackColor = canvasColor };
-            modernRoot.Controls.Add(modernContent);
-            modernContent.SendToBack();
-            modernSidebar.BringToFront();
-            modernHeader.BringToFront();
-            modernDashboard = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                FlowDirection = FlowDirection.TopDown,
-                WrapContents = false,
-                AutoScroll = true,
-                Padding = new Padding(18, 14, 18, 14),
-                BackColor = canvasColor
-            };
-            modernContent.Controls.Add(modernDashboard);
-            BuildDashboardRows();
-            modernDashboard.Resize += (s, e) => ResizeDashboardRows();
-            modernRoot.Resize += (s, e) => LayoutModernShell();
-            Shown += (s, e) => LayoutModernShell();
-            SizeChanged += (s, e) => LayoutModernShell();
-            menu.ControlAdded += (s, e) => SizeModernMenu(menu);
-            menu.Resize += (s, e) => SizeModernMenu(menu);
-            LayoutModernShell();
-            ResumeLayout(true);
-        }
-        private ContextMenuStrip modernAccountMenu;
-        private Label modernAccountRole;
-
-        private string HeaderTranslate(string text)
-        {
-            return TranslationClass.Translate(
-                text,
-                TranslationClass.IsArabic);
-        }
-
-        private void BuildAccountHeader()
-        {
-            modernAccount = new Button
-            {
-                Name = "modernAccount",
-                Text = "Account  ▼",
-                Tag = "Account",
-                Width = 145,
-                Height = 38,
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Color.FromArgb(231, 240, 252),
-                ForeColor = ink,
-                Font = new Font("Segoe UI", 10F, FontStyle.Bold),
-                Cursor = Cursors.Hand
-            };
-
-            modernAccount.FlatAppearance.BorderSize = 0;
-
-            modernHeader.Controls.Add(modernAccount);
-
-            modernUser = new Label
-            {
-                Name = "modernUser",
-                AutoSize = false,
-                Width = 200,
-                Height = 22,
-                Font = new Font("Segoe UI", 9F, FontStyle.Bold),
-                ForeColor = Color.White,
-                TextAlign = ContentAlignment.MiddleRight
-            };
-
-            modernAccountRole = new Label
-            {
-                Name = "modernAccountRole",
-                AutoSize = false,
-                Width = 200,
-                Height = 18,
-                Font = new Font("Segoe UI", 8F),
-                ForeColor = Color.FromArgb(211, 229, 247),
-                TextAlign = ContentAlignment.MiddleRight
-            };
-
-            modernHeader.Controls.Add(modernUser);
-            modernHeader.Controls.Add(modernAccountRole);
-
-            modernAccountMenu = new ContextMenuStrip
-            {
-                Font = new Font("Segoe UI", 10F),
-                ShowImageMargin = false
-            };
-
-            modernAccount.Click += (s, e) =>
-            {
-                RefreshAccountHeader();
-
-                modernAccountMenu.Show(
-                    modernAccount,
-                    new Point(0, modernAccount.Height));
-            };
-
-            RefreshAccountHeader();
-            PositionAccountHeader();
-        }
-
-        private void RefreshAccountHeader()
-        {
-            string userName = clsGlobal.CurrentUser == null
-                ? "Unknown"
-                : clsGlobal.CurrentUser.UserName;
-
-            string role = clsGlobal.CurrentUser == null
-                ? ""
-                : Enum.GetName(
-                    typeof(UserRole),
-                    clsGlobal.CurrentUser.RoleID) ?? "";
-
-            modernUser.Text = userName;
-            modernAccountRole.Text = HeaderTranslate(role);
-
-            modernAccount.Text =
-                HeaderTranslate("Account") + "  ▼";
-
-            modernAccountMenu.Items.Clear();
-
-            ToolStripMenuItem profileItem =
-                new ToolStripMenuItem(HeaderTranslate("My Account"));
-
-            profileItem.Click += (s, e) =>
-            {
-                MessageBox.Show(
-                    "Username: " + userName +
-                    "\nRole: " + role,
-                    HeaderTranslate("My Account"),
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
-            };
-
-            ToolStripMenuItem passwordItem =
-                new ToolStripMenuItem(
-                    HeaderTranslate("Change Password"));
-
-            passwordItem.Click += (s, e) =>
-                Password32ToolStripMenuItem_Click(this, EventArgs.Empty);
-
-            ToolStripMenuItem logoutItem =
-                new ToolStripMenuItem(HeaderTranslate("Logout"));
-
-            logoutItem.Click += (s, e) =>
-            {
-                signOutToolStripMenuItem_Click(
-                    this,
-                    EventArgs.Empty);
-            };
-
-            modernAccountMenu.Items.Add(profileItem);
-            modernAccountMenu.Items.Add(passwordItem);
-            modernAccountMenu.Items.Add(
-                new ToolStripSeparator());
-            modernAccountMenu.Items.Add(logoutItem);
         }
 
         private void PositionAccountHeader()
         {
-            if (modernHeader == null ||
-                modernAccount == null ||
-                modernUser == null ||
-                modernAccountRole == null)
-                return;
-
-            bool arabic = TranslationClass.IsArabic;
-
-            modernAccount.Size = new Size(145, 38);
-            modernAccount.Top = 13;
-
-            modernUser.AutoSize = false;
-            modernUser.Size = new Size(170, 22);
-            modernUser.Font = new Font(
-                "Segoe UI", 10F, FontStyle.Bold);
-
-            modernAccountRole.AutoSize = false;
-            modernAccountRole.Size = new Size(170, 18);
-            modernAccountRole.Font = new Font(
-                "Segoe UI", 8.5F, FontStyle.Regular);
-
-            modernUser.AutoEllipsis = true;
-            modernAccountRole.AutoEllipsis = true;
-
-            modernUser.Top = 12;
-            modernAccountRole.Top = 35;
-
-            int spacing = 14;
-            int translateWidth = btnTranslate != null
-                ? btnTranslate.Width
-                : 115;
-
-            if (arabic)
-            {
-                modernAccount.Left = translateWidth + 35;
-
-                modernUser.Left =
-                    modernAccount.Right + spacing;
-
-                modernAccountRole.Left = modernUser.Left;
-
-                modernUser.TextAlign =
-                    ContentAlignment.MiddleLeft;
-
-                modernAccountRole.TextAlign =
-                    ContentAlignment.MiddleLeft;
-            }
-            else
-            {
-                modernAccount.Left =
-                    modernHeader.ClientSize.Width
-                    - translateWidth
-                    - modernAccount.Width
-                    - 35;
-
-                modernUser.Left =
-                    modernAccount.Left
-                    - modernUser.Width
-                    - spacing;
-
-                modernAccountRole.Left = modernUser.Left;
-
-                modernUser.TextAlign =
-                    ContentAlignment.MiddleRight;
-
-                modernAccountRole.TextAlign =
-                    ContentAlignment.MiddleRight;
-            }
-
-            modernUser.BringToFront();
-            modernAccountRole.BringToFront();
-            modernAccount.BringToFront();
-        }
-        private static void AddMenuHeading(FlowLayoutPanel menu, string heading)
-        {
-            Label label = TextLabel(heading, 9.5f, Color.FromArgb(175, 208, 239));
-            label.Tag = heading;
-            label.Width = 216; label.Height = 30;
-            label.Padding = new Padding(15, 13, 0, 0);
-            menu.Controls.Add(label);
+            if (modernHeader == null || modernUser == null || modernAccountRole == null || accountButton == null) return;
+            int w = modernHeader.ClientSize.Width;
+            int h = modernHeader.ClientSize.Height;
+            int accountX = isArabic ? 122 : Math.Max(0, w - 186);
+            accountButton.SetBounds(accountX, (h - 42) / 2, 64, 42);
+            int labelWidth = Math.Min(175, Math.Max(0, w - 180));
+            int x = isArabic ? accountX + 76 : Math.Max(0, accountX - 12 - labelWidth);
+            modernUser.SetBounds(x, 8, labelWidth, 25);
+            modernAccountRole.SetBounds(x, 33, labelWidth, 22);
+            modernAccountRole.Visible = false;
+            modernUser.SetBounds(x, (h - 30) / 2, labelWidth, 30);
+            dashboardHeading.Visible = w >= 620;
+            dashboardHeading.SetBounds(isArabic ? Math.Max(0, w - 245) : 18, 12, 225, 42);
+            modernUser.TextAlign = modernAccountRole.TextAlign = isArabic ? ContentAlignment.MiddleLeft : ContentAlignment.MiddleRight;
+            accountButton.Invalidate();
         }
 
-        // Admin-only accordion navigation. Child pages will be connected later.
-        private Panel expandedAdminGroup;
-        private Button expandedAdminHeader;
-        private readonly Color adminNavSelected = Color.FromArgb(11, 96, 156);
-        private readonly Color adminNavBackground = Color.FromArgb(7, 59, 96);
-
-        private void AddAdminNavigationGroups(FlowLayoutPanel menu)
-        {
-            AddAdminGroup(menu, "▤", "Accounts", new string[]
-            {
-                "Account Center", "Fixed Assets", "Voucher",
-                "Prepaid", "Petty Cash List"
-            });
-
-            AddAdminGroup(menu, "🛒", "Vendors", new string[]
-            {
-                "Vendor Center", "Purchases Center", "Payment Voucher"
-            });
-
-            AddAdminGroup(menu, "⬡", "Inventory", new string[]
- {
-    "Inventory Items", "Add New Item", "Item Category"
- });
-
-            AddAdminGroup(menu, "♙", "HR", new string[]
-            {
-                "Human Resource", "Attendance", "Salary Sheet",
-                "Leave Salary", "End Of Services", "Loans",
-                "Final Settlement", "Payment Voucher"
-            });
-        }
-
-        private void AddAdminGroup(FlowLayoutPanel menu, string symbol,
-            string caption, string[] pages)
-        {
-            Panel group = new Panel
-            {
-                Name = "adminGroup" + caption.Replace(" ", ""),
-                Width = 226,
-                Height = 47,
-                Margin = new Padding(3, 2, 3, 2),
-                BackColor = adminNavBackground,
-                Tag = caption
-            };
-
-            Button header = new Button
-            {
-                Name = "btnAdmin" + caption.Replace(" ", ""),
-                Text = "   " + symbol + "    " + caption + "  ▾",
-                Tag = caption,
-                Dock = DockStyle.Top,
-                Height = 45,
-                FlatStyle = FlatStyle.Flat,
-                BackColor = adminNavBackground,
-                ForeColor = Color.White,
-                Font = new Font("Segoe UI", 10F, FontStyle.Bold),
-                TextAlign = ContentAlignment.MiddleLeft,
-                Cursor = Cursors.Hand
-            };
-            header.FlatAppearance.BorderSize = 0;
-            header.FlatAppearance.MouseOverBackColor = adminNavSelected;
-
-            FlowLayoutPanel children = new FlowLayoutPanel
-            {
-                Name = "subMenu" + caption.Replace(" ", ""),
-                Dock = DockStyle.Fill,
-                FlowDirection = FlowDirection.TopDown,
-                WrapContents = false,
-                AutoScroll = false,
-                BackColor = Color.FromArgb(6, 45, 77),
-                Padding = new Padding(15, 5, 0, 5),
-                Visible = false
-            };
-
-            string lastReportFolder = null;
-            foreach (string entry in pages)
-            {
-                string page = entry;
-                string targetForm = null;
-                if (caption == "Reports")
-                {
-                    string[] parts = entry.Split(new[] { '|' }, 3);
-                    if (parts.Length != 3) continue;
-                    string folder = parts[0];
-                    page = parts[1];
-                    targetForm = parts[2];
-
-                    if (!string.Equals(lastReportFolder, folder, StringComparison.Ordinal))
-                    {
-                        Label folderHeading = new Label
-                        {
-                            Name = "lblReport" + folder + "Heading",
-                            Tag = folder,
-                            Text = folder,
-                            Width = 194,
-                            Height = 28,
-                            Margin = new Padding(0, 3, 0, 2),
-                            ForeColor = Color.FromArgb(175, 208, 239),
-                            Font = new Font("Segoe UI", 9F, FontStyle.Bold),
-                            TextAlign = ContentAlignment.MiddleLeft
-                        };
-                        children.Controls.Add(folderHeading);
-                        lastReportFolder = folder;
-                    }
-                }
-
-                Button item = new Button
-                {
-                    Name = "btn" + caption.Replace(" ", "") + page.Replace(" ", ""),
-                    Text = "│  ├─  " + page,
-                    Tag = page,
-                    AccessibleDescription = targetForm, // Exact target form class for report navigation
-                    Width = 194,
-                    Height = 36,
-                    Margin = new Padding(0, 1, 0, 1),
-                    FlatStyle = FlatStyle.Flat,
-                    BackColor = Color.FromArgb(6, 45, 77),
-                    ForeColor = Color.FromArgb(223, 229, 245),
-                    Font = new Font("Segoe UI", 9F),
-                    TextAlign = ContentAlignment.MiddleLeft,
-                    Cursor = Cursors.Hand
-                };
-                item.FlatAppearance.BorderSize = 0;
-                item.FlatAppearance.MouseOverBackColor = Color.FromArgb(18, 79, 126);
-                children.Controls.Add(item);
-            }
-
-            // Dock order: child fills the area below the fixed header.
-            group.Controls.Add(children);
-            group.Controls.Add(header);
-
-            header.Click += (sender, args) =>
-            {
-                bool open = !children.Visible;
-
-                if (expandedAdminGroup != null && expandedAdminGroup != group)
-                {
-                    FlowLayoutPanel previousChildren = null;
-                    foreach (Control c in expandedAdminGroup.Controls)
-                    {
-                        previousChildren = c as FlowLayoutPanel;
-                        if (previousChildren != null) break;
-                    }
-                    if (previousChildren != null) previousChildren.Visible = false;
-                    expandedAdminGroup.Height = 47;
-                    if (expandedAdminHeader != null)
-                        expandedAdminHeader.BackColor = adminNavBackground;
-                }
-
-                children.Visible = open;
-                group.Height = open
-                    ? 47 + children.Padding.Vertical + children.Controls.Cast<Control>().Sum(c => c.Height + c.Margin.Vertical)
-                    : 47;
-                header.BackColor = open ? adminNavSelected : adminNavBackground;
-                expandedAdminGroup = open ? group : null;
-                expandedAdminHeader = open ? header : null;
-                menu.PerformLayout();
-            };
-
-            menu.Controls.Add(group);
-        }
-
-        private void BuildDashboardRows()
-        {
-            Panel welcome = Rounded(Color.FromArgb(6, 45, 77));
-            welcome.Height = 82;
-            welcome.Margin = new Padding(0, 0, 0, 16);
-
-            modernGreeting = TextLabel("", 18F, Color.White, true);
-            modernGreeting.AutoSize = false;
-            modernGreeting.AutoEllipsis = false;
-
-            Place(welcome, modernGreeting, 24, 8, 550, 42);
-            Label welcomeDescription = TextLabel(
-             "Here's what's happening in your clinic today.",
-             11,
-             Color.FromArgb(211, 229, 247));
-
-            Place(welcome, welcomeDescription, 24, 45, 600, 26);
-            Label medical = TextLabel("✚", 32, Color.FromArgb(185, 220, 250));
-            medical.TextAlign = ContentAlignment.MiddleCenter;
-            medical.Anchor = AnchorStyles.Top | AnchorStyles.Left;
-            Place(welcome, medical, 720, 10, 100, 72);
-            welcome.Resize += (s, e) =>
-            {
-                medical.Left = isArabic
-                    ? 28
-                    : Math.Max(0, welcome.Width - 124);
-
-                welcomeDescription.Width = Math.Max(1, welcome.Width - 160);
-                welcomeDescription.Left = isArabic ? 124 : 24;
-                modernGreeting.Width = Math.Max(1, welcome.Width - 160);
-                modernGreeting.Left = isArabic
-                    ? Math.Max(28, welcome.Width - modernGreeting.Width - 28)
-                    : 28;
-            };
-            modernDashboard.Controls.Add(welcome);
-
-
-            bool isAdmin = clsGlobal.CurrentUser != null &&
-                           clsGlobal.CurrentUser.RoleID == (int)UserRole.Admin;
-
-            // Only Admin can see clinic-wide statistics.
-            if (isAdmin)
-            {
-                if (dashboardStats == null)
-                {
-                    dashboardStats = clsDashboard.GetDashboardStats();
-                }
-
-                if (dashboardStats != null)
-                {
-                    TableLayoutPanel stats = new TableLayoutPanel
-                    {
-                        Name = "adminDashboardStats",
-                        Height = 108,
-                        ColumnCount = 4,
-                        RowCount = 1,
-                        Margin = new Padding(0, 0, 0, 16)
-                    };
-
-                    for (int i = 0; i < 4; i++)
-                    {
-                        stats.ColumnStyles.Add(
-                            new ColumnStyle(SizeType.Percent, 25F));
-                    }
-
-                    AddStat(stats, 0, "♙", "Total Patients",
-                        dashboardStats.TotalPatients.ToString("N0"),
-                        Color.FromArgb(17, 123, 234),
-                        lbl => lblTotalPatients = lbl);
-
-                    AddStat(stats, 1, "▦", "Today's Appointments",
-                        dashboardStats.TodayAppointments.ToString("N0"),
-                        Color.FromArgb(3, 177, 110),
-                        lbl => lblTodayAppointments = lbl);
-
-                    AddStat(stats, 2, "💵", "Today's Revenue",
-                        dashboardStats.TodayRevenue.ToString("0.00"),
-                        Color.FromArgb(190, 38, 202),
-                        lbl => lblTodayRevenue = lbl);
-
-                    AddStat(stats, 3, "♡", "Active Visits",
-                        dashboardStats.ActiveVisits.ToString("N0"),
-                        Color.FromArgb(246, 137, 22),
-                        lbl => lblActiveVisits = lbl);
-
-                    modernDashboard.Controls.Add(stats);
-                }
-            }
-
-            TableLayoutPanel roleRows = new TableLayoutPanel
-            {
-                ColumnCount = isAdmin ? 2 : 1,
-                RowCount = isAdmin ? 2 : 1,
-                Height = isAdmin ? 400 : 200,
-                Margin = new Padding(0, 0, 0, 16),
-                GrowStyle = TableLayoutPanelGrowStyle.AddRows
-            };
-            //roleRows.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-            //roleRows.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-            //roleRows.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
-            //roleRows.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
-
-            if (isAdmin)
-            {
-                roleRows.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-                roleRows.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-                for (int i = 0; i < 2; i++)
-                {
-                    roleRows.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
-                }
-            }
-            else
-            {
-                roleRows.ColumnStyles.Add(
-                    new ColumnStyle(SizeType.Percent, 100F));
-
-                roleRows.RowStyles.Add(
-                    new RowStyle(SizeType.Percent, 100F));
-            }
-            if (CanShowDashboard(UserRole.Doctor))
-            {
-                roleRows.Controls.Add(
-                    RoleCard("✚", "Doctor Role Dashboard", Color.FromArgb(0, 121, 246),
-                            new string[] { "Visits\nDashboard", "Medical\nRecords", "Find\nPatient", "Diagnosis\nNotes" },
-                            new Action[] { () => listVisitToolStripMenuItem_Click(this, EventArgs.Empty),
-                                () => doctorToolStripMenuItem2_Click(this, EventArgs.Empty),
-                                () => btnFindPatient_Click(this, EventArgs.Empty),
-                                () => doctorToolStripMenuItem2_Click(this, EventArgs.Empty) }
-                    ), 0, 0);
-            }
-            if (false && CanShowDashboard(UserRole.Nurse))
-            {
-                roleRows.Controls.Add(
-                    RoleCard("✚", "Nurse Role Dashboard", Color.FromArgb(15, 118, 110),
-                        new string[] { "Nurse\nStation" },
-                        new Action[] { () => OpenIfAuthorized(
-                            () => nurseToolStripMenuItem1_Click(this, EventArgs.Empty), UserRole.Nurse) }
-                    ), 0, isAdmin ? 2 : 0);
-            }
-            if (CanShowDashboard(UserRole.Receptionist))
-            {
-                roleRows.Controls.Add(
-                    RoleCard(
-                        "♙",
-                        "Receptionist Role Dashboard",
-                        Color.FromArgb(170, 93, 35),
-
-                        new string[]
-                        {
-                "Register\nNew Patient",
-                "Schedule\nAppointment",
-                "Appointment\nQueue",
-                "Patient\nCheck-in",
-                "Direct Lab\nRequest"
-                        },
-
-                        new Action[]
-                        {
-                () => PatientsToolStripMenuItem_Click(
-                    this, EventArgs.Empty),
-
-                () => btnAddApp_Click(
-                    this, EventArgs.Empty),
-
-                () => appointmentsToolStripMenuItem_Click(
-                    this, EventArgs.Empty),
-
-                () => appointmentsToolStripMenuItem_Click(
-                    this, EventArgs.Empty),
-
-                () => OpenReceptionLabRequest()
-                        }
-                    ),
-                    isAdmin ? 1 : 0, isAdmin ? 1 : 0
-                );
-            }
-            if (CanShowDashboard(UserRole.Pharmacist))
-            {
-                roleRows.Controls.Add(RoleCard("✚", "Pharmacist Role Dashboard", Color.FromArgb(104, 76, 170),
-                new string[] { "All\nPrescriptions", "In-Clinic\nDoctor\nPrescription", "Add New\nDrug", "Direct Medicine\nDispensing" },
-                new Action[]
-                {
-                    () => listPrescriptionToolStripMenuItem_Click(this, EventArgs.Empty),
-                    () => inClinicDoctorToolStripMenuItem_Click(this, EventArgs.Empty),
-                    () => addNewDrugToolStripMenuItem_Click(this, EventArgs.Empty),
-                    () => directMedicinenDispensingToolStripMenuItem_Click(this, EventArgs.Empty)
-                }), 0, isAdmin ? 1 : 0);
-            }
-            if (CanShowDashboard(UserRole.Cashier))
-            {
-                roleRows.Controls.Add(RoleCard(
-                     "$",
-                     "Cashier Role Dashboard",
-                     Color.FromArgb(0, 169, 116),
-                     new string[]
-                     {
-                        "Manage\nBills",
-                        "Process\nPayments",
-                        "Issue\nInvoice",
-                        "Check in\nAppointment"
-                     },
-                     new Action[]
-                     {
-                        () => OpenManageBills(),
-                        () => OpenManageBills(),
-                        () => IssueInvoiceToolStripMenuItem_Click(this, EventArgs.Empty),
-                        () => appointmentsToolStripMenuItem_Click(this, EventArgs.Empty)
-                     }
-                 ), isAdmin ? 1 : 0, 0);
-            }
-
-            if (roleRows.Controls.Count > 0)
-                modernDashboard.Controls.Add(roleRows);
-            else
-                roleRows.Dispose();
-
-            Panel actions = Rounded(Color.White);
-            actions.Height = 122; actions.Margin = new Padding(0, 0, 0, 12);
-            Place(actions, TextLabel("Quick Actions", 15, ink, true), 20, 8, 500, 38);
-            FlowLayoutPanel quick = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 72, Padding = new Padding(10, 0, 0, 0) };
-            actions.Controls.Add(quick);
-            if (CanAccessMenu(UserRole.Receptionist))
-            {
-                QuickButton(quick, "Register New Patient", () => PatientsToolStripMenuItem_Click(this, EventArgs.Empty));
-            }
-            if (CanAccessMenu(UserRole.Receptionist))
-            {
-                QuickButton(quick, "New Appointment", () => btnAddApp_Click(this, EventArgs.Empty));
-            }
-
-            if (CanAccessMenu(UserRole.Doctor, UserRole.Nurse, UserRole.Receptionist))
-            {
-                QuickButton(quick, "Find Patient", () => btnFindPatient_Click(this, EventArgs.Empty));
-            }
-            if (false && CanAccessMenu(UserRole.Nurse))
-            {
-                QuickButton(quick, "Nurse Station", () => OpenIfAuthorized(
-                    () => nurseToolStripMenuItem1_Click(this, EventArgs.Empty), UserRole.Nurse));
-            }
-            if (CanAccessMenu(UserRole.Cashier))
-            {
-                QuickButton(quick, "Manage Bills", () => OpenManageBills());
-            }
-            if (CanAccessMenu(UserRole.Pharmacist))
-            {
-                QuickButton(quick, "All Prescriptions", () => listPrescriptionToolStripMenuItem_Click(this, EventArgs.Empty));
-            }
-            if (CanAccessMenu(UserRole.Admin))
-            {
-                QuickButton(quick, "Manage Users", () => UsersToolStripMenuItem_Click(this, EventArgs.Empty));
-            }
-
-
-            if (quick.Controls.Count > 0)
-            {
-                modernDashboard.Controls.Add(actions);
-            }
-            else
-            {
-                actions.Dispose();
-            }
-
-            Panel footer = Rounded(Color.White); footer.Height = 44;
-            modernClock = TextLabel(DateTime.Now.ToString("dddd, dd MMMM yyyy  hh:mm tt"), 12, ink, true);
-            Place(footer, modernClock, 20, 3, 600, 38);
-            modernDashboard.Controls.Add(footer);
-            ResizeDashboardRows();
-        }
-
-        private bool layingOutModernShell;
-        private void LayoutModernShell()
-        {
-            if (layingOutModernShell || modernRoot == null || modernContent == null || modernSidebar == null) return;
-            layingOutModernShell = true;
-            modernRoot.SuspendLayout();
-            try
-            {
-                int w = modernRoot.ClientSize.Width;
-                int h = modernRoot.ClientSize.Height;
-                int side = w >= 1250 ? 240 : 218;
-                modernRoot.RightToLeft = RightToLeft.No;
-                modernSidebar.Visible = true;
-                modernHeader.Dock = DockStyle.None;
-                modernSidebar.Dock = DockStyle.None;
-                modernContent.Dock = DockStyle.None;
-                modernHeader.SetBounds(isArabic ? 0 : side, 0, Math.Max(1, w - side), 64);
-                if (modernBrand != null) { modernBrand.Left = isArabic ? Math.Max(0, modernHeader.Width - 270) : 20; modernBrand.Width = Math.Max(1, Math.Min(250, modernHeader.Width - 520)); }
-                modernSidebar.SetBounds(isArabic ? Math.Max(0, w - side) : 0, 0, side, h);
-                modernContent.SetBounds(isArabic ? 0 : side, 64, Math.Max(1, w - side), Math.Max(1, h - 64));
-                modernSidebar.BringToFront();
-                modernHeader.BringToFront();
-                foreach (FlowLayoutPanel menu in modernSidebar.Controls.OfType<FlowLayoutPanel>()) SizeModernMenu(menu);
-                ResizeDashboardRows();
-                PositionTranslateButton();
-                PositionAccountHeader();
-            }
-            finally { try { modernRoot.ResumeLayout(true); } finally { layingOutModernShell = false; } }
-        }
-
-        private bool sizingModernMenu;
         private void SizeModernMenu(FlowLayoutPanel menu)
         {
-            if (sizingModernMenu) return;
-            sizingModernMenu = true;
-            try
+            if (menu == null) return;
+            menu.SuspendLayout();
+            menu.Padding = new Padding(0, 12, 0, 0);
+            int count = Math.Max(1, menu.Controls.Count);
+            int height = Math.Min(44, Math.Max(18, (menu.ClientSize.Height - 12 - count * 2) / count));
+            foreach (Control c in menu.Controls)
             {
-                int width = Math.Max(1, menu.ClientSize.Width - menu.Padding.Horizontal - SystemInformation.VerticalScrollBarWidth - 8);
-                foreach (Control c in menu.Controls)
-                {
-                    c.Width = Math.Max(1, width - c.Margin.Horizontal);
-                    foreach (FlowLayoutPanel sub in c.Controls.OfType<FlowLayoutPanel>())
-                        foreach (Control item in sub.Controls)
-                            item.Width = Math.Max(1, c.Width - sub.Padding.Horizontal - item.Margin.Horizontal - 4);
-                }
+                c.Margin = new Padding(0, 1, 0, 1);
+                c.Size = new Size(Math.Max(1, menu.ClientSize.Width), height);
+                if (c is Button b) b.Invalidate();
             }
-            finally { sizingModernMenu = false; }
+            menu.ResumeLayout(true);
         }
 
-        private bool resizingDashboardRows;
-        private void ResizeDashboardRows()
+        private Button NavButton(string caption, Action action)
         {
-            if (modernDashboard == null || resizingDashboardRows) return;
-            resizingDashboardRows = true;
+            var b = new Button { UseMnemonic = false, Text = NavGlyph(caption) + "    " + caption, Tag = caption, Height = 35, Width = 210, Margin = new Padding(3, 2, 3, 2), FlatStyle = FlatStyle.Flat, BackColor = navy, ForeColor = Color.White, Font = new Font("Segoe UI", 10F), TextAlign = ContentAlignment.MiddleLeft, Cursor = Cursors.Hand };
+            b.FlatAppearance.BorderSize = 0;
+            b.FlatAppearance.MouseOverBackColor = Color.FromArgb(28, 65, 110);
+
+            if (action != null) b.Click += (s, e) => action();
+            return b;
+        }
+        private void Nav(string caption, Action action, params UserRole[] roles)
+        {
+            if (CanAccessMenu(roles)) modernMenu.Controls.Add(NavButton(caption, action));
+        }
+        private readonly Dictionary<string, Action> sidebarActions = new Dictionary<string, Action>();
+        private readonly Dictionary<Button, string[]> sidebarGroups = new Dictionary<Button, string[]>();
+        private void Group(string caption, params string[] items)
+        {
+            if (items.Length == 0) return;
+            var head = NavButton(caption, null);
+            sidebarGroups.Add(head, items);
+            head.MouseEnter += (s, e) => ShowSidebarPopup(head, items);
+            StyleSidebarButton(head, false);
+            modernMenu.Controls.Add(head);
+        }
+
+        private void ShowSidebarPopup(Button head, string[] items)
+        {
+            CloseHover();
+            hoverHead = head;
+            head.Invalidate(); dashboardNav?.Invalidate();
+            hoverPanel = new BufferedPanel { BackColor = Color.White, Padding = new Padding(10) };
+            int width = 250, y = 12;
+            foreach (string key in items)
+            {
+                if (!sidebarActions.TryGetValue(key, out Action action)) continue;
+                var b = new SmoothButton
+                {
+                    Radius = 9,
+                    Text = TranslateAdminNav(key),
+                    FlatStyle = FlatStyle.Flat,
+                    BackColor = Color.White,
+                    ForeColor = ink,
+                    Font = new Font("Segoe UI", 10F),
+                    Cursor = Cursors.Hand,
+                    TextAlign = isArabic ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft,
+                    Padding = new Padding(12, 0, 12, 0)
+                };
+                b.FlatAppearance.BorderSize = 0;
+                b.FlatAppearance.MouseOverBackColor = Color.FromArgb(229, 239, 253);
+                b.SetBounds(10, y, width - 20, 38); y += 40;
+                b.FlatAppearance.MouseDownBackColor = Color.FromArgb(215, 231, 250); b.Click += (a, e) => { CloseHover(); action(); };
+                hoverPanel.Controls.Add(b);
+            }
+            if (y == 12) { CloseHover(); return; }
+            Point p = modernRoot.PointToClient(head.PointToScreen(Point.Empty));
+            int x = isArabic ? p.X - width : p.X + head.Width;
+            hoverPanel.SetBounds(Math.Max(0, Math.Min(x, modernRoot.Width - width)), Math.Max(0, Math.Min(p.Y, modernRoot.Height - y - 10)), width, y + 10);
+            modernRoot.Controls.Add(hoverPanel); Round(hoverPanel, 16); hoverPanel.BringToFront();
+            hoverTimer.Start();
+        }
+        private readonly Color sidebarNavy = Color.FromArgb(15, 30, 52);
+        private readonly System.Windows.Forms.Timer hoverTimer = new System.Windows.Forms.Timer { Interval = 120 };
+        private Panel hoverPanel;
+        private Button hoverHead;
+        private Button dashboardNav;
+        private int hoverOutside;
+        private void CloseHover()
+        {
+            hoverTimer.Stop(); hoverOutside = 0;
+            Button previous = hoverHead; hoverHead = null;
+            previous?.Invalidate(); dashboardNav?.Invalidate();
+            if (hoverPanel != null) { hoverPanel.Dispose(); hoverPanel = null; }
+        }
+        private void CheckHover()
+        {
+            if (hoverPanel == null || hoverHead == null) { CloseHover(); return; }
+            Point p = Cursor.Position;
+            if (hoverPanel.RectangleToScreen(hoverPanel.ClientRectangle).Contains(p) || hoverHead.RectangleToScreen(hoverHead.ClientRectangle).Contains(p)) hoverOutside = 0;
+            else if (++hoverOutside >= 2) CloseHover();
+        }
+        private void StyleSidebarButton(Button b, bool active)
+        {
+            b.BackColor = sidebarNavy; b.ForeColor = Color.White;
+            b.FlatAppearance.MouseOverBackColor = sidebarNavy;
+            b.FlatAppearance.MouseDownBackColor = sidebarNavy;
+            b.Paint += (sender, e) => {
+                var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
+                int w = b.Width, h = b.Height;
+                g.Clear(sidebarNavy);
+                bool selected = hoverHead == b || (active && hoverHead == null);
+                if (selected)
+                {
+                    var state = g.Save();
+                    if (isArabic) { g.TranslateTransform(w, 0); g.ScaleTransform(-1, 1); }
+                    using (var path = new GraphicsPath())
+                    {
+                        float r = Math.Min(12f, h / 4f);
+                        float top = 5, bottom = h - 5, left = 10;
+                        path.StartFigure();
+                        path.AddBezier(w, 0, w, top, w - r, top, w - 2 * r, top);
+                        path.AddLine(w - 2 * r, top, left + (bottom - top) / 2, top);
+                        path.AddArc(left, top, bottom - top, bottom - top, 270, -180);
+                        path.AddLine(left + (bottom - top) / 2, bottom, w - 2 * r, bottom);
+                        path.AddBezier(w - 2 * r, bottom, w - r, bottom, w, bottom, w, h);
+                        path.CloseFigure();
+                        g.FillPath(Brushes.White, path);
+                    }
+                    g.Restore(state);
+                }
+                var flags = TextFormatFlags.NoPrefix | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | (isArabic ? TextFormatFlags.Right | TextFormatFlags.RightToLeft : TextFormatFlags.Left);
+                string key = b.Tag as string ?? b.Text;
+                Color fg = selected ? sidebarNavy : Color.White;
+                DrawNavigationIcon(g, key, isArabic ? w - 37 : 20, (h - 18) / 2, fg);
+                TextRenderer.DrawText(g, TranslateAdminNav(key), b.Font, new Rectangle(isArabic ? 24 : 48, 0, Math.Max(1, w - 72), h), fg, flags);
+                if (!active) TextRenderer.DrawText(g, isArabic ? "‹" : "›", b.Font, new Rectangle(isArabic ? 5 : w - 20, 0, 15, h), selected ? sidebarNavy : Color.White, TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
+            };
+            b.MouseEnter += (a, e) => b.Invalidate(); b.MouseLeave += (a, e) => b.Invalidate();
+        }
+
+        private void DrawNavigationIcon(Graphics g, string key, int x, int y, Color color)
+        {
+            var state = g.Save();
             try
             {
-                int w = Math.Max(1, modernDashboard.ClientSize.Width - modernDashboard.Padding.Horizontal - SystemInformation.VerticalScrollBarWidth - 4);
-                foreach (Control c in modernDashboard.Controls)
+                g.TranslateTransform(x, y);
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                using (var p = new Pen(color, 1.5f))
                 {
-                    c.Width = w;
-                    if (c is TableLayoutPanel table && table.Name != "adminDashboardStats")
-                        table.Height = table.RowCount * 220;
-                    foreach (Control child in c.Controls)
+                    p.StartCap = p.EndCap = LineCap.Round;
+                    p.LineJoin = LineJoin.Round;
+                    switch (key)
                     {
-                        FlowLayoutPanel flow = child as FlowLayoutPanel;
-                        if (flow == null) continue;
-                        int count = Math.Max(1, flow.Controls.Count);
-                        int columns = Math.Min(count, Math.Max(1, (w - 32) / 150));
-                        int width = Math.Max(80, (w - 32) / columns - 8);
-                        foreach (Control button in flow.Controls) button.Width = width;
-                        flow.Height = ((count + columns - 1) / columns) * 56 + 4;
-                        c.Height = flow.Height + 48;
+                        case "Dashboard":
+                            g.DrawLines(p, new[] { new Point(1, 8), new Point(9, 1), new Point(17, 8), new Point(15, 8), new Point(15, 16), new Point(3, 16), new Point(3, 8) }); break;
+                        case "Patient Management":
+                        case "Administration":
+                        case "HR":
+                            g.DrawEllipse(p, 6, 1, 6, 6); g.DrawArc(p, 2, 9, 14, 12, 180, 180); break;
+                        case "Clinic Services":
+                            g.DrawLine(p, 9, 2, 9, 16); g.DrawLine(p, 2, 9, 16, 9); break;
+                        case "Pharmacy":
+                            g.DrawRectangle(p, 3, 5, 12, 11); g.DrawRectangle(p, 6, 1, 6, 4); g.DrawLine(p, 6, 10, 12, 10); break;
+                        case "Inventory":
+                        case "Vendors":
+                            g.DrawRectangle(p, 2, 5, 14, 11); g.DrawLine(p, 2, 5, 5, 1); g.DrawLine(p, 5, 1, 13, 1); g.DrawLine(p, 13, 1, 16, 5); g.DrawLine(p, 9, 5, 9, 16); break;
+                        default:
+                            g.DrawRectangle(p, 3, 1, 12, 16); for (int i = 5; i <= 13; i += 4) g.DrawLine(p, 6, i, 12, i); break;
                     }
                 }
             }
-            finally { resizingDashboardRows = false; }
+            finally { g.Restore(state); }
         }
 
-        private static void AddStat(TableLayoutPanel row, int index, string symbol,
-            string title, string value, Color accent, Action<Label> registerValueLabel = null)
+        private void ClinicalGroup(string caption, params string[] items)
         {
-            Panel card = Rounded(Color.White);
-            card.Dock = DockStyle.Fill; card.Margin = new Padding(6, 0, 6, 0);
-            Label icon = TextLabel(symbol, 26, accent, true);
-            icon.TextAlign = ContentAlignment.MiddleCenter;
-            Place(card, icon, 12, 16, 44, 44);
-            Label titleLabel = TextLabel(title, 10, Color.FromArgb(25, 64, 107), true);
-            titleLabel.Anchor = AnchorStyles.Left | AnchorStyles.Top;
-            Place(card, titleLabel, 65, 10, 135, 30);
-            Label valueLabel = TextLabel(value, 23, Color.FromArgb(9, 38, 77), true);
-            valueLabel.Anchor = AnchorStyles.Left | AnchorStyles.Top;
-            // After creating your value label:
-            valueLabel.Tag = null;
-            registerValueLabel?.Invoke(valueLabel);
-
-            Place(card, valueLabel, 65, 42, 135, 45);
-            card.Resize += (s, e) =>
-            {
-                bool arabic = TranslationClass.IsArabic;
-
-                icon.Left = arabic
-                    ? card.Width - icon.Width - 12
-                    : 12;
-
-                titleLabel.Left = arabic ? 12 : 65;
-                valueLabel.Left = arabic ? 12 : 65;
-
-                titleLabel.Width = Math.Max(70, card.Width - 77);
-                valueLabel.Width = Math.Max(70, card.Width - 77);
-
-                titleLabel.TextAlign = arabic
-                    ? ContentAlignment.MiddleRight
-                    : ContentAlignment.MiddleLeft;
-
-                valueLabel.TextAlign = arabic
-                    ? ContentAlignment.MiddleRight
-                    : ContentAlignment.MiddleLeft;
-            }; row.Controls.Add(card, index, 0);
-
+            Group(caption, items.Where(k => sidebarActions.ContainsKey(k)).ToArray());
         }
-
-        private Panel RoleCard(string symbol, string title, Color accent, string[] labels, Action[] actions)
+        private void RegisterNav(string caption, Action action, params UserRole[] roles)
         {
-            Panel card = Rounded(Color.White);
-            card.Dock = DockStyle.Fill; card.Margin = new Padding(6, 0, 6, 12);
-            Label heading = TextLabel(symbol + "   " + title, 12, ink, true);
-            heading.Dock = DockStyle.Top; heading.Height = 46;
-            heading.Padding = new Padding(17, 5, 0, 0);
-            heading.Tag = title;
-            heading.ForeColor = accent;
-            card.Controls.Add(heading);
-
-            int buttonCount = labels.Length;
-            TableLayoutPanel buttons = new TableLayoutPanel
+            if (CanAccessMenu(roles)) sidebarActions[caption] = action;
+        }
+        private void BuildNavigation()
+        {
+            var home = NavButton("Dashboard", () => modernDashboard.AutoScrollPosition = Point.Empty);
+            dashboardNav = home; StyleSidebarButton(home, true); modernMenu.Controls.Add(home);
+            home.MouseEnter += (s, e) => CloseHover();
+            RegisterNav("Patients", () => PatientsToolStripMenuItem_Click(this, EventArgs.Empty), UserRole.Doctor, UserRole.Nurse, UserRole.Receptionist);
+            RegisterNav("Appointments", () => appointmentsToolStripMenuItem_Click(this, EventArgs.Empty), UserRole.Doctor, UserRole.Nurse, UserRole.Receptionist, UserRole.Cashier);
+            RegisterNav("Visits", () => listVisitToolStripMenuItem_Click(this, EventArgs.Empty), UserRole.Doctor, UserRole.Nurse);
+            RegisterNav("Doctor Station", () => doctorToolStripMenuItem2_Click(this, EventArgs.Empty), UserRole.Doctor, UserRole.Nurse);
+            RegisterNav("Nurse Station", () => nurseToolStripMenuItem1_Click(this, EventArgs.Empty), UserRole.Nurse);
+            RegisterNav("Laboratory", () => { if (CanAccessMenu(UserRole.Doctor, UserRole.Nurse)) OpenLaboratory(); else OpenReceptionLabRequest(); }, UserRole.Doctor, UserRole.Nurse, UserRole.Receptionist);
+            RegisterNav("Billing & Payments", OpenManageBills, UserRole.Cashier);
+            RegisterNav("Prescriptions", () => listPrescriptionToolStripMenuItem_Click(this, EventArgs.Empty), UserRole.Doctor, UserRole.Pharmacist);
+            RegisterNav("Prescription Dispensing", () => prescriptionDispensingToolStripMenuItem_Click(this, EventArgs.Empty), UserRole.Pharmacist);
+            RegisterNav("Direct Sales", () => directMedicinenDispensingToolStripMenuItem_Click(this, EventArgs.Empty), UserRole.Pharmacist);
+            RegisterNav("Medicines", () => addNewDrugToolStripMenuItem_Click(this, EventArgs.Empty), UserRole.Pharmacist);
+            RegisterNav("Invoices", () => IssueInvoiceToolStripMenuItem_Click(this, EventArgs.Empty), UserRole.Receptionist, UserRole.Cashier);
+            RegisterNav("Direct Lab Request", OpenReceptionLabRequest, UserRole.Receptionist);
+            RegisterNav("People", () => peopleToolStripMenuItem_Click(this, EventArgs.Empty), UserRole.Admin);
+            RegisterNav("Doctors", () => DoctorsStripMenuItem1_Click(this, EventArgs.Empty), UserRole.Admin);
+            RegisterNav("Users", () => UsersToolStripMenuItem_Click(this, EventArgs.Empty), UserRole.Admin);
+            RegisterNav("Manage Services", () => manageServicesToolStripMenuItem_Click(this, EventArgs.Empty), UserRole.Admin);
+            RegisterNav("Appointment Types", () => mangeAppointmentTypeToolStripMenuItem_Click(this, EventArgs.Empty), UserRole.Admin);
+            RegisterNav("X-Ray / Radiology", OpenXRay, UserRole.Doctor, UserRole.Nurse);
+            Section("Clinic Operations");
+            ClinicalGroup("Patient Management", "Patients", "Appointments", "Visits");
+            ClinicalGroup("Clinic Services", "Doctor Station", "Nurse Station", "Laboratory", "Direct Lab Request", "X-Ray / Radiology");
+            ClinicalGroup("Billing & Payments", "Billing & Payments", "Invoices");
+            ClinicalGroup("Pharmacy", "Prescriptions", "Prescription Dispensing", "Direct Sales", "Medicines");
+            if (CanAccessMenu(UserRole.Admin))
             {
-                Dock = DockStyle.Fill,
-                ColumnCount = 2,
-                RowCount = (buttonCount + 1) / 2,
-                Padding = new Padding(12, 0, 12, 12)
-            };
-            //for (int i = 0; i < 4; i++) 
-            //    buttons.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
-
-            for (int i = 0; i < 2; i++)
-                buttons.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
-            for (int i = 0; i < buttons.RowCount; i++)
-                buttons.RowStyles.Add(new RowStyle(SizeType.Percent, 100F / buttons.RowCount));
-
-            for (int i = 0; i < labels.Length; i++)
-            {
-                Action action = actions[i];
-                Button button = new Button
-                {
-                    Text = labels[i].Replace("\n", " "),
-                    Tag = labels[i],
-                    Dock = DockStyle.Fill,
-                    Margin = new Padding(3),
-                    FlatStyle = FlatStyle.Flat,
-                    BackColor = Color.FromArgb(240, 246, 253),
-                    ForeColor = ink,
-                    Font = new Font("Segoe UI", 10F, FontStyle.Bold),
-                    Cursor = Cursors.Hand
-                };
-                button.FlatAppearance.BorderSize = 1;
-                button.FlatAppearance.BorderColor = Color.FromArgb(207, 224, 241);
-                button.TextAlign = ContentAlignment.MiddleCenter;
-                button.FlatAppearance.MouseOverBackColor = Color.FromArgb(220, 235, 250);
-                if (action != null) button.Click += (s, e) => action();
-                else { button.Enabled = false; button.ForeColor = Color.Gray; }
-                buttons.Controls.Add(button, i % 2, i / 2);
+                Section("Management");
+                ClinicalGroup("Administration", "People", "Doctors", "Users", "Manage Services", "Appointment Types");
+                Group("Accounts", "Account Center", "Fixed Assets", "Voucher", "Prepaid", "Petty Cash List");
+                Group("Vendors", "Vendor Center", "Purchases Center", "Payment Voucher");
+                Group("Inventory", "Inventory Items", "Add New Item", "Item Category", "Item Unit");
+                Group("HR", "Human Resource", "Attendance", "Salary Sheet", "Leave Salary", "End Of Services", "Loans", "Final Settlement");
+                Group("Reports", "Account Ledger", "Cost Center Summary", "Trial Balance", "Profit and Loss", "Purchase by Vendor Summary");
             }
-            card.Controls.Add(buttons);
-            buttons.BringToFront();
-            // Explicit bounds prevent the heading from covering the first row.
-            buttons.Dock = DockStyle.None;
-            heading.Dock = DockStyle.None;
-            Action arrange = () => {
-                heading.SetBounds(12, 4, Math.Max(1, card.ClientSize.Width - 24), 40);
-                buttons.SetBounds(8, 48, Math.Max(1, card.ClientSize.Width - 16), Math.Max(1, card.ClientSize.Height - 56));
-            };
-            card.Resize += (s, e) => arrange();
-            arrange();
-            return card;
         }
-
-        private static void QuickButton(FlowLayoutPanel container, string title, Action action)
+        private Panel Surface(Color color)
         {
-            Button b = new Button
-            {
-                Text = "＋  " + title,
-                Tag = title,
-                Width = 145,
-                Height = 48,
-                Margin = new Padding(4),
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Color.FromArgb(231, 240, 252),
-                ForeColor = Color.FromArgb(10, 53, 91),
-                Font = new Font("Segoe UI", 10, FontStyle.Bold),
-                Cursor = Cursors.Hand
+            var p = new BufferedPanel { BackColor = color, FineBorder = color == Color.White, Margin = new Padding(7), Padding = new Padding(16) };
+            Round(p);
+            return p;
+        }
+        private Label Caption(string text, float size, Color color, bool bold)
+        {
+            return new Label { UseMnemonic = false, Text = text, Tag = text, Dock = DockStyle.Top, Height = 34, ForeColor = color, Font = new Font("Segoe UI", size, bold ? FontStyle.Bold : FontStyle.Regular), TextAlign = ContentAlignment.MiddleLeft };
+        }
+        private void AddStat(TableLayoutPanel table, int col, string title, Color accent, out Label value)
+        {
+            var card = Surface(Color.White); card.Dock = DockStyle.Fill;
+            card.Padding = new Padding(12);
+            var name = Caption(title, 10, Color.FromArgb(75, 91, 113), false);
+            name.Dock = DockStyle.None;
+            name.Padding = Padding.Empty;
+            var number = new Label { Text = "—", ForeColor = ink, Font = new Font("Segoe UI Semibold", 25, FontStyle.Regular), TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
+            value = number;
+            var icon = IconTile(col, accent);
+            card.Controls.AddRange(new Control[] { name, number, icon });
+            Action arrange = () => {
+                int w = card.ClientSize.Width, h = card.ClientSize.Height;
+                int textWidth = Math.Max(1, w - 82);
+                int x = isArabic ? 12 : 70;
+                icon.SetBounds(isArabic ? w - 62 : 12, (h - 48) / 2, 48, 48);
+                name.SetBounds(x, Math.Max(8, (h - 78) / 2), textWidth, 30);
+                number.SetBounds(x, name.Bottom, textWidth, 46);
+                name.TextAlign = number.TextAlign = isArabic ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft;
             };
-            b.FlatAppearance.BorderSize = 0;
-            b.Click += (s, e) => action();
-            container.Controls.Add(b);
+            card.Resize += (a, e) => arrange();
+            table.Controls.Add(card, col, 0);
+            arrange();
+        }
+        private TableLayoutPanel Row(int height, params float[] widths)
+        {
+            var t = new TableLayoutPanel { BackColor = canvas, Dock = DockStyle.Top, Height = height, ColumnCount = widths.Length, RowCount = 1, Padding = new Padding(0, 5, 0, 5) };
+            foreach (float width in widths) t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, width)); t.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); return t;
+        }
+        private void RoleCard(TableLayoutPanel row, int index, string title, Color color, Action click)
+        {
+            var card = Surface(Color.White); card.Dock = DockStyle.Fill;
+            card.Padding = new Padding(8);
+            var b = NavButton(title, click); b.Text = title; b.Dock = DockStyle.None; b.BackColor = Color.White; b.ForeColor = ink; b.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold); b.TextAlign = ContentAlignment.MiddleCenter; b.FlatAppearance.MouseOverBackColor = color;
+            var icon = IconTile(new int[] { 0, 2, 3, 1 }[index], new Color[] { blue, Color.SeaGreen, Color.MediumSlateBlue, Color.DarkOrange }[index]);
+            icon.Click += (a, e) => click(); icon.Cursor = Cursors.Hand;
+            card.Cursor = Cursors.Hand; card.Click += (a, e) => click();
+            card.Controls.Add(b); card.Controls.Add(icon);
+            Action arrange = () => {
+                int y = Math.Max(8, (card.ClientSize.Height - 84) / 2);
+                icon.SetBounds((card.ClientSize.Width - 48) / 2, y, 48, 48);
+                b.SetBounds(8, y + 48, Math.Max(1, card.ClientSize.Width - 16), 36);
+            };
+            card.Resize += (a, e) => arrange();
+            row.Controls.Add(card, index, 0); arrange();
+        }
+        private Label SummaryLine(Panel panel, string title)
+        {
+            var line = new Panel { Dock = DockStyle.Top, Height = 39, BackColor = Color.White, Padding = new Padding(8, 0, 8, 0) }; var value = new Label { Dock = DockStyle.Right, Width = 100, Text = "—", Font = new Font("Segoe UI", 12, FontStyle.Bold), ForeColor = ink, TextAlign = ContentAlignment.MiddleCenter }; var label = Caption(title, 10, ink, false); label.Dock = DockStyle.Fill; line.Controls.Add(label); line.Controls.Add(value); panel.Controls.Add(line); return value;
+        }
+        private void BuildDashboardRows()
+        {
+            var welcome = Surface(Color.FromArgb(25, 65, 120)); welcome.Dock = DockStyle.Top; welcome.Height = 104;
+            modernGreeting = Caption("Welcome Back", 19, Color.White, true); modernGreeting.Tag = null; modernGreeting.Height = 42;
+            welcome.Controls.Add(Caption("Here's what's happening in your clinic today.", 11, Color.FromArgb(211, 229, 250), false)); welcome.Controls.Add(modernGreeting);
+            var actions = Surface(Color.White); actions.Dock = DockStyle.Fill;
+            var flow = new BufferedFlow { Dock = DockStyle.Fill, WrapContents = true, AutoScroll = false, Padding = new Padding(4) };
+            Action<string, Action> add = (title, click) => {
+                var b = new SmoothButton { Text = title, Tag = title, BackColor = Color.FromArgb(235, 242, 252), ForeColor = ink, Font = new Font("Segoe UI", 10F, FontStyle.Bold), Height = 52, Width = 150, Margin = new Padding(6), Cursor = Cursors.Hand, Radius = 8, Outline = Color.FromArgb(211, 224, 242), FlatStyle = FlatStyle.Flat };
+                b.FlatAppearance.MouseOverBackColor = Color.FromArgb(215, 231, 250);
+                b.FlatAppearance.MouseDownBackColor = Color.FromArgb(195, 216, 244);
+                b.Click += (s, e) => click(); flow.Controls.Add(b);
+            };
+            if (CanAccessMenu(UserRole.Doctor, UserRole.Nurse, UserRole.Receptionist, UserRole.Cashier)) add("New Appointment", () => btnAddApp_Click(this, EventArgs.Empty));
+            if (CanAccessMenu(UserRole.Doctor, UserRole.Nurse, UserRole.Receptionist)) add("Find Patient", () => btnFindPatient_Click(this, EventArgs.Empty));
+            if (CanAccessMenu(UserRole.Cashier)) add("Billing & Payments", OpenManageBills);
+            if (CanAccessMenu(UserRole.Receptionist, UserRole.Cashier)) add("Create Invoice", () => IssueInvoiceToolStripMenuItem_Click(this, EventArgs.Empty));
+            if (CanAccessMenu(UserRole.Pharmacist)) add("Prescription Dispensing", () => prescriptionDispensingToolStripMenuItem_Click(this, EventArgs.Empty));
+            if (CanAccessMenu(UserRole.Receptionist)) add("Lab Request", OpenReceptionLabRequest);
+            actions.Controls.Add(flow); actions.Controls.Add(Caption("Quick Actions", 14, ink, true));
+            var bottom = Row(154, 100); bottom.Controls.Add(actions, 0, 0); modernDashboard.Controls.Add(bottom);
+            bool fittingActions = false;
+            Action fitActions = () => {
+                if (fittingActions) return;
+                fittingActions = true;
+                try
+                {
+                    int available = Math.Max(1, actions.ClientSize.Width - actions.Padding.Horizontal - flow.Padding.Horizontal);
+                    int count = Math.Max(1, flow.Controls.Count);
+                    int columns = Math.Max(1, Math.Min(count, available / 190));
+                    int width = Math.Max(1, available / columns - 12);
+                    foreach (Control button in flow.Controls) button.Width = width;
+                    int rows = (count + columns - 1) / columns;
+                    int height = bottom.Padding.Vertical + actions.Margin.Vertical + actions.Padding.Vertical + 34 + flow.Padding.Vertical + rows * 64 + 8;
+                    if (bottom.Height != height) bottom.Height = height;
+                }
+                finally { fittingActions = false; }
+            };
+            actions.Resize += (a, e) => fitActions();
+            flow.ControlAdded += (a, e) => fitActions();
+            fitActions();
+            if (CanAccessMenu(UserRole.Admin))
+            {
+                var roles = Row(126, 25, 25, 25, 25);
+                RoleCard(roles, 0, "Doctor Station", Color.FromArgb(222, 239, 255), () => doctorToolStripMenuItem2_Click(this, EventArgs.Empty));
+                RoleCard(roles, 1, "Billing & Payments", Color.FromArgb(221, 247, 239), OpenManageBills);
+                RoleCard(roles, 2, "Nurse Station", Color.FromArgb(239, 232, 255), () => nurseToolStripMenuItem1_Click(this, EventArgs.Empty));
+                RoleCard(roles, 3, "Appointments", Color.FromArgb(255, 240, 222), () => appointmentsToolStripMenuItem_Click(this, EventArgs.Empty));
+                modernDashboard.Controls.Add(roles);
+                var overview = Row(218, 62, 38); var left = Surface(Color.White); left.Dock = DockStyle.Fill;
+                var graph = new Panel { Dock = DockStyle.Fill }; graph.Paint += (a, e) => { if (dashboardStats == null) return; var g = e.Graphics; if (dashboardStats.TodayAppointments == 0 && dashboardStats.ActiveVisits == 0) { TextRenderer.DrawText(g, TranslateText("No appointments or active visits today", "لا توجد مواعيد أو زيارات نشطة اليوم"), new Font("Segoe UI", 11), graph.ClientRectangle, Color.SlateGray, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak); return; } g.SmoothingMode = SmoothingMode.AntiAlias; float max = Math.Max(1, Math.Max((float)dashboardStats.TodayAppointments, (float)dashboardStats.ActiveVisits)); string[] names = { TranslateText("Appointments", "المواعيد"), TranslateText("Active Visits", "الزيارات النشطة") }; float[] vals = { (float)dashboardStats.TodayAppointments, (float)dashboardStats.ActiveVisits }; for (int i = 0; i < 2; i++) { int y = 12 + i * 65; int width = Math.Max(1, graph.Width - 24); using (var track = new SolidBrush(pale)) using (var fill = new SolidBrush(i == 0 ? blue : Color.FromArgb(124, 91, 205))) { g.FillRectangle(track, 12, y + 26, width, 12); g.FillRectangle(fill, 12, y + 26, width * vals[i] / max, 12); } TextRenderer.DrawText(g, names[i] + "  ·  " + vals[i].ToString("N0"), Font, new Rectangle(12, y, width, 24), ink, TextFormatFlags.Left); } }; left.Controls.Add(graph); left.Controls.Add(Caption("Clinic Overview", 14, ink, true)); overview.Controls.Add(left, 0, 0);
+                var right = Surface(Color.White); right.Dock = DockStyle.Fill; summaryRevenue = SummaryLine(right, "Revenue"); summaryVisits = SummaryLine(right, "Active Visits"); summaryAppointments = SummaryLine(right, "Appointments"); right.Controls.Add(Caption("Today's Summary", 14, ink, true)); overview.Controls.Add(right, 1, 0); modernDashboard.Controls.Add(overview);
+                var stats = Row(126, 25, 25, 25, 25); AddStat(stats, 0, "Total Patients", Color.FromArgb(17, 123, 234), out lblTotalPatients); AddStat(stats, 1, "Today's Appointments", Color.FromArgb(100, 76, 210), out lblTodayAppointments); AddStat(stats, 2, "Today's Revenue", Color.FromArgb(0, 145, 110), out lblTodayRevenue); AddStat(stats, 3, "Active Visits", Color.FromArgb(220, 120, 25), out lblActiveVisits); modernDashboard.Controls.Add(stats);
+            }
+            else
+            {
+                if (CanAccessMenu(UserRole.Doctor)) add("Doctor Station", () => doctorToolStripMenuItem2_Click(this, EventArgs.Empty)); if (CanAccessMenu(UserRole.Nurse)) add("Nurse Station", () => nurseToolStripMenuItem1_Click(this, EventArgs.Empty));
+            }
+            modernDashboard.Controls.Add(welcome);
         }
     }
 }
