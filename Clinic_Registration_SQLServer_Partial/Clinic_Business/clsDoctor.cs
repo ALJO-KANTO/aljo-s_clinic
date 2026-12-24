@@ -306,7 +306,10 @@ namespace Clinic_Business
             }
             return doctorsList;
         }
-
+        public static int GetDoctorIDByPersonID(int PersonID)
+        {
+            return clsDoctorData.GetDoctorIDByPersonID(PersonID);
+        }
 
     }
 }

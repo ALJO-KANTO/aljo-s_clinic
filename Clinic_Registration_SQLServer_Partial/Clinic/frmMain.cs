@@ -40,6 +40,10 @@ namespace Clinic
         private Label lblTodayRevenue;
         private Label lblActiveVisits;
 
+        private Label lblDoctorMyPatients;
+        private Label lblDoctorTodayAppointments;
+        private Label lblDoctorActiveVisits;
+        private DataGridView dgvDoctorUpcomingAppointments;
         public frmMain(frmLogin frmLogin)
         {
             InitializeComponent();
@@ -63,10 +67,26 @@ namespace Clinic
 
             if (LicenseManager.UsageMode != LicenseUsageMode.Designtime)
             {
-                if (clsGlobal.CurrentUser != null &&
-     clsGlobal.CurrentUser.RoleID == (int)UserRole.Admin)
+                if (clsGlobal.CurrentUser != null)
                 {
-                    dashboardStats = clsDashboard.GetDashboardStats();
+                    if (clsGlobal.CurrentUser.RoleID == (int)UserRole.Admin)
+                    {
+                        // Keep existing Admin dashboard loading
+                        dashboardStats = clsDashboard.GetDashboardStats();
+                    }
+                    else if (clsGlobal.CurrentUser.RoleID == (int)UserRole.Doctor)
+                    {
+                        // Load logged-in Doctor's dashboard statistics
+                        int doctorID = clsDoctor.GetDoctorIDByPersonID(
+                            clsGlobal.CurrentUser.PersonID);
+
+                        if (doctorID > 0)
+                        {
+                            dashboardStats =
+                                clsDashboard.GetDoctorDashboardStats(doctorID);
+                            UpdateDoctorDashboardStats();
+                        }
+                    }
                 }
                 try
                 {
@@ -753,27 +773,51 @@ namespace Clinic
             this.Close();
         }
 
+
+
         private void timer1_Tick(object sender, EventArgs e)
         {
-
             timer1.Interval = 1000;
+
             lblDateTime.Text = DateTime.Now.ToString();
 
             dashboardRefreshCounter++;
 
-            // Refresh dashboard every 60 seconds
+            // Refresh dashboard every 60 seconds.
             if (dashboardRefreshCounter >= 60)
             {
                 dashboardRefreshCounter = 0;
-                if (!CanAccessMenu(UserRole.Admin)) return;
 
                 try
                 {
-                    dashboardStats = clsDashboard.GetDashboardStats();
+                    if (clsGlobal.CurrentUser == null)
+                        return;
 
-                    if (dashboardStats != null)
+                    if (CanAccessMenu(UserRole.Admin))
                     {
-                        UpdateDashboardStats();
+                        // Existing Admin dashboard refresh.
+                        dashboardStats = clsDashboard.GetDashboardStats();
+
+                        if (dashboardStats != null)
+                            UpdateDashboardStats();
+                    }
+                    else if (CanAccessMenu(UserRole.Doctor))
+                    {
+                        // Refresh logged-in Doctor statistics.
+                        int doctorID = clsDoctor.GetDoctorIDByPersonID(
+                            clsGlobal.CurrentUser.PersonID);
+
+                        if (doctorID > 0)
+                        {
+                            dashboardStats =
+                                clsDashboard.GetDoctorDashboardStats(doctorID);
+
+                            if (dashboardStats != null)
+                                UpdateDoctorDashboardStats();
+                        }
+
+                        // Refresh Doctor appointments.
+                        RefreshDoctorUpcomingAppointments();
                     }
                 }
                 catch (Exception ex)
@@ -783,6 +827,8 @@ namespace Clinic
                 }
             }
         }
+
+
         private void UpdateDashboardStats()
         {
             if (dashboardStats == null)
@@ -925,6 +971,7 @@ namespace Clinic
             }
         }
 
+
         private void TranslateDashboardWelcome()
         {
             if (modernGreeting == null ||
@@ -934,14 +981,32 @@ namespace Clinic
             string roleName =
                 clsGlobal.CurrentUser.RoleInfo.RoleName;
 
-            string translatedRole =
-                TranslationClass.Translate(roleName, isArabic);
+            string displayName = roleName;
+
+            // Show actual logged-in Doctor name
+            if (clsGlobal.CurrentUser.RoleID == (int)UserRole.Doctor)
+            {
+                string doctorName =
+                    clsGlobal.CurrentUser.PersonInfo?.Name;
+
+                if (!string.IsNullOrWhiteSpace(doctorName))
+                {
+                    displayName = isArabic
+                        ? "د. " + doctorName
+                        : "Dr. " + doctorName;
+                }
+            }
+            else
+            {
+                displayName =
+                    TranslationClass.Translate(roleName, isArabic);
+            }
 
             string welcome =
                 TranslationClass.Translate("Welcome Back", isArabic);
 
             modernGreeting.Text =
-                welcome + ", " + translatedRole;
+                welcome + ", " + displayName;
 
             modernGreeting.RightToLeft =
                 isArabic ? RightToLeft.Yes : RightToLeft.No;
@@ -952,23 +1017,17 @@ namespace Clinic
                     : ContentAlignment.MiddleLeft;
 
             modernGreeting.ForeColor = Color.White;
+
             modernGreeting.Font = new Font(
-    "Segoe UI",
-    isArabic ? 16F : 16F,
-    FontStyle.Bold
-);
+                "Segoe UI",
+                16F,
+                FontStyle.Bold
+            );
 
             modernGreeting.Top = 8;
             modernGreeting.Height = 42;
-
-            modernGreeting.RightToLeft =
-                isArabic ? RightToLeft.Yes : RightToLeft.No;
-
-            modernGreeting.TextAlign =
-                isArabic
-                    ? ContentAlignment.MiddleRight
-                    : ContentAlignment.MiddleLeft;
         }
+
 
         private void TranslateRoleDashboard()
         {
@@ -1471,6 +1530,7 @@ namespace Clinic
             PositionAccountHeader();
         }
 
+
         private void ApplyDashboardRoleVisibility()
         {
             if (clsGlobal.CurrentUser == null || modernDashboard == null)
@@ -1479,10 +1539,6 @@ namespace Clinic
             bool isAdmin =
                 clsGlobal.CurrentUser.RoleID == (int)UserRole.Admin;
 
-            bool isDoctor =
-                clsGlobal.CurrentUser.RoleID == (int)UserRole.Doctor;
-
-            // Hide existing global statistics for non-admin users.
             foreach (Control control in GetAllDashboardControls(modernDashboard))
             {
                 if (!(control is Label label))
@@ -1497,17 +1553,28 @@ namespace Clinic
                     title == "today's appointments" ||
                     title == "active visits")
                 {
-                    // Hide the card containing this title.
                     Control card = label.Parent;
 
-                    if (card != null && card != modernDashboard)
-                        card.Visible = isAdmin;
+                    if (card == null || card == modernDashboard)
+                        continue;
+
+                    // Do not hide Doctor-specific cards.
+                    bool isDoctorCard =
+                        (lblDoctorTodayAppointments != null &&
+                         card.Controls.Contains(lblDoctorTodayAppointments)) ||
+                        (lblDoctorActiveVisits != null &&
+                         card.Controls.Contains(lblDoctorActiveVisits)) ||
+                        (lblDoctorMyPatients != null &&
+                         card.Controls.Contains(lblDoctorMyPatients));
+
+                    if (isDoctorCard)
+                        continue;
+
+                    card.Visible = isAdmin;
                 }
             }
-
-            // Doctor and other staff dashboards should use
-            // their own role-specific cards, not global statistics.
         }
+
 
         private System.Collections.Generic.IEnumerable<Control>
             GetAllDashboardControls(Control parent)

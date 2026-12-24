@@ -781,5 +781,41 @@ namespace Clinic_DataAccess
             }
             return dt;
         }
+        public static int GetDoctorIDByPersonID(int PersonID)
+        {
+            try
+            {
+                using (MySqlConnection connection =
+                    new MySqlConnection(clsDataAccessSettings.ConnectionString))
+                {
+                    string query = @"
+                SELECT DoctorID
+                FROM doctors
+                WHERE PersonID = @PersonID
+                LIMIT 1;";
+
+                    using (MySqlCommand command =
+                        new MySqlCommand(query, connection))
+                    {
+                        command.Parameters.AddWithValue("@PersonID", PersonID);
+
+                        connection.Open();
+
+                        object result = command.ExecuteScalar();
+
+                        return (result != null && result != DBNull.Value)
+                            ? Convert.ToInt32(result)
+                            : -1;
+                    }
+                }
+            }
+            catch (MySqlException ex)
+            {
+                clsGlobalLogger.LogMySqlException(
+                    ex, clsGlobalLogger.LogLevel.Error);
+
+                return -1;
+            }
+        }
     }
 }

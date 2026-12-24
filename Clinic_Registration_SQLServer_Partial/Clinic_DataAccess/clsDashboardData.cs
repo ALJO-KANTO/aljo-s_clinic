@@ -69,5 +69,70 @@ namespace Clinic_DataAccess
 
             return dt.Rows.Count > 0 ? dt.Rows[0] : null;
         }
+
+        public static DataRow GetDoctorDashboardStats(int doctorID)
+        {
+            if (doctorID <= 0)
+                return null;
+
+            DataTable dt = new DataTable();
+
+            string query = @"
+        SELECT
+            (
+                SELECT COUNT(DISTINCT PatientID)
+                FROM appointments
+                WHERE DoctorID = @DoctorID
+            ) AS MyPatients,
+
+            (
+                SELECT COUNT(*)
+                FROM appointments
+                WHERE DoctorID = @DoctorID
+                  AND AppointmentDate >= CURDATE()
+                  AND AppointmentDate < CURDATE() + INTERVAL 1 DAY
+                  AND AppointmentStatus NOT IN ('Cancelled', '6')
+            ) AS TodayAppointments,
+
+            (
+                SELECT COUNT(*)
+                FROM visits
+                WHERE DoctorID = @DoctorID
+                  AND DATE(VisitDate) = CURDATE()
+                  AND VisitStatus NOT IN ('Completed', 'Cancelled')
+            ) AS ActiveVisits;
+    ";
+
+            try
+            {
+                using (MySqlConnection connection =
+                    new MySqlConnection(clsDataAccessSettings.ConnectionString))
+                using (MySqlCommand command =
+                    new MySqlCommand(query, connection))
+                {
+                    command.Parameters.AddWithValue("@DoctorID", doctorID);
+
+                    connection.Open();
+
+                    using (MySqlDataReader reader = command.ExecuteReader())
+                    {
+                        dt.Load(reader);
+                    }
+                }
+            }
+            catch (MySqlException ex)
+            {
+                clsGlobalLogger.LogMySqlException(
+                    ex, clsGlobalLogger.LogLevel.Error);
+
+                System.Diagnostics.Debug.WriteLine(
+                    "GetDoctorDashboardStats ERROR: " + ex);
+
+                throw;
+            }
+
+            return dt.Rows.Count > 0 ? dt.Rows[0] : null;
+        }
+
     }
 }
