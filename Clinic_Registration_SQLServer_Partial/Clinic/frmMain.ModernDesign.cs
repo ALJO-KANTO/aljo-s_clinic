@@ -40,6 +40,11 @@ namespace Clinic
         private FlowLayoutPanel modernMenu;
         private Label modernBrand;
         private Label dashboardHeading, summaryAppointments, summaryVisits, summaryRevenue;
+        private Label lblDoctorMyPatients;
+        private Label lblDoctorTodayAppointments;
+        private Label lblDoctorActiveVisits;
+        private DataGridView dgvDoctorUpcomingAppointments;
+        private System.Windows.Forms.Timer doctorDashboardTimer;
         private Button accountButton;
         private sealed class ClinicMenuRenderer : ToolStripProfessionalRenderer
         {
@@ -275,6 +280,30 @@ namespace Clinic
                 hoverTimer.Tick += (a, b) => CheckHover();
                 Deactivate += (a, b) => CloseHover();
                 BuildDashboardRows();
+                if (CanAccessMenu(UserRole.Doctor))
+                {
+                    doctorDashboardTimer = new System.Windows.Forms.Timer { Interval = 60000 };
+                    doctorDashboardTimer.Tick += (s, e) =>
+                    {
+                        try
+                        {
+                            if (clsGlobal.CurrentUser == null) return;
+                            int doctorID = clsDoctor.GetDoctorIDByPersonID(clsGlobal.CurrentUser.PersonID);
+                            if (doctorID > 0)
+                            {
+                                dashboardStats = clsDashboard.GetDoctorDashboardStats(doctorID);
+                                UpdateDoctorDashboardStats();
+                            }
+                            RefreshDoctorUpcomingAppointments();
+                        }
+                        catch (Exception ex)
+                        {
+                            System.Diagnostics.Debug.WriteLine("Doctor Dashboard Refresh Error: " + ex.Message);
+                        }
+                    };
+                    doctorDashboardTimer.Start();
+                    Disposed += (s, e) => { if (doctorDashboardTimer != null) doctorDashboardTimer.Dispose(); };
+                }
                 modernRoot.Resize += (s, e) => LayoutModernShell();
                 modernMenu.Resize += (s, e) => SizeModernMenu(modernMenu);
                 LayoutModernShell();
@@ -619,11 +648,11 @@ namespace Clinic
         {
             var welcome = Surface(Color.FromArgb(25, 65, 120)); welcome.Dock = DockStyle.Top; welcome.Height = 104;
             modernGreeting = Caption("Welcome Back", 19, Color.White, true); modernGreeting.Tag = null; modernGreeting.Height = 42;
-            welcome.Controls.Add(Caption("Here's what's happening in your clinic today.", 11, Color.FromArgb(211, 229, 250), false)); welcome.Controls.Add(modernGreeting);
+            welcome.Controls.Add(Caption(TranslateDoctorDashboardText("Here's what's happening in your clinic today."), 11, Color.FromArgb(211, 229, 250), false)); welcome.Controls.Add(modernGreeting);
             var actions = Surface(Color.White); actions.Dock = DockStyle.Fill;
             var flow = new BufferedFlow { Dock = DockStyle.Fill, WrapContents = true, AutoScroll = false, Padding = new Padding(4) };
             Action<string, Action> add = (title, click) => {
-                var b = new SmoothButton { Text = title, Tag = title, BackColor = Color.FromArgb(235, 242, 252), ForeColor = ink, Font = new Font("Segoe UI", 10F, FontStyle.Bold), Height = 52, Width = 150, Margin = new Padding(6), Cursor = Cursors.Hand, Radius = 8, Outline = Color.FromArgb(211, 224, 242), FlatStyle = FlatStyle.Flat };
+                var b = new SmoothButton { Text = TranslateDoctorDashboardText(title), Tag = title, BackColor = Color.FromArgb(235, 242, 252), ForeColor = ink, Font = new Font("Segoe UI", 10F, FontStyle.Bold), Height = 52, Width = 150, Margin = new Padding(6), Cursor = Cursors.Hand, Radius = 8, Outline = Color.FromArgb(211, 224, 242), FlatStyle = FlatStyle.Flat, RightToLeft = isArabic ? RightToLeft.Yes : RightToLeft.No };
                 b.FlatAppearance.MouseOverBackColor = Color.FromArgb(215, 231, 250);
                 b.FlatAppearance.MouseDownBackColor = Color.FromArgb(195, 216, 244);
                 b.Click += (s, e) => click(); flow.Controls.Add(b);
@@ -634,7 +663,7 @@ namespace Clinic
             if (CanAccessMenu(UserRole.Receptionist, UserRole.Cashier)) add("Create Invoice", () => IssueInvoiceToolStripMenuItem_Click(this, EventArgs.Empty));
             if (CanAccessMenu(UserRole.Pharmacist)) add("Prescription Dispensing", () => prescriptionDispensingToolStripMenuItem_Click(this, EventArgs.Empty));
             if (CanAccessMenu(UserRole.Receptionist)) add("Lab Request", OpenReceptionLabRequest);
-            actions.Controls.Add(flow); actions.Controls.Add(Caption("Quick Actions", 14, ink, true));
+            actions.Controls.Add(flow); actions.Controls.Add(Caption(TranslateDoctorDashboardText("Quick Actions"), 14, ink, true));
             var bottom = Row(154, 100); bottom.Controls.Add(actions, 0, 0); modernDashboard.Controls.Add(bottom);
             bool fittingActions = false;
             Action fitActions = () => {
@@ -671,9 +700,219 @@ namespace Clinic
             }
             else
             {
-                if (CanAccessMenu(UserRole.Doctor)) add("Doctor Station", () => doctorToolStripMenuItem2_Click(this, EventArgs.Empty)); if (CanAccessMenu(UserRole.Nurse)) add("Nurse Station", () => nurseToolStripMenuItem1_Click(this, EventArgs.Empty));
+                if (CanAccessMenu(UserRole.Doctor))
+                {
+                    add("Doctor Station", () => doctorToolStripMenuItem2_Click(this, EventArgs.Empty));
+
+                    // Use a dedicated three-card row to prevent the Doctor cards
+                    // from being clipped by the dashboard's scrolling layout.
+                    var doctorStats = new TableLayoutPanel
+                    {
+                        Dock = DockStyle.Top,
+                        Height = 142,
+                        Width = Math.Max(1, modernDashboard.ClientSize.Width),
+                        BackColor = canvas,
+                        ColumnCount = 3,
+                        RowCount = 1,
+                        Margin = new Padding(0),
+                        Padding = new Padding(0, 5, 0, 5),
+                        GrowStyle = TableLayoutPanelGrowStyle.FixedSize,
+                        RightToLeft = isArabic ? RightToLeft.Yes : RightToLeft.No
+                    };
+                    doctorStats.ColumnStyles.Clear();
+                    doctorStats.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.333F));
+                    doctorStats.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.333F));
+                    doctorStats.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.334F));
+                    doctorStats.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+
+                    AddStat(doctorStats, 0, TranslateDoctorDashboardText("My Patients"),
+                        Color.FromArgb(17, 123, 234), out lblDoctorMyPatients);
+                    AddStat(doctorStats, 1, TranslateDoctorDashboardText("Today's Appointments"),
+                        Color.FromArgb(100, 76, 210), out lblDoctorTodayAppointments);
+                    AddStat(doctorStats, 2, TranslateDoctorDashboardText("Active Visits"),
+                        Color.FromArgb(0, 145, 110), out lblDoctorActiveVisits);
+
+                    doctorStats.SizeChanged += (sender, args) =>
+                    {
+                        doctorStats.PerformLayout();
+                        foreach (Control card in doctorStats.Controls)
+                            card.Visible = true;
+                    };
+
+                    modernDashboard.Controls.Add(doctorStats);
+                    modernDashboard.Controls.Add(BuildDoctorUpcomingAppointments());
+
+                    int doctorID = clsDoctor.GetDoctorIDByPersonID(
+                        clsGlobal.CurrentUser.PersonID);
+
+                    if (doctorID > 0)
+                    {
+                        dashboardStats =
+                            clsDashboard.GetDoctorDashboardStats(doctorID);
+
+                        UpdateDoctorDashboardStats();
+                    }
+                }
+
+                if (CanAccessMenu(UserRole.Nurse))
+                    add("Nurse Station", () => nurseToolStripMenuItem1_Click(this, EventArgs.Empty));
             }
+
             modernDashboard.Controls.Add(welcome);
+
+            if (CanAccessMenu(UserRole.Doctor))
+                UpdateDoctorWelcome();
+        }
+
+        private string TranslateDoctorDashboardText(string text)
+        {
+            if (!isArabic) return text;
+
+            switch (text)
+            {
+                case "Welcome Back": return "مرحباً بعودتك";
+                case "Doctor": return "الطبيب";
+                case "Here's what's happening in your clinic today.": return "إليك ما يحدث في عيادتك اليوم.";
+                case "My Patients": return "مرضاي";
+                case "Today's Appointments": return "مواعيد اليوم";
+                case "Active Visits": return "الزيارات النشطة";
+                case "Upcoming Appointments": return "المواعيد القادمة";
+                case "Patient": return "المريض";
+                case "Date & Time": return "التاريخ والوقت";
+                case "Status": return "الحالة";
+                case "No upcoming appointments": return "لا توجد مواعيد قادمة";
+                case "New Appointment": return "موعد جديد";
+                case "Find Patient": return "البحث عن مريض";
+                case "Doctor Station": return "محطة الطبيب";
+                case "Quick Actions": return "إجراءات سريعة";
+                default: return text;
+            }
+        }
+
+        private void UpdateDoctorWelcome()
+        {
+            if (modernGreeting == null || clsGlobal.CurrentUser == null) return;
+
+            string doctorName = clsGlobal.CurrentUser.PersonInfo == null
+                ? string.Empty : clsGlobal.CurrentUser.PersonInfo.Name;
+
+            string greeting = TranslateDoctorDashboardText("Welcome Back");
+            modernGreeting.Text = string.IsNullOrWhiteSpace(doctorName)
+                ? greeting + ", " + TranslateDoctorDashboardText("Doctor")
+                : greeting + ", " + (isArabic ? "د. " : "Dr. ") + doctorName;
+            modernGreeting.RightToLeft = isArabic ? RightToLeft.Yes : RightToLeft.No;
+            modernGreeting.TextAlign = isArabic ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft;
+        }
+
+        private Control BuildDoctorUpcomingAppointments()
+        {
+            var section = Surface(Color.White);
+            section.Dock = DockStyle.Top;
+            section.Height = 270;
+            section.Padding = new Padding(16);
+
+            var heading = Caption(TranslateDoctorDashboardText("Upcoming Appointments"), 14, ink, true);
+            heading.Dock = DockStyle.Top;
+            heading.Height = 34;
+            heading.TextAlign = isArabic ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft;
+
+            dgvDoctorUpcomingAppointments = new DataGridView
+            {
+                Dock = DockStyle.Fill,
+                ReadOnly = true,
+                AllowUserToAddRows = false,
+                AllowUserToDeleteRows = false,
+                AllowUserToResizeRows = false,
+                RowHeadersVisible = false,
+                AutoGenerateColumns = false,
+                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                BackgroundColor = Color.White,
+                BorderStyle = BorderStyle.None,
+                CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal,
+                EnableHeadersVisualStyles = false,
+                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                MultiSelect = false,
+                Font = new Font("Segoe UI", 9.5F),
+                RowTemplate = { Height = 36 }
+            };
+            dgvDoctorUpcomingAppointments.ColumnHeadersHeight = 36;
+            dgvDoctorUpcomingAppointments.ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle
+            { BackColor = Color.FromArgb(235, 242, 252), ForeColor = ink, Font = new Font("Segoe UI", 9F, FontStyle.Bold), Alignment = isArabic ? DataGridViewContentAlignment.MiddleRight : DataGridViewContentAlignment.MiddleLeft };
+            dgvDoctorUpcomingAppointments.DefaultCellStyle = new DataGridViewCellStyle
+            { ForeColor = ink, SelectionBackColor = Color.FromArgb(225, 237, 252), SelectionForeColor = ink, Padding = new Padding(6, 0, 6, 0) };
+            dgvDoctorUpcomingAppointments.Columns.Add(new DataGridViewTextBoxColumn { Name = "PatientName", HeaderText = TranslateDoctorDashboardText("Patient"), DataPropertyName = "PatientName", FillWeight = 40 });
+            dgvDoctorUpcomingAppointments.Columns.Add(new DataGridViewTextBoxColumn { Name = "AppointmentDate", HeaderText = TranslateDoctorDashboardText("Date & Time"), DataPropertyName = "AppointmentDate", FillWeight = 35, DefaultCellStyle = new DataGridViewCellStyle { Format = "dd MMM yyyy, hh:mm tt" } });
+            dgvDoctorUpcomingAppointments.Columns.Add(new DataGridViewTextBoxColumn { Name = "AppointmentStatus", HeaderText = TranslateDoctorDashboardText("Status"), DataPropertyName = "AppointmentStatus", FillWeight = 25 });
+
+            section.Controls.Add(dgvDoctorUpcomingAppointments);
+            section.Controls.Add(heading);
+            RefreshDoctorUpcomingAppointments();
+            return section;
+        }
+
+        private void RefreshDoctorUpcomingAppointments()
+        {
+            if (dgvDoctorUpcomingAppointments == null || dgvDoctorUpcomingAppointments.IsDisposed || clsGlobal.CurrentUser == null) return;
+
+            try
+            {
+                int doctorID = clsDoctor.GetDoctorIDByPersonID(clsGlobal.CurrentUser.PersonID);
+                DataTable source = doctorID > 0 ? clsAppointment.GetAppointmentsByDoctorID(doctorID) : new DataTable();
+
+                DataTable display = new DataTable();
+                display.Columns.Add("PatientName", typeof(string));
+                display.Columns.Add("AppointmentDate", typeof(DateTime));
+                display.Columns.Add("AppointmentStatus", typeof(string));
+
+                var upcoming = new List<DataRow>();
+                DateTime now = DateTime.Now;
+                foreach (DataRow row in source.Rows)
+                {
+                    if (row["AppointmentDate"] == DBNull.Value) continue;
+                    DateTime appointmentDate = Convert.ToDateTime(row["AppointmentDate"]);
+                    string status = Convert.ToString(row["AppointmentStatusText"]);
+                    if (appointmentDate < now ||
+                        string.Equals(status, "Cancelled", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(status, "Completed", StringComparison.OrdinalIgnoreCase)) continue;
+                    upcoming.Add(row);
+                }
+
+                foreach (DataRow row in upcoming.OrderBy(r => Convert.ToDateTime(r["AppointmentDate"])).Take(5))
+                {
+                    string status = Convert.ToString(row["AppointmentStatusText"]);
+                    display.Rows.Add(Convert.ToString(row["PatientName"]),
+                        Convert.ToDateTime(row["AppointmentDate"]),
+                        isArabic ? TranslationClass.Translate(status, true) : status);
+                }
+
+                dgvDoctorUpcomingAppointments.DataSource = null;
+                dgvDoctorUpcomingAppointments.DataSource = display;
+                dgvDoctorUpcomingAppointments.RightToLeft = isArabic ? RightToLeft.Yes : RightToLeft.No;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("Doctor Upcoming Appointments Error: " + ex.Message);
+            }
+        }
+
+        private void UpdateDoctorDashboardStats()
+        {
+            if (dashboardStats == null)
+                return;
+
+            if (lblDoctorMyPatients != null)
+                lblDoctorMyPatients.Text = dashboardStats.MyPatients.ToString("N0");
+
+            if (lblDoctorTodayAppointments != null)
+                lblDoctorTodayAppointments.Text =
+                    dashboardStats.DoctorTodayAppointments.ToString("N0");
+
+            if (lblDoctorActiveVisits != null)
+                lblDoctorActiveVisits.Text =
+                    dashboardStats.DoctorActiveVisits.ToString("N0");
+
+            if (modernDashboard != null)
+                modernDashboard.Invalidate(true);
         }
     }
 }

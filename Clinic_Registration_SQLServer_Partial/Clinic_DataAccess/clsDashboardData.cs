@@ -70,6 +70,7 @@ namespace Clinic_DataAccess
             return dt.Rows.Count > 0 ? dt.Rows[0] : null;
         }
 
+
         public static DataRow GetDoctorDashboardStats(int doctorID)
         {
             if (doctorID <= 0)
@@ -91,14 +92,18 @@ namespace Clinic_DataAccess
                 WHERE DoctorID = @DoctorID
                   AND AppointmentDate >= CURDATE()
                   AND AppointmentDate < CURDATE() + INTERVAL 1 DAY
-                  AND AppointmentStatus NOT IN ('Cancelled', '6')
+                  AND (
+                      AppointmentStatus IS NULL
+                      OR AppointmentStatus <> 'Cancelled'
+                  )
             ) AS TodayAppointments,
 
             (
                 SELECT COUNT(*)
                 FROM visits
                 WHERE DoctorID = @DoctorID
-                  AND DATE(VisitDate) = CURDATE()
+                  AND VisitDate >= CURDATE()
+                  AND VisitDate < CURDATE() + INTERVAL 1 DAY
                   AND VisitStatus NOT IN ('Completed', 'Cancelled')
             ) AS ActiveVisits;
     ";
@@ -133,6 +138,7 @@ namespace Clinic_DataAccess
 
             return dt.Rows.Count > 0 ? dt.Rows[0] : null;
         }
+
 
     }
 }

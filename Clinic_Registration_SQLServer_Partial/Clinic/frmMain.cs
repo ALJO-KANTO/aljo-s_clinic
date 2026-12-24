@@ -753,9 +753,9 @@ namespace Clinic
             this.Close();
         }
 
+
         private void timer1_Tick(object sender, EventArgs e)
         {
-
             timer1.Interval = 1000;
             lblDateTime.Text = DateTime.Now.ToString();
 
@@ -765,15 +765,37 @@ namespace Clinic
             if (dashboardRefreshCounter >= 60)
             {
                 dashboardRefreshCounter = 0;
-                if (!CanAccessMenu(UserRole.Admin)) return;
 
                 try
                 {
-                    dashboardStats = clsDashboard.GetDashboardStats();
+                    if (clsGlobal.CurrentUser == null)
+                        return;
 
-                    if (dashboardStats != null)
+                    if (CanAccessMenu(UserRole.Admin))
                     {
-                        UpdateDashboardStats();
+                        // Existing Admin refresh - unchanged
+                        dashboardStats = clsDashboard.GetDashboardStats();
+
+                        if (dashboardStats != null)
+                            UpdateDashboardStats();
+                    }
+                    else if (CanAccessMenu(UserRole.Doctor))
+                    {
+                        // Refresh logged-in Doctor statistics
+                        int doctorID = clsDoctor.GetDoctorIDByPersonID(
+                            clsGlobal.CurrentUser.PersonID);
+
+                        if (doctorID > 0)
+                        {
+                            dashboardStats =
+                                clsDashboard.GetDoctorDashboardStats(doctorID);
+
+                            if (dashboardStats != null)
+                                UpdateDoctorDashboardStats();
+                        }
+
+                        // Refresh Upcoming Appointments
+                        RefreshDoctorUpcomingAppointments();
                     }
                 }
                 catch (Exception ex)
@@ -783,6 +805,7 @@ namespace Clinic
                 }
             }
         }
+
         private void UpdateDashboardStats()
         {
             if (dashboardStats == null)
