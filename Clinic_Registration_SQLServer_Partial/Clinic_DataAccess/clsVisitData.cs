@@ -560,16 +560,46 @@ namespace Clinic_DataAccess
             DataTable dt = new DataTable();
 
             string query = @"
-                    SELECT *
-                    FROM View_VisitDetails
-                    ORDER BY VisitDate DESC;";
+        SELECT
+            v.VisitID,
+            v.PatientID,
+            v.DoctorID,
+            v.AppointmentID,
+            pp.FullName AS PatientName,
+            dp.FullName AS DoctorName,
+            v.VisitDate,
+            v.VisitStatus,
+            COALESCE(v.Diagnosis, '') AS Diagnosis,
 
-            try
+            CASE
+                WHEN v.VisitStatus = 'Open' THEN 'Open'
+                WHEN v.VisitStatus = 'Completed' THEN 'Completed'
+                ELSE COALESCE(v.VisitStatus, '')
+            END AS StatusText,
+
+            v.CreatedByUserID
+
+        FROM visits v
+
+        LEFT JOIN patients p
+            ON p.PatientID = v.PatientID
+
+        LEFT JOIN persons pp
+            ON pp.PersonID = p.PersonID
+
+        LEFT JOIN doctors d
+            ON d.DoctorID = v.DoctorID
+
+        LEFT JOIN persons dp
+            ON dp.PersonID = d.PersonID
+
+        ORDER BY v.VisitDate DESC;";
+
+            using (MySqlConnection connection =
+                   new MySqlConnection(clsDataAccessSettings.ConnectionString))
             {
-                using (MySqlConnection connection =
-                    new MySqlConnection(clsDataAccessSettings.ConnectionString))
                 using (MySqlCommand command =
-                    new MySqlCommand(query, connection))
+                       new MySqlCommand(query, connection))
                 {
                     connection.Open();
 
@@ -578,13 +608,6 @@ namespace Clinic_DataAccess
                         dt.Load(reader);
                     }
                 }
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine(
-                    "GetAllVisits ERROR: " + ex);
-
-                throw;
             }
 
             return dt;
