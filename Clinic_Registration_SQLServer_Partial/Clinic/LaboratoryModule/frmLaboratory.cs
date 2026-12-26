@@ -15,8 +15,10 @@ namespace Clinic.Medical_Services.Laboratory
     {
         private DataTable _individualRequests;
 
-        private int? _nurseID;
+        private int? _doctorID;
+        private bool _isDoctor;
         private bool _isNurse;
+
         public frmLaboratory()
         {
             InitializeComponent();
@@ -25,8 +27,17 @@ namespace Clinic.Medical_Services.Laboratory
             dgvRequests.CellFormatting += dgvRequests_CellFormatting;
             ApplyArabicProperties();
 
-            // Keep Arabic heading centered when resized.
             header.Resize += Header_Resize;
+        }
+        public frmLaboratory(int doctorID) : this()
+        {
+            if (doctorID <= 0)
+                throw new ArgumentException("Invalid doctor ID.");
+
+            _doctorID = doctorID;
+            _isDoctor = true;
+
+            ApplyClinicalUserPermissions();
         }
         private void dgvRequests_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
         {
@@ -293,15 +304,8 @@ namespace Clinic.Medical_Services.Laboratory
             }
         }
 
-<<<<<<< HEAD
-            _doctorID = doctorID;
-            _isDoctor = true;
-
-            // Hide administrative actions for Doctor.
-            btnNewRequest.Visible = false;
-            btnManageTests.Visible = false;
-            btnSendToBilling.Visible = false;
-        }
+          
+        
        
         // =====================================================
         // DOCTOR CONSTRUCTOR
@@ -323,8 +327,7 @@ namespace Clinic.Medical_Services.Laboratory
             btnManageTests.Visible = false;
             btnSendToBilling.Visible = false;
         }
-=======
->>>>>>> 04696aadd816bb83b7523142a3a6716e97199661
+ 
         private void FiltersChanged(object sender, EventArgs e)
         {
             if (IsHandleCreated)

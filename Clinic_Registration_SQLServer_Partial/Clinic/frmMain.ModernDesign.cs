@@ -727,7 +727,7 @@ namespace Clinic
             modernGreeting = Caption("Welcome Back", 19, Color.White, true); modernGreeting.Tag = null; modernGreeting.Height = 42;
             welcome.Controls.Add(Caption(TranslateDoctorDashboardText("Here's what's happening in your clinic today."), 11, Color.FromArgb(211, 229, 250), false)); welcome.Controls.Add(modernGreeting);
             var actions = Surface(Color.White); actions.Dock = DockStyle.Fill;
-<<<<<<< HEAD
+ 
             // Use a normal Panel for the Doctor dashboard so its 3 + 3 layout
             // matches the modern dashboard design. Keep the original
             // FlowLayoutPanel behavior for Admin and all other roles.
@@ -741,22 +741,21 @@ namespace Clinic
             bool isSimpleRoleDashboard = isDoctorDashboard || isNurseDashboard;
 
             Control flow = isSimpleRoleDashboard
-                ? (Control)new Panel
-                {
-                    Dock = DockStyle.Fill,
-                    Padding = new Padding(4),
-                    BackColor = Color.White
-                }
-                : new BufferedFlow
-                {
-                    Dock = DockStyle.Fill,
-                    WrapContents = true,
-                    AutoScroll = false,
-                    Padding = new Padding(4)
-                };
-=======
-            var flow = new BufferedFlow { Dock = DockStyle.Fill, WrapContents = true, AutoScroll = false, Padding = new Padding(4) };
->>>>>>> 04696aadd816bb83b7523142a3a6716e97199661
+      ? (Control)new Panel
+      {
+          Dock = DockStyle.Fill,
+          Padding = new Padding(4),
+          BackColor = Color.White
+      }
+      : new BufferedFlow
+      {
+          Dock = DockStyle.Fill,
+          WrapContents = true,
+          AutoScroll = false,
+          Padding = new Padding(4)
+      };
+
+            //var flow = new BufferedFlow { Dock = DockStyle.Fill, WrapContents = true, AutoScroll = false, Padding = new Padding(4) };
             Action<string, Action> add = (title, click) => {
                 var b = new SmoothButton { Text = TranslateDoctorDashboardText(title), Tag = title, BackColor = Color.FromArgb(235, 242, 252), ForeColor = ink, Font = new Font("Segoe UI", 10F, FontStyle.Bold), Height = 52, Width = 150, Margin = new Padding(6), Cursor = Cursors.Hand, Radius = 8, Outline = Color.FromArgb(211, 224, 242), FlatStyle = FlatStyle.Flat, RightToLeft = isArabic ? RightToLeft.Yes : RightToLeft.No };
                 b.FlatAppearance.MouseOverBackColor = Color.FromArgb(215, 231, 250);
@@ -772,12 +771,15 @@ namespace Clinic
             actions.Controls.Add(flow); actions.Controls.Add(Caption(TranslateDoctorDashboardText("Quick Actions"), 14, ink, true));
             var bottom = Row(154, 100); bottom.Controls.Add(actions, 0, 0); modernDashboard.Controls.Add(bottom);
             bool fittingActions = false;
-            Action fitActions = () => {
+
+            Action fitActions = () =>
+            {
                 if (fittingActions) return;
+
                 fittingActions = true;
+
                 try
                 {
-<<<<<<< HEAD
                     int available = Math.Max(
                         1,
                         actions.ClientSize.Width
@@ -785,11 +787,13 @@ namespace Clinic
                         - flow.Padding.Horizontal);
 
                     int count = flow.Controls.Count;
-                    if (count == 0) return;
+
+                    if (count == 0)
+                        return;
 
                     if (isSimpleRoleDashboard)
                     {
-                        // Doctor and Nurse: three equal-width buttons in each row.
+                        // Doctor and Nurse: three equal-width buttons.
                         const int columns = 3;
                         const int spacing = 12;
                         const int buttonHeight = 56;
@@ -800,32 +804,41 @@ namespace Clinic
 
                         flow.SuspendLayout();
 
-                        for (int i = 0; i < count; i++)
+                        try
                         {
-                            Control button = flow.Controls[i];
-                            int row = i / columns;
-                            int col = i % columns;
+                            for (int i = 0; i < count; i++)
+                            {
+                                Control button = flow.Controls[i];
 
-                            int rowCount = Math.Min(
-                                columns,
-                                count - (row * columns));
+                                int row = i / columns;
+                                int col = i % columns;
 
-                            int rowWidth =
-                                (rowCount * buttonWidth) +
-                                ((rowCount - 1) * spacing);
+                                int rowCount = Math.Min(
+                                    columns,
+                                    count - (row * columns));
 
-                            int startX = (available - rowWidth) / 2;
+                                int rowWidth =
+                                    (rowCount * buttonWidth) +
+                                    ((rowCount - 1) * spacing);
 
-                            button.SetBounds(
-                                flow.Padding.Left + startX + col * (buttonWidth + spacing),
-                                flow.Padding.Top + row * (buttonHeight + spacing),
-                                buttonWidth,
-                                buttonHeight);
+                                int startX = (available - rowWidth) / 2;
+
+                                button.SetBounds(
+                                    flow.Padding.Left + startX +
+                                    col * (buttonWidth + spacing),
+                                    flow.Padding.Top +
+                                    row * (buttonHeight + spacing),
+                                    buttonWidth,
+                                    buttonHeight);
+                            }
+                        }
+                        finally
+                        {
+                            flow.ResumeLayout(true);
                         }
 
-                        flow.ResumeLayout(true);
-
                         int rows = (count + columns - 1) / columns;
+
                         int flowHeight =
                             rows * buttonHeight +
                             (rows - 1) * spacing +
@@ -839,25 +852,28 @@ namespace Clinic
                     }
                     else
                     {
-                        // Preserve the original automatic layout for
-                        // Admin and the other roles.
+                        // Preserve automatic layout for Admin and other roles.
                         int columns = Math.Max(
                             1,
                             Math.Min(count, available / 190));
 
-                        int width = Math.Max(1, available / columns - 12);
+                        int width = Math.Max(
+                            1,
+                            available / columns - 12);
 
                         foreach (Control button in flow.Controls)
                             button.Width = width;
 
                         int rows = (count + columns - 1) / columns;
-                        int height = bottom.Padding.Vertical
-                            + actions.Margin.Vertical
-                            + actions.Padding.Vertical
-                            + 34
-                            + flow.Padding.Vertical
-                            + rows * 64
-                            + 8;
+
+                        int height =
+                            bottom.Padding.Vertical +
+                            actions.Margin.Vertical +
+                            actions.Padding.Vertical +
+                            34 +
+                            flow.Padding.Vertical +
+                            rows * 64 +
+                            8;
 
                         if (bottom.Height != height)
                             bottom.Height = height;
@@ -866,19 +882,9 @@ namespace Clinic
                 finally
                 {
                     fittingActions = false;
-=======
-                    int available = Math.Max(1, actions.ClientSize.Width - actions.Padding.Horizontal - flow.Padding.Horizontal);
-                    int count = Math.Max(1, flow.Controls.Count);
-                    int columns = Math.Max(1, Math.Min(count, available / 190));
-                    int width = Math.Max(1, available / columns - 12);
-                    foreach (Control button in flow.Controls) button.Width = width;
-                    int rows = (count + columns - 1) / columns;
-                    int height = bottom.Padding.Vertical + actions.Margin.Vertical + actions.Padding.Vertical + 34 + flow.Padding.Vertical + rows * 64 + 8;
-                    if (bottom.Height != height) bottom.Height = height;
->>>>>>> 04696aadd816bb83b7523142a3a6716e97199661
                 }
-                finally { fittingActions = false; }
             };
+
             actions.Resize += (a, e) => fitActions();
             flow.ControlAdded += (a, e) => fitActions();
             fitActions();

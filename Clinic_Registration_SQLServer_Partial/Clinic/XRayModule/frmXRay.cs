@@ -32,7 +32,9 @@ namespace Clinic.Medical_Services.Radiology
 
             UpdateButtons();
         }
-
+        private int? _doctorID;
+        private bool _isDoctor;
+        private bool _isNurse;
         // Doctor-specific constructor.
         public frmXRay(
             Func<bool> billingPermission,

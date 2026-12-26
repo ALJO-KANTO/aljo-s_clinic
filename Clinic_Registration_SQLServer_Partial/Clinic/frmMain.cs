@@ -249,64 +249,33 @@ namespace Clinic
             OpenIfAuthorized(
                 () =>
                 {
-<<<<<<< HEAD
-                    try
+                    if (clsGlobal.CurrentUser == null)
+                        return;
+
+                    int currentRole = clsGlobal.CurrentUser.RoleID;
+
+                    if (currentRole == (int)UserRole.Doctor)
                     {
-                        if (clsGlobal.CurrentUser == null)
+                        int doctorID = clsDoctor.GetDoctorIDByPersonID(
+                            clsGlobal.CurrentUser.PersonID);
+
+                        if (doctorID <= 0)
+                        {
+                            MessageBox.Show("Doctor profile not found.");
                             return;
-
-                        int currentRole = clsGlobal.CurrentUser.RoleID;
-
-                        // DOCTOR ACCESS
-                        if (currentRole == (int)UserRole.Doctor)
-                        {
-                            int doctorID = clsDoctor.GetDoctorIDByPersonID(
-                                clsGlobal.CurrentUser.PersonID);
-
-                            if (doctorID <= 0)
-                            {
-                                MessageBox.Show("Doctor profile not found.");
-                                return;
-                            }
-
-                            using (frmLaboratory frm = new frmLaboratory(doctorID))
-                            {
-                                frm.ShowDialog(this);
-                            }
                         }
-                        // NURSE ACCESS
-                        else if (currentRole == (int)UserRole.Nurse)
-                        {
-                            // Nurse does not need a separate profile ID
-                            // because the current Laboratory loading method
-                            // does not filter requests by nurse ID.
 
-                            using (frmLaboratory frm = new frmLaboratory())
-                            {
-                                frm.ShowDialog(this);
-                            }
-                        }
-                        // ADMIN ACCESS
-                        else
+                        using (frmLaboratory frm = new frmLaboratory(doctorID))
                         {
-                            using (frmLaboratory frm = new frmLaboratory())
-                            {
-                                frm.ShowDialog(this);
-                            }
+                            frm.ShowDialog(this);
                         }
                     }
-                    catch (Exception ex)
+                    else
                     {
-                        MessageBox.Show(
-                            ex.ToString(),
-                            "Unable to Open Laboratory",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Error);
-=======
-                    using (frmLaboratory frm = new frmLaboratory())
-                    {
-                        frm.ShowDialog(this);
->>>>>>> 04696aadd816bb83b7523142a3a6716e97199661
+                        using (frmLaboratory frm = new frmLaboratory())
+                        {
+                            frm.ShowDialog(this);
+                        }
                     }
                 },
                 UserRole.Admin,
@@ -510,18 +479,13 @@ namespace Clinic
             OpenIfAuthorized(
                 () =>
                 {
-<<<<<<< HEAD
                     bool isClinicalUser =
-       clsGlobal.CurrentUser.RoleID == (int)UserRole.Doctor ||
-       clsGlobal.CurrentUser.RoleID == (int)UserRole.Nurse;
+                        clsGlobal.CurrentUser.RoleID == (int)UserRole.Doctor ||
+                        clsGlobal.CurrentUser.RoleID == (int)UserRole.Nurse;
 
                     using (frmListPatient frm = new frmListPatient(isClinicalUser))
-=======
-                    using (frmListPatient frm = new frmListPatient())
->>>>>>> 04696aadd816bb83b7523142a3a6716e97199661
                     {
-                        UIPerformanceHelper.ShowOptimizedDialog(
-                            frm, this);
+                        UIPerformanceHelper.ShowOptimizedDialog(frm, this);
                     }
                 },
                 UserRole.Doctor,
@@ -1694,13 +1658,16 @@ namespace Clinic
                     Type formType = matches[0];
 
                     // Transactions: the journal supports a parameterless Reports entry point.
+                    // Transactions report requires transaction ID and type.
                     if (formType.Name == "MasterTransactionJournal")
                     {
-                        using (Form report = new YamyProject.MasterTransactionJournal())
+                        using (Form report = (Form)Activator.CreateInstance(
+                            formType, new object[] { "", "" }))
                         {
                             report.StartPosition = FormStartPosition.CenterParent;
                             report.ShowDialog(this);
                         }
+
                         return;
                     }
 
