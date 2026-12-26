@@ -305,7 +305,7 @@ namespace Clinic
                     Disposed += (s, e) => { if (doctorDashboardTimer != null) doctorDashboardTimer.Dispose(); };
                 }
                 modernRoot.Resize += (s, e) => LayoutModernShell();
-                modernMenu.Resize += (s, e) => SizeModernMenu(modernMenu);
+
                 LayoutModernShell();
                 UpdateDashboardStats();
             }
@@ -314,18 +314,95 @@ namespace Clinic
 
         private void LayoutModernShell()
         {
-            if (modernRoot == null || modernRoot.IsDisposed) return;
-            int w = modernRoot.ClientSize.Width, h = modernRoot.ClientSize.Height;
-            int side = Math.Min(260, Math.Max(200, w / 4));
-            modernHeader.SetBounds(isArabic ? 0 : side, 0, Math.Max(0, w - side), 66);
-            modernDashboard.SetBounds(isArabic ? 0 : side, 66, Math.Max(0, w - side), Math.Max(0, h - 66));
-            modernSidebar.SetBounds(isArabic ? w - side + 10 : 10, 12, side - 20, Math.Max(1, h - 24));
-            int inner = side - 36;
-            modernBrand.SetBounds(8, 8, inner, 62);
-            modernMenu.SetBounds(0, 78, Math.Max(1, modernSidebar.ClientSize.Width), Math.Max(1, modernSidebar.ClientSize.Height - 102));
+            if (_layoutInProgress ||
+                modernRoot == null ||
+                modernRoot.IsDisposed ||
+                modernHeader == null ||
+                modernDashboard == null ||
+                modernSidebar == null ||
+                modernBrand == null ||
+                modernMenu == null)
+                return;
 
-            PositionAccountHeader(); PositionTranslateButton(); SizeModernMenu(modernMenu);
-            CloseHover();
+            _layoutInProgress = true;
+
+            modernRoot.SuspendLayout();
+            modernHeader.SuspendLayout();
+            modernSidebar.SuspendLayout();
+            modernDashboard.SuspendLayout();
+            modernMenu.SuspendLayout();
+
+            try
+            {
+                int w = modernRoot.ClientSize.Width;
+                int h = modernRoot.ClientSize.Height;
+
+                if (w <= 0 || h <= 0)
+                    return;
+
+                int side = Math.Min(
+                    260,
+                    Math.Max(200, w / 4));
+
+                modernHeader.SetBounds(
+                    isArabic ? 0 : side,
+                    0,
+                    Math.Max(0, w - side),
+                    66);
+
+                modernDashboard.SetBounds(
+                    isArabic ? 0 : side,
+                    66,
+                    Math.Max(0, w - side),
+                    Math.Max(0, h - 66));
+
+                modernSidebar.SetBounds(
+                    isArabic ? w - side + 10 : 10,
+                    12,
+                    side - 20,
+                    Math.Max(1, h - 24));
+
+                int inner = side - 36;
+
+                modernBrand.SetBounds(
+                    8,
+                    8,
+                    inner,
+                    62);
+
+                modernMenu.SetBounds(
+                    0,
+                    78,
+                    Math.Max(
+                        1,
+                        modernSidebar.ClientSize.Width),
+                    Math.Max(
+                        1,
+                        modernSidebar.ClientSize.Height - 102));
+
+                PositionAccountHeader();
+
+                PositionTranslateButton();
+
+                SizeModernMenu(modernMenu);
+
+                CloseHover();
+            }
+            finally
+            {
+                try
+                {
+                    modernMenu.ResumeLayout(true);
+                    modernDashboard.ResumeLayout(true);
+                    modernSidebar.ResumeLayout(true);
+                    modernHeader.ResumeLayout(true);
+                    modernRoot.ResumeLayout(true);
+                }
+                finally
+                {
+                    _layoutInProgress = false;
+                }
+            }
         }
 
         private void PaintAccountButton(object sender, PaintEventArgs e)
