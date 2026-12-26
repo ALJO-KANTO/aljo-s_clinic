@@ -1,5 +1,4 @@
-﻿
-using System.IO;
+﻿using System.IO;
 using Clinic.global_classes;
 using Clinic.Medical_Services.Casher;
 using Clinic_DataAccess;
@@ -8,102 +7,24 @@ using System.Data;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
-
 namespace Clinic.Medical_Services.Radiology
 {
     public partial class frmXRay : Form
     {
-        DataTable data;
-        bool busy;
-
-        private int? _doctorID;
-        private bool _isDoctor;
-
-        readonly string[] statuses =
-        {
-            "All", "Ordered", "In Progress", "Completed", "Cancelled"
-        };
-
-        readonly string[] payments =
-        {
-            "All", "Unbilled", "Unpaid", "Partial", "Paid",
-            "Refunded", "Cancelled", "Payment Error", "Not configured"
-        };
-
+        DataTable data; bool busy;
+        readonly string[] statuses = { "All", "Ordered", "In Progress", "Completed", "Cancelled" }; readonly string[] payments = { "All", "Unbilled", "Unpaid", "Partial", "Paid", "Refunded", "Cancelled", "Payment Error", "Not configured" };
         public frmXRay()
         {
             InitializeComponent();
 
-            foreach (var s in statuses)
-                cmbStatus.Items.Add(XRayUi.T(s));
+            // Schema and view upgrades must run in the administrator upgrade procedure.
 
-            foreach (var s in payments)
-                cmbPayment.Items.Add(XRayUi.T(s));
-
-            cmbStatus.SelectedIndex = 0;
-            cmbPayment.SelectedIndex = 0;
-
-            txtSearch.TextChanged += (s, e) => Filter();
-            cmbStatus.SelectedIndexChanged += (s, e) => Filter();
-            cmbPayment.SelectedIndexChanged += (s, e) => Filter();
-            chkDates.CheckedChanged += (s, e) => Filter();
-            dtFrom.ValueChanged += (s, e) => Filter();
-            dtTo.ValueChanged += (s, e) => Filter();
-
-            dgvRequests.SelectionChanged += (s, e) => UpdateButtons();
-
-            dgvRequests.CellFormatting +=
-                (s, e) => XRayUi.FormatStatus(dgvRequests, e);
-
-            dgvRequests.CellContentClick += GridClick;
-
-            btnNew.Click += (s, e) =>
-            {
-                if (_isDoctor)
-                    return;
-
-                Run(() =>
-                {
-                    using (var f = new frmXRayRequest())
-                    {
-                        if (f.ShowDialog(this) == DialogResult.OK)
-                            Reload();
-                    }
-                });
-            };
-
-            btnTests.Click += (s, e) =>
-            {
-                if (_isDoctor)
-                    return;
-
-                Run(() =>
-                {
-                    using (var f = new frmXRayTests())
-                        f.ShowDialog(this);
-
-                    Reload();
-                });
-            };
-
-            btnBilling.Click += (s, e) => Run(Billing);
-            btnPay.Click += (s, e) => Run(Payment);
-            btnHistory.Click += (s, e) => Run(History);
-            btnResult.Click += (s, e) => Run(Result);
-            btnReport.Click += (s, e) => Run(Report);
-            btnImage.Click += (s, e) => Run(ImageView);
-            btnRefresh.Click += (s, e) => Run(Reload);
-            btnClose.Click += (s, e) => Close();
-
-            Shown += (s, e) => Run(Reload);
-
-            UpdateButtons();
+            foreach (var s in statuses) cmbStatus.Items.Add(XRayUi.T(s)); foreach (var s in payments) cmbPayment.Items.Add(XRayUi.T(s)); cmbStatus.SelectedIndex = 0; cmbPayment.SelectedIndex = 0; txtSearch.TextChanged += (s, e) => Filter(); cmbStatus.SelectedIndexChanged += (s, e) => Filter(); cmbPayment.SelectedIndexChanged += (s, e) => Filter(); chkDates.CheckedChanged += (s, e) => Filter(); dtFrom.ValueChanged += (s, e) => Filter(); dtTo.ValueChanged += (s, e) => Filter(); dgvRequests.SelectionChanged += (s, e) => UpdateButtons(); dgvRequests.CellFormatting += (s, e) => XRayUi.FormatStatus(dgvRequests, e); dgvRequests.CellContentClick += GridClick;
+            btnNew.Click += (s, e) => Run(() => { using (var f = new frmXRayRequest()) if (f.ShowDialog(this) == DialogResult.OK) Reload(); }); btnTests.Click += (s, e) => Run(() => { using (var f = new frmXRayTests()) f.ShowDialog(this); Reload(); }); btnBilling.Click += (s, e) => Run(Billing); btnPay.Click += (s, e) => Run(Payment); btnHistory.Click += (s, e) => Run(History); btnResult.Click += (s, e) => Run(Result); btnReport.Click += (s, e) => Run(Report); btnImage.Click += (s, e) => Run(ImageView); btnRefresh.Click += (s, e) => Run(Reload); btnClose.Click += (s, e) => Close(); Shown += (s, e) => Run(Reload); UpdateButtons();
         }
-
-        // Existing constructor retained for Admin and other roles.
         public frmXRay(
-            Func<bool> billingPermission,
-            Func<bool> paymentPermission) : this()
+    Func<bool> billingPermission,
+    Func<bool> paymentPermission) : this()
         {
             ConfigureRadiologyBilling(
                 billingPermission,
@@ -132,20 +53,6 @@ namespace Clinic.Medical_Services.Radiology
         }
 
         private void HideDoctorAdministrativeActions()
-        {
-            btnNew.Visible = false;
-            btnTests.Visible = false;
-            btnBilling.Visible = false;
-            btnPay.Visible = false;
-            btnHistory.Visible = false;
-
-            if (dgvRequests.Columns.Contains("EditAction"))
-                dgvRequests.Columns["EditAction"].Visible = false;
-
-            if (dgvRequests.Columns.Contains("CancelAction"))
-                dgvRequests.Columns["CancelAction"].Visible = false;
-        }
-        private void HideNurseAdministrativeActions()
         {
             btnNew.Visible = false;
             btnTests.Visible = false;
@@ -294,12 +201,14 @@ namespace Clinic.Medical_Services.Radiology
 
             bool has = row != null;
 
-            string status = XRayUi.S(row, "Status");
+            string status =
+                XRayUi.S(row, "Status");
 
             string paymentStatus =
                 XRayUi.S(row, "PaymentStatus");
 
-            int billID = XRayUi.Id(row, "BillID");
+            int billID =
+                XRayUi.Id(row, "BillID");
 
             bool billed = billID > 0;
 
@@ -361,12 +270,10 @@ namespace Clinic.Medical_Services.Radiology
 
             if (_isDoctor)
                 HideDoctorAdministrativeActions();
-            HideNurseAdministrativeActions();
         }
-
         private void ConfigureRadiologyBilling(
-            Func<bool> billingPermission,
-            Func<bool> paymentPermission)
+       Func<bool> billingPermission,
+       Func<bool> paymentPermission)
         {
             RadiologyDatabase.ConfigureBilling(
                 new RadiologyDatabase.RadiologyClinicBilling(),
@@ -379,48 +286,9 @@ namespace Clinic.Medical_Services.Radiology
                 paymentPermission
             );
         }
-
-        void GridClick(
-            object sender,
-            DataGridViewCellEventArgs e)
-        {
-            if (e.RowIndex < 0 || e.ColumnIndex < 0)
-                return;
-
-            Run(() =>
-            {
-                dgvRequests.CurrentCell =
-                    dgvRequests.Rows[e.RowIndex].Cells[e.ColumnIndex];
-
-                switch (dgvRequests.Columns[e.ColumnIndex].Name)
-                {
-                    case "ImageAction":
-                        ImageView();
-                        break;
-
-                    case "ViewAction":
-                        Report();
-                        break;
-
-                    case "EditAction":
-                        if (!_isDoctor)
-                            Edit();
-                        break;
-
-                    case "CancelAction":
-                        if (!_isDoctor)
-                            Cancel();
-                        break;
-                }
-            });
-        }
-
+        void GridClick(object sender, DataGridViewCellEventArgs e) { if (e.RowIndex < 0 || e.ColumnIndex < 0) return; Run(() => { dgvRequests.CurrentCell = dgvRequests.Rows[e.RowIndex].Cells[e.ColumnIndex]; switch (dgvRequests.Columns[e.ColumnIndex].Name) { case "ImageAction": ImageView(); break; case "ViewAction": Report(); break; case "EditAction": Edit(); break; case "CancelAction": Cancel(); break; } }); }
         private void Billing()
         {
-            if (_isDoctor)
-                throw new InvalidOperationException(
-                    "You do not have permission to access billing.");
-
             if (!RadiologyDatabase.BillingConfigured ||
                 RadiologyDatabase.IsSandbox)
             {
@@ -445,8 +313,10 @@ namespace Clinic.Medical_Services.Radiology
                     "Unable to generate the X-Ray bill.");
             }
 
+            // Verify central billing calculations.
             RadiologyDatabase.ValidateRadiologyBill(billID);
 
+            // Open existing central billing form.
             using (var frm = new frmManageBills(billID))
             {
                 frm.ShowDialog(this);
@@ -454,13 +324,8 @@ namespace Clinic.Medical_Services.Radiology
 
             Reload();
         }
-
         private void Payment()
         {
-            if (_isDoctor)
-                throw new InvalidOperationException(
-                    "You do not have permission to record payments.");
-
             if (!RadiologyDatabase.BillingConfigured ||
                 RadiologyDatabase.IsSandbox)
             {
@@ -507,122 +372,12 @@ namespace Clinic.Medical_Services.Radiology
 
             Reload();
         }
-
-        void History()
-        {
-            if (_isDoctor)
-                throw new InvalidOperationException(
-                    "You do not have permission to view payment history.");
-
-            using (var f =
-                new frmXRayPaymentHistory(SelectedId()))
-            {
-                f.ShowDialog(this);
-            }
-
-            Reload();
-        }
-
-        void Edit()
-        {
-            if (_isDoctor)
-                return;
-
-            int id = SelectedId();
-
-            if (XRayUi.S(XRayUi.Row(dgvRequests), "Status") != "Ordered")
-                throw new InvalidOperationException(
-                    "Only ordered requests can be edited.");
-
-            if (!RadiologyDatabase.BillingConfigured ||
-                RadiologyDatabase.Bill(id) != null)
-            {
-                throw new InvalidOperationException(
-                    "Billed requests cannot be edited or cancelled here.");
-            }
-
-            using (var f = new frmXRayRequest(id))
-            {
-                if (f.ShowDialog(this) == DialogResult.OK)
-                    Reload();
-            }
-        }
-
-        void Cancel()
-        {
-            if (_isDoctor)
-                return;
-
-            int id = SelectedId();
-
-            if (XRayUi.S(XRayUi.Row(dgvRequests), "Status") != "Ordered")
-                throw new InvalidOperationException(
-                    "Only ordered requests can be cancelled.");
-
-            if (!XRayUi.Confirm(this, "Cancel this X-Ray request?"))
-                return;
-
-            if (!RadiologyDatabase.CancelRequest(id))
-                throw new InvalidOperationException(
-                    "Request could not be cancelled.");
-
-            Reload();
-        }
-
-        void Result()
-        {
-            using (var f = new frmXRayResult(SelectedId()))
-            {
-                if (f.ShowDialog(this) == DialogResult.OK)
-                    Reload();
-            }
-        }
-
-        void Report()
-        {
-            using (var f = new frmXRayReport(SelectedId()))
-            {
-                f.ShowDialog(this);
-            }
-        }
-
-        void ImageView()
-        {
-            var r = RadiologyDatabase.Request(SelectedId());
-
-            string path = XRayUi.S(r, "ImagePath");
-
-            if (!File.Exists(path))
-                throw new InvalidOperationException(
-                    "No available image is attached to this request.");
-
-            using (var f = new Form())
-            using (var box = new PictureBox
-            {
-                Dock = DockStyle.Fill,
-                SizeMode = PictureBoxSizeMode.Zoom,
-                Image = LoadUnlockedImage(path)
-            })
-            {
-                XRayUi.Init(f, "View Image", 900, 680);
-
-                f.Controls.Add(box);
-
-                try
-                {
-                    f.ShowDialog(this);
-                }
-                finally
-                {
-                    box.Image.Dispose();
-                    box.Image = null;
-                }
-            }
-        }
-
-        internal static Image LoadUnlockedImage(string path)
-        {
-            return XRayUi.LoadImage(path);
-        }
+        void History() { using (var f = new frmXRayPaymentHistory(SelectedId())) f.ShowDialog(this); Reload(); }
+        void Edit() { int id = SelectedId(); if (XRayUi.S(XRayUi.Row(dgvRequests), "Status") != "Ordered") throw new InvalidOperationException("Only ordered requests can be edited."); if (!RadiologyDatabase.BillingConfigured || RadiologyDatabase.Bill(id) != null) throw new InvalidOperationException("Billed requests cannot be edited or cancelled here."); using (var f = new frmXRayRequest(id)) if (f.ShowDialog(this) == DialogResult.OK) Reload(); }
+        void Cancel() { int id = SelectedId(); if (XRayUi.S(XRayUi.Row(dgvRequests), "Status") != "Ordered") throw new InvalidOperationException("Only ordered requests can be cancelled."); if (!XRayUi.Confirm(this, "Cancel this X-Ray request?")) return; if (!RadiologyDatabase.CancelRequest(id)) throw new InvalidOperationException("Request could not be cancelled."); Reload(); }
+        void Result() { using (var f = new frmXRayResult(SelectedId())) if (f.ShowDialog(this) == DialogResult.OK) Reload(); }
+        void Report() { using (var f = new frmXRayReport(SelectedId())) f.ShowDialog(this); }
+        void ImageView() { var r = RadiologyDatabase.Request(SelectedId()); string path = XRayUi.S(r, "ImagePath"); if (!File.Exists(path)) throw new InvalidOperationException("No available image is attached to this request."); using (var f = new Form()) using (var box = new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, Image = LoadUnlockedImage(path) }) { XRayUi.Init(f, "View Image", 900, 680); f.Controls.Add(box); try { f.ShowDialog(this); } finally { box.Image.Dispose(); box.Image = null; } } }
+        internal static Image LoadUnlockedImage(string path) { return XRayUi.LoadImage(path); }
     }
 }

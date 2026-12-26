@@ -14,8 +14,6 @@ namespace Clinic.Medical_Services.Laboratory
     public partial class frmLaboratory : Form
     {
         private DataTable _individualRequests;
-        private int? _doctorID;
-        private bool _isDoctor;
 
         private int? _nurseID;
         private bool _isNurse;
@@ -294,11 +292,8 @@ namespace Clinic.Medical_Services.Laboratory
                 );
             }
         }
-        public frmLaboratory(int doctorID) : this()
-        {
-            if (doctorID <= 0)
-                throw new ArgumentException("Invalid doctor ID.");
 
+<<<<<<< HEAD
             _doctorID = doctorID;
             _isDoctor = true;
 
@@ -328,6 +323,8 @@ namespace Clinic.Medical_Services.Laboratory
             btnManageTests.Visible = false;
             btnSendToBilling.Visible = false;
         }
+=======
+>>>>>>> 04696aadd816bb83b7523142a3a6716e97199661
         private void FiltersChanged(object sender, EventArgs e)
         {
             if (IsHandleCreated)
@@ -361,12 +358,7 @@ namespace Clinic.Medical_Services.Laboratory
                     }
                 }
 
-                int? doctorID = _doctorID;
-
-                _individualRequests = ClinicDatabase.GetLabRequests(
-                    txtSearch.Text,
-                    cmbStatus.Text,
-                    doctorID);
+                _individualRequests = ClinicDatabase.GetLabRequests(txtSearch.Text, cmbStatus.Text);
                 dgvRequests.DataSource = BuildGroupedRequests(_individualRequests);
                 if (dgvRequests.Columns.Contains("GroupKey"))
                     dgvRequests.Columns["GroupKey"].Visible = false;

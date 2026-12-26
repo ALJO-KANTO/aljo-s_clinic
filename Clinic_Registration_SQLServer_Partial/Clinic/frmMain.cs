@@ -32,7 +32,7 @@ namespace Clinic
     {
 
         private frmLogin _frmLogin;
-
+        private bool _layoutInProgress;
         private clsDashboard dashboardStats;
         private int dashboardRefreshCounter = 0;
         private Label lblTotalPatients;
@@ -48,53 +48,83 @@ namespace Clinic
 
         public frmMain(frmLogin frmLogin)
         {
-            InitializeComponent();
+            DoubleBuffered = true;
 
-            _frmLogin = frmLogin;
+            SetStyle(
+                ControlStyles.AllPaintingInWmPaint |
+                ControlStyles.OptimizedDoubleBuffer |
+                ControlStyles.ResizeRedraw,
+                true);
 
-            string language =
-                Clinic.Properties.Settings.Default.ApplicationLanguage ?? "en";
+            SuspendLayout();
 
-            isArabic = language.Equals(
-                "ar",
-                StringComparison.OrdinalIgnoreCase);
-
-            listPrescriptionToolStripMenuItem.Click -=
-                listPrescriptionToolStripMenuItem_Click;
-
-            listPrescriptionToolStripMenuItem.Click +=
-                listPrescriptionToolStripMenuItem_Click;
-
-            AddXRayMenu();
-
-            if (LicenseManager.UsageMode != LicenseUsageMode.Designtime)
+            try
             {
-                if (clsGlobal.CurrentUser != null &&
-     clsGlobal.CurrentUser.RoleID == (int)UserRole.Admin)
-                {
-                    dashboardStats = clsDashboard.GetDashboardStats();
-                }
-                try
-                {
-                    BuildModernDashboardDesign();
-                    RemoveProfitAndLossDetailMenu();
-                    BindMigratedAdminSubmenus();
-                    // Radiology is registered in BuildNavigation.
-                    AddTranslateButton();
-                    ChangeDashboardLanguage(false);
-                    ApplyDashboardRoleVisibility();
-                    Shown += (a, b) => BeginInvoke(new Action(() => { LayoutModernShell(); modernMenu.AutoScrollPosition = Point.Empty; modernDashboard.AutoScrollPosition = Point.Empty; }));
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show(
-                        ex.ToString(),
-                        "Dashboard Initialization Error",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Error);
+                InitializeComponent();
 
-                    throw;
+                _frmLogin = frmLogin;
+
+                string language =
+                    Clinic.Properties.Settings.Default
+                        .ApplicationLanguage ?? "en";
+
+                isArabic = language.Equals(
+                    "ar",
+                    StringComparison.OrdinalIgnoreCase);
+
+                listPrescriptionToolStripMenuItem.Click -=
+                    listPrescriptionToolStripMenuItem_Click;
+
+                listPrescriptionToolStripMenuItem.Click +=
+                    listPrescriptionToolStripMenuItem_Click;
+
+                AddXRayMenu();
+
+                if (LicenseManager.UsageMode !=
+                    LicenseUsageMode.Designtime)
+                {
+                    if (clsGlobal.CurrentUser != null &&
+                        clsGlobal.CurrentUser.RoleID ==
+                        (int)UserRole.Admin)
+                    {
+                        dashboardStats =
+                            clsDashboard.GetDashboardStats();
+                    }
+
+                    BuildModernDashboardDesign();
+
+                    RemoveProfitAndLossDetailMenu();
+
+                    BindMigratedAdminSubmenus();
+
+                    AddTranslateButton();
+
+                    ChangeDashboardLanguage(false);
+
+                    ApplyDashboardRoleVisibility();
+
+                    UIPerformanceHelper.EnableDoubleBuffering(this);
+
+                    if (modernMenu != null)
+                        modernMenu.AutoScrollPosition = Point.Empty;
+
+                    if (modernDashboard != null)
+                        modernDashboard.AutoScrollPosition = Point.Empty;
                 }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    ex.ToString(),
+                    "Dashboard Initialization Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+
+                throw;
+            }
+            finally
+            {
+                ResumeLayout(true);
             }
         }
         private void AddXRayDashboardButton()
@@ -173,35 +203,11 @@ namespace Clinic
             OpenIfAuthorized(
                 () =>
                 {
-                    if (clsGlobal.CurrentUser != null &&
-                        clsGlobal.CurrentUser.RoleID == (int)UserRole.Doctor)
+                    using (frmXRay frm = new frmXRay(
+                        () => CanAccessMenu(UserRole.Admin),
+                        () => CanAccessMenu(UserRole.Admin)))
                     {
-                        int doctorID =
-                            clsDoctor.GetDoctorIDByPersonID(
-                                clsGlobal.CurrentUser.PersonID);
-
-                        if (doctorID <= 0)
-                        {
-                            MessageBox.Show("Doctor profile not found.");
-                            return;
-                        }
-
-                        using (frmXRay frm = new frmXRay(
-                            () => false,
-                            () => false,
-                            doctorID))
-                        {
-                            frm.ShowDialog(this);
-                        }
-                    }
-                    else
-                    {
-                        using (frmXRay frm = new frmXRay(
-                            () => CanAccessMenu(UserRole.Admin),
-                            () => CanAccessMenu(UserRole.Admin)))
-                        {
-                            frm.ShowDialog(this);
-                        }
+                        frm.ShowDialog(this);
                     }
                 },
                 UserRole.Admin,
@@ -243,6 +249,7 @@ namespace Clinic
             OpenIfAuthorized(
                 () =>
                 {
+<<<<<<< HEAD
                     try
                     {
                         if (clsGlobal.CurrentUser == null)
@@ -295,6 +302,11 @@ namespace Clinic
                             "Unable to Open Laboratory",
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Error);
+=======
+                    using (frmLaboratory frm = new frmLaboratory())
+                    {
+                        frm.ShowDialog(this);
+>>>>>>> 04696aadd816bb83b7523142a3a6716e97199661
                     }
                 },
                 UserRole.Admin,
@@ -347,31 +359,38 @@ namespace Clinic
         }
         private void frmMain_Load(object sender, EventArgs e)
         {
-            timer1.Start();
             if (clsGlobal.CurrentUser == null)
                 return;
 
-            string roleName = clsGlobal.CurrentUser.RoleInfo.RoleName;
+            SuspendLayout();
 
-            // Existing designer label
-            lblUser.Text = $"User : {roleName}";
-
-            BindDataTable.FetchData();
-            BindCombos.ClearCache();
-            // Modern dashboard header
-            if (modernUser != null)
+            try
             {
-                modernUser.Text = roleName;
-                if (modernAccountRole != null) modernAccountRole.Text = roleName;
+                string roleName =
+                    clsGlobal.CurrentUser.RoleInfo.RoleName;
+
+                lblUser.Text = $"User : {roleName}";
+
+                BindDataTable.FetchData();
+
+                BindCombos.ClearCache();
+
+                if (modernUser != null)
+                {
+                    modernUser.Text = roleName;
+
+                    if (modernAccountRole != null)
+                        modernAccountRole.Text = roleName;
+                }
+
+                LayoutModernShell();
+            }
+            finally
+            {
+                ResumeLayout(true);
             }
 
-            // Modern dashboard welcome message
-            //if (modernGreeting != null)
-            //{
-            //    modernGreeting.Text =
-            //        "Welcome Back,\n" + roleName + " 👋";
-            //}
-            ChangeDashboardLanguage(false);
+            timer1.Start();
         }
         private Button btnTranslate;
         private bool isArabic = false;
@@ -410,9 +429,6 @@ namespace Clinic
 
 
             btnTranslate.Click += BtnTranslate_Click;
-
-            this.Shown += (s, e) => PositionTranslateButton();
-
             PositionTranslateButton();
         }
         private void PositionTranslateButton()
@@ -494,13 +510,18 @@ namespace Clinic
             OpenIfAuthorized(
                 () =>
                 {
+<<<<<<< HEAD
                     bool isClinicalUser =
        clsGlobal.CurrentUser.RoleID == (int)UserRole.Doctor ||
        clsGlobal.CurrentUser.RoleID == (int)UserRole.Nurse;
 
                     using (frmListPatient frm = new frmListPatient(isClinicalUser))
+=======
+                    using (frmListPatient frm = new frmListPatient())
+>>>>>>> 04696aadd816bb83b7523142a3a6716e97199661
                     {
-                        frm.ShowDialog(this);
+                        UIPerformanceHelper.ShowOptimizedDialog(
+                            frm, this);
                     }
                 },
                 UserRole.Doctor,
@@ -597,7 +618,6 @@ namespace Clinic
             );
         }
 
-
         private void appointmentsToolStripMenuItem_Click(object sender, EventArgs e)
         {
             OpenIfAuthorized(
@@ -608,12 +628,12 @@ namespace Clinic
                         frm.ShowDialog(this);
                     }
                 },
+                UserRole.Doctor,
+                UserRole.Nurse,
                 UserRole.Receptionist,
                 UserRole.Cashier
             );
         }
-
-
 
         private void btnAddApp_Click(object sender, EventArgs e)
         {
@@ -626,31 +646,46 @@ namespace Clinic
                         frm.ShowDialog(this);
                     }
                 },
+                UserRole.Doctor,
+                UserRole.Nurse,
                 UserRole.Receptionist,
                 UserRole.Cashier
             );
         }
 
-
-        private void doctorToolStripMenuItem2_Click(object sender, EventArgs e)
+        private void doctorToolStripMenuItem2_Click(
+       object sender,
+       EventArgs e)
         {
             OpenIfAuthorized(
                 () =>
                 {
                     using (frmDoctor frm = new frmDoctor())
                     {
-                        frm.ShowDialog(this);
+                        UIPerformanceHelper.ShowOptimizedDialog(
+                            frm, this);
                     }
                 },
                 UserRole.Doctor,
                 UserRole.Nurse
             );
         }
-
-        private void nurseToolStripMenuItem1_Click(object sender, EventArgs e)
+        private bool IsDashboardActive()
         {
-            frmNurse frm = new frmNurse();
-            frm.ShowDialog();
+            return !IsDisposed &&
+                   Visible &&
+                   Form.ActiveForm == this &&
+                   WindowState != FormWindowState.Minimized;
+        }
+        private void nurseToolStripMenuItem1_Click(
+     object sender,
+     EventArgs e)
+        {
+            using (frmNurse frm = new frmNurse())
+            {
+                UIPerformanceHelper.ShowOptimizedDialog(
+                    frm);
+            }
         }
 
         private void listVisitToolStripMenuItem_Click(object sender, EventArgs e)
@@ -839,6 +874,8 @@ namespace Clinic
 
         private void timer1_Tick(object sender, EventArgs e)
         {
+            if (!IsDashboardActive())
+                return;
             timer1.Interval = 1000;
             lblDateTime.Text = DateTime.Now.ToString();
 
