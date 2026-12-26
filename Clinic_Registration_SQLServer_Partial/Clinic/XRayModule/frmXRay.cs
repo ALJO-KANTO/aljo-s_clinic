@@ -145,6 +145,20 @@ namespace Clinic.Medical_Services.Radiology
             if (dgvRequests.Columns.Contains("CancelAction"))
                 dgvRequests.Columns["CancelAction"].Visible = false;
         }
+        private void HideNurseAdministrativeActions()
+        {
+            btnNew.Visible = false;
+            btnTests.Visible = false;
+            btnBilling.Visible = false;
+            btnPay.Visible = false;
+            btnHistory.Visible = false;
+
+            if (dgvRequests.Columns.Contains("EditAction"))
+                dgvRequests.Columns["EditAction"].Visible = false;
+
+            if (dgvRequests.Columns.Contains("CancelAction"))
+                dgvRequests.Columns["CancelAction"].Visible = false;
+        }
 
         void Run(Action a)
         {
@@ -347,6 +361,7 @@ namespace Clinic.Medical_Services.Radiology
 
             if (_isDoctor)
                 HideDoctorAdministrativeActions();
+            HideNurseAdministrativeActions();
         }
 
         private void ConfigureRadiologyBilling(

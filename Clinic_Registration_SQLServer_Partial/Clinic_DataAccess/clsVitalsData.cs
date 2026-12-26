@@ -210,22 +210,21 @@ namespace Clinic_DataAccess
                     new MySqlConnection(clsDataAccessSettings.ConnectionString))
                 {
                     string query = @"
-                SELECT *
-                FROM View_PatientsWaitingForVitals
-                WHERE StatusText COLLATE utf8mb4_general_ci IN
-                (
-                    _utf8mb4'In-Queue' COLLATE utf8mb4_general_ci,
-                    _utf8mb4'Waiting_For_Vitals' COLLATE utf8mb4_general_ci
-                )
-                ORDER BY CheckInTime ASC;";
+    SELECT *
+    FROM View_PatientsWaitingForVitals
+    WHERE StatusText IN
+    (
+        'InQueue',
+        'Waiting_For_Vitals'
+    )
+    ORDER BY CheckInTime ASC;";
 
                     using (MySqlCommand command =
                         new MySqlCommand(query, connection))
                     {
                         connection.Open();
 
-                        using (MySqlDataReader reader =
-                            command.ExecuteReader())
+                        using (MySqlDataReader reader = command.ExecuteReader())
                         {
                             dt.Load(reader);
                         }
@@ -235,8 +234,7 @@ namespace Clinic_DataAccess
             catch (MySqlException ex)
             {
                 clsGlobalLogger.LogMySqlException(
-                    ex,
-                    clsGlobalLogger.LogLevel.Error);
+                    ex, clsGlobalLogger.LogLevel.Error);
             }
 
             return dt;

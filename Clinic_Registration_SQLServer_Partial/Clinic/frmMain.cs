@@ -40,6 +40,12 @@ namespace Clinic
         private Label lblTodayRevenue;
         private Label lblActiveVisits;
 
+        private Label lblNurseTodayPatients;
+        private Label lblNurseActiveVisits;
+        private Label lblNursePendingVitals;
+        private DataGridView dgvNursePatientQueue;
+        private Label lblNurseQueueNote;
+
         public frmMain(frmLogin frmLogin)
         {
             InitializeComponent();
@@ -237,33 +243,63 @@ namespace Clinic
             OpenIfAuthorized(
                 () =>
                 {
-                    if (clsGlobal.CurrentUser != null &&
-                        clsGlobal.CurrentUser.RoleID == (int)UserRole.Doctor)
+                    try
                     {
-                        int doctorID = clsDoctor.GetDoctorIDByPersonID(
-                            clsGlobal.CurrentUser.PersonID);
-
-                        if (doctorID <= 0)
-                        {
-                            MessageBox.Show("Doctor profile not found.");
+                        if (clsGlobal.CurrentUser == null)
                             return;
-                        }
 
-                        using (frmLaboratory frm = new frmLaboratory(doctorID))
+                        int currentRole = clsGlobal.CurrentUser.RoleID;
+
+                        // DOCTOR ACCESS
+                        if (currentRole == (int)UserRole.Doctor)
                         {
-                            frm.ShowDialog(this);
+                            int doctorID = clsDoctor.GetDoctorIDByPersonID(
+                                clsGlobal.CurrentUser.PersonID);
+
+                            if (doctorID <= 0)
+                            {
+                                MessageBox.Show("Doctor profile not found.");
+                                return;
+                            }
+
+                            using (frmLaboratory frm = new frmLaboratory(doctorID))
+                            {
+                                frm.ShowDialog(this);
+                            }
+                        }
+                        // NURSE ACCESS
+                        else if (currentRole == (int)UserRole.Nurse)
+                        {
+                            // Nurse does not need a separate profile ID
+                            // because the current Laboratory loading method
+                            // does not filter requests by nurse ID.
+
+                            using (frmLaboratory frm = new frmLaboratory())
+                            {
+                                frm.ShowDialog(this);
+                            }
+                        }
+                        // ADMIN ACCESS
+                        else
+                        {
+                            using (frmLaboratory frm = new frmLaboratory())
+                            {
+                                frm.ShowDialog(this);
+                            }
                         }
                     }
-                    else
+                    catch (Exception ex)
                     {
-                        using (frmLaboratory frm = new frmLaboratory())
-                        {
-                            frm.ShowDialog(this);
-                        }
+                        MessageBox.Show(
+                            ex.ToString(),
+                            "Unable to Open Laboratory",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Error);
                     }
                 },
                 UserRole.Admin,
-                UserRole.Doctor
+                UserRole.Doctor,
+                UserRole.Nurse
             );
         }
         private void OpenManageBills()
@@ -458,10 +494,11 @@ namespace Clinic
             OpenIfAuthorized(
                 () =>
                 {
-                    bool isDoctor =
-     clsGlobal.CurrentUser.RoleID == (int)UserRole.Doctor;
+                    bool isClinicalUser =
+       clsGlobal.CurrentUser.RoleID == (int)UserRole.Doctor ||
+       clsGlobal.CurrentUser.RoleID == (int)UserRole.Nurse;
 
-                    using (frmListPatient frm = new frmListPatient(isDoctor))
+                    using (frmListPatient frm = new frmListPatient(isClinicalUser))
                     {
                         frm.ShowDialog(this);
                     }
@@ -1742,5 +1779,6 @@ namespace Clinic
 
             }, UserRole.Admin);
         }
+
     }
 }

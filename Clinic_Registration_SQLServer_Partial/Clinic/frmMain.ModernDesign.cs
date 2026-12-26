@@ -662,8 +662,13 @@ namespace Clinic
             bool isDoctorDashboard =
                 CanAccessMenu(UserRole.Doctor) &&
                 !CanAccessMenu(UserRole.Admin);
+            bool isNurseDashboard =
+                CanAccessMenu(UserRole.Nurse) &&
+                !CanAccessMenu(UserRole.Doctor) &&
+                !CanAccessMenu(UserRole.Admin);
+            bool isSimpleRoleDashboard = isDoctorDashboard || isNurseDashboard;
 
-            Control flow = isDoctorDashboard
+            Control flow = isSimpleRoleDashboard
                 ? (Control)new Panel
                 {
                     Dock = DockStyle.Fill,
@@ -709,9 +714,9 @@ namespace Clinic
                     int count = flow.Controls.Count;
                     if (count == 0) return;
 
-                    if (isDoctorDashboard)
+                    if (isSimpleRoleDashboard)
                     {
-                        // Doctor: three equal-width buttons in each row.
+                        // Doctor and Nurse: three equal-width buttons in each row.
                         const int columns = 3;
                         const int spacing = 12;
                         const int buttonHeight = 56;
@@ -753,11 +758,11 @@ namespace Clinic
                             (rows - 1) * spacing +
                             flow.Padding.Vertical;
 
-                        int doctorSectionHeight =
+                        int roleSectionHeight =
                             34 + flowHeight + 35;
 
-                        if (bottom.Height != doctorSectionHeight)
-                            bottom.Height = doctorSectionHeight;
+                        if (bottom.Height != roleSectionHeight)
+                            bottom.Height = roleSectionHeight;
                     }
                     else
                     {
@@ -853,6 +858,7 @@ namespace Clinic
                         Color.FromArgb(100, 76, 210), out lblDoctorTodayAppointments);
                     AddStat(doctorStats, 2, TranslateDoctorDashboardText("Active Visits"),
                         Color.FromArgb(0, 145, 110), out lblDoctorActiveVisits);
+                  
 
                     doctorStats.SizeChanged += (sender, args) =>
                     {
@@ -877,13 +883,545 @@ namespace Clinic
                 }
 
                 if (CanAccessMenu(UserRole.Nurse))
+                {
                     add("Nurse Station", () => nurseToolStripMenuItem1_Click(this, EventArgs.Empty));
+
+                    // Nurse-only shortcuts use existing screens and handlers.
+                    add("Patient List", () => PatientsToolStripMenuItem_Click(this, EventArgs.Empty));
+                    add("Lab Requests", OpenLaboratory);
+                    add("X-Ray / Radiology", OpenXRay);
+                    add("Patient History", () => btnFindPatient_Click(this, EventArgs.Empty));
+
+                    if (!CanAccessMenu(UserRole.Doctor) && !CanAccessMenu(UserRole.Admin))
+                        BuildNurseDashboardRows();
+                }
             }
 
             modernDashboard.Controls.Add(welcome);
 
             if (CanAccessMenu(UserRole.Doctor))
                 UpdateDoctorWelcome();
+            else if (CanAccessMenu(UserRole.Nurse) && modernGreeting != null)
+            {
+                modernGreeting.Text = NurseText("Welcome Back") + ", " + NurseText("Nurse");
+                modernGreeting.RightToLeft = isArabic ? RightToLeft.Yes : RightToLeft.No;
+                modernGreeting.TextAlign = isArabic ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft;
+            }
+        }
+
+        // Nurse dashboard follows the same simple structure as the Doctor dashboard:
+        // welcome banner, three summary cards, one patient queue panel and quick actions.
+        // Live queue/count values are not fabricated; Nurse Station remains the source.
+
+
+
+        private void BuildNurseDashboardRows()
+        {
+            // ==========================================
+            // NURSE SUMMARY CARDS - THREE EQUAL COLUMNS
+            // ==========================================
+
+            var nurseStats = new TableLayoutPanel
+            {
+                Name = "nurseStats",
+                Dock = DockStyle.Top,
+                Height = 142,
+                MinimumSize = new Size(0, 142),
+                Width = Math.Max(1, modernDashboard.ClientSize.Width),
+                BackColor = canvas,
+                ColumnCount = 3,
+                RowCount = 1,
+                Margin = new Padding(0),
+                Padding = new Padding(0, 5, 0, 5),
+                GrowStyle = TableLayoutPanelGrowStyle.FixedSize,
+                RightToLeft = RightToLeft.No
+            };
+
+            nurseStats.ColumnStyles.Clear();
+            nurseStats.RowStyles.Clear();
+
+            nurseStats.ColumnStyles.Add(
+                new ColumnStyle(SizeType.Percent, 33.3333F));
+
+            nurseStats.ColumnStyles.Add(
+                new ColumnStyle(SizeType.Percent, 33.3333F));
+
+            nurseStats.ColumnStyles.Add(
+                new ColumnStyle(SizeType.Percent, 33.3334F));
+
+            nurseStats.RowStyles.Add(
+                new RowStyle(SizeType.Percent, 100F));
+
+            // Card 1 - Today's Patients
+            AddStat(
+                nurseStats,
+                0,
+                NurseText("Today's Patients"),
+                Color.FromArgb(17, 123, 234),
+                out lblNurseTodayPatients);
+
+            // Card 2 - Active Visits
+            AddStat(
+                nurseStats,
+                1,
+                NurseText("Active Visits"),
+                Color.FromArgb(100, 76, 210),
+                out lblNurseActiveVisits);
+
+            // Card 3 - Pending Vitals
+            AddStat(
+                nurseStats,
+                2,
+                NurseText("Pending Vitals"),
+                Color.FromArgb(0, 145, 110),
+                out lblNursePendingVitals);
+
+            // Recalculate all three columns when the dashboard resizes.
+            nurseStats.SizeChanged += (sender, args) =>
+            {
+                nurseStats.PerformLayout();
+
+                foreach (Control card in nurseStats.Controls)
+                {
+                    card.Visible = true;
+                    card.PerformLayout();
+                }
+            };
+
+            // ==========================================
+            // PATIENT QUEUE SECTION
+            // ==========================================
+
+            var queueSection = Surface(Color.White);
+
+            queueSection.Name = "nurseQueueSection";
+            queueSection.Dock = DockStyle.Top;
+            queueSection.Height = 270;
+            queueSection.Padding = new Padding(16);
+            queueSection.Margin = new Padding(7);
+
+            var queueTitle = Caption(
+                NurseText("Patient Queue / Today's Visits"),
+                14,
+                ink,
+                true);
+
+            queueTitle.Dock = DockStyle.Top;
+            queueTitle.Height = 34;
+
+            queueTitle.TextAlign = isArabic
+                ? ContentAlignment.MiddleRight
+                : ContentAlignment.MiddleLeft;
+
+            queueTitle.RightToLeft = isArabic
+                ? RightToLeft.Yes
+                : RightToLeft.No;
+
+            // ==========================================
+            // PATIENT QUEUE GRID
+            // ==========================================
+
+            dgvNursePatientQueue = new DataGridView
+            {
+                Name = "dgvNursePatientQueue",
+                Dock = DockStyle.Fill,
+                ReadOnly = true,
+                AllowUserToAddRows = false,
+                AllowUserToDeleteRows = false,
+                AllowUserToResizeRows = false,
+                RowHeadersVisible = false,
+                AutoGenerateColumns = false,
+                AutoSizeColumnsMode =
+                    DataGridViewAutoSizeColumnsMode.Fill,
+                BackgroundColor = Color.White,
+                BorderStyle = BorderStyle.None,
+                CellBorderStyle =
+                    DataGridViewCellBorderStyle.SingleHorizontal,
+                EnableHeadersVisualStyles = false,
+                SelectionMode =
+                    DataGridViewSelectionMode.FullRowSelect,
+                MultiSelect = false,
+                Font = new Font("Segoe UI", 9.5F),
+                RowTemplate = { Height = 38 },
+                RightToLeft = isArabic
+                    ? RightToLeft.Yes
+                    : RightToLeft.No
+            };
+
+            dgvNursePatientQueue.ColumnHeadersHeight = 38;
+
+            dgvNursePatientQueue.ColumnHeadersHeightSizeMode =
+                DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+
+            dgvNursePatientQueue.ColumnHeadersDefaultCellStyle =
+                new DataGridViewCellStyle
+                {
+                    BackColor = Color.FromArgb(235, 242, 252),
+                    ForeColor = ink,
+                    Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+                    Alignment = isArabic
+                        ? DataGridViewContentAlignment.MiddleRight
+                        : DataGridViewContentAlignment.MiddleLeft
+                };
+
+            dgvNursePatientQueue.DefaultCellStyle =
+                new DataGridViewCellStyle
+                {
+                    ForeColor = ink,
+                    Font = new Font("Segoe UI", 9.5F),
+                    SelectionBackColor = Color.FromArgb(225, 237, 252),
+                    SelectionForeColor = ink,
+                    Padding = new Padding(6, 0, 6, 0),
+                    Alignment = isArabic
+                        ? DataGridViewContentAlignment.MiddleRight
+                        : DataGridViewContentAlignment.MiddleLeft
+                };
+
+            dgvNursePatientQueue.Columns.Clear();
+
+            dgvNursePatientQueue.Columns.Add(
+                new DataGridViewTextBoxColumn
+                {
+                    Name = "Patient",
+                    HeaderText = NurseText("Patient"),
+                    FillWeight = 30
+                });
+
+            dgvNursePatientQueue.Columns.Add(
+                new DataGridViewTextBoxColumn
+                {
+                    Name = "VisitType",
+                    HeaderText = NurseText("Visit Type"),
+                    FillWeight = 25
+                });
+
+            dgvNursePatientQueue.Columns.Add(
+                new DataGridViewTextBoxColumn
+                {
+                    Name = "DateTime",
+                    HeaderText = NurseText("Date & Time"),
+                    FillWeight = 25
+                });
+
+            dgvNursePatientQueue.Columns.Add(
+                new DataGridViewTextBoxColumn
+                {
+                    Name = "Status",
+                    HeaderText = NurseText("Status"),
+                    FillWeight = 20
+                });
+
+            // ==========================================
+            // EMPTY QUEUE MESSAGE
+            // ==========================================
+
+            lblNurseQueueNote = new Label
+            {
+                Dock = DockStyle.Fill,
+                Text = NurseText(
+                    "Open Nurse Station to view the live patient queue and record vitals."),
+                ForeColor = Color.FromArgb(105, 121, 143),
+                Font = new Font("Segoe UI", 10F),
+                TextAlign = ContentAlignment.MiddleCenter,
+                Padding = new Padding(24),
+                RightToLeft = isArabic
+                    ? RightToLeft.Yes
+                    : RightToLeft.No
+            };
+
+            queueSection.Controls.Add(dgvNursePatientQueue);
+            queueSection.Controls.Add(lblNurseQueueNote);
+            queueSection.Controls.Add(queueTitle);
+
+            // ==========================================
+            // ADD SECTIONS TO DASHBOARD
+            // ==========================================
+
+            // Remove old Nurse dashboard sections if rebuilding.
+            for (int i = modernDashboard.Controls.Count - 1; i >= 0; i--)
+            {
+                Control control = modernDashboard.Controls[i];
+
+                if (control.Name == "nurseStats" ||
+                    control.Name == "nurseQueueSection")
+                {
+                    modernDashboard.Controls.Remove(control);
+                    control.Dispose();
+                }
+            }
+
+            // Add queue first and summary cards afterward.
+            modernDashboard.Controls.Add(queueSection);
+            modernDashboard.Controls.Add(nurseStats);
+
+            //nurseStats.PerformLayout();
+
+            // Refresh the dashboard values.
+            UpdateNurseDashboardData();
+        }
+
+
+
+        private void UpdateNurseDashboardData()
+        {
+            try
+            {
+                DateTime today = DateTime.Today;
+
+                // 1. Today's distinct patients.
+                DataTable appointments = clsAppointment.GetAllAppointments();
+
+                int todayPatients = 0;
+
+                if (appointments != null &&
+                    appointments.Columns.Contains("AppointmentDate") &&
+                    appointments.Columns.Contains("PatientID"))
+                {
+                    todayPatients = appointments.AsEnumerable()
+                        .Where(row =>
+                            row["AppointmentDate"] != DBNull.Value &&
+                            Convert.ToDateTime(row["AppointmentDate"]).Date == today &&
+                            row["PatientID"] != DBNull.Value)
+                        .Select(row => Convert.ToInt32(row["PatientID"]))
+                        .Distinct()
+                        .Count();
+                }
+
+                // 2. Get existing visits.
+                DataTable visits = clsVisit.GetAllVisits();
+
+                int activeVisitCount = 0;
+
+                var activeStatuses = new HashSet<string>(
+                    StringComparer.OrdinalIgnoreCase)
+        {
+            "INQUEUE",
+            "WAITINGFORVITALS",
+            "READYFORDOCTOR",
+            "PROGRESS",
+            "INPROGRESS"
+        };
+
+                DataRow[] todayVisits = new DataRow[0];
+
+                if (visits != null &&
+                    visits.Columns.Contains("VisitDate"))
+                {
+                    todayVisits = visits.AsEnumerable()
+                        .Where(row =>
+                            row["VisitDate"] != DBNull.Value &&
+                            Convert.ToDateTime(row["VisitDate"]).Date == today)
+                        .ToArray();
+
+                    if (visits.Columns.Contains("StatusText"))
+                    {
+                        activeVisitCount = todayVisits
+                            .Where(row =>
+                            {
+                                if (row["StatusText"] == DBNull.Value)
+                                    return false;
+
+                                string status = Convert
+                                    .ToString(row["StatusText"]);
+
+                                // Treat spaces, underscores and hyphens equally.
+                                status = new string(
+                                    status.Where(char.IsLetterOrDigit)
+                                          .ToArray());
+
+                                return activeStatuses.Contains(status);
+                            })
+                            .Select(row =>
+                                visits.Columns.Contains("VisitID") &&
+                                row["VisitID"] != DBNull.Value
+                                    ? Convert.ToString(row["VisitID"])
+                                    : null)
+                            .Where(id => !string.IsNullOrEmpty(id))
+                            .Distinct()
+                            .Count();
+                    }
+                }
+
+                // 3. Existing pending-vitals method.
+                DataTable pendingVitals =
+                    clsVital.GetPatientsWaitingForVitals();
+
+                int pendingVitalsCount = pendingVitals == null
+                    ? 0
+                    : pendingVitals.Rows.Count;
+
+                // 4. Update summary cards.
+                if (lblNurseTodayPatients != null)
+                    lblNurseTodayPatients.Text =
+                        todayPatients.ToString("N0");
+
+                if (lblNurseActiveVisits != null)
+                    lblNurseActiveVisits.Text =
+                        activeVisitCount.ToString("N0");
+
+                if (lblNursePendingVitals != null)
+                    lblNursePendingVitals.Text =
+                        pendingVitalsCount.ToString("N0");
+
+                // 5. Populate today's visit queue.
+                if (dgvNursePatientQueue == null)
+                    return;
+
+                dgvNursePatientQueue.Rows.Clear();
+
+                foreach (DataRow row in todayVisits)
+                {
+                    string patientName = "—";
+
+                    if (visits.Columns.Contains("PatientName") &&
+                        row["PatientName"] != DBNull.Value)
+                    {
+                        patientName = Convert.ToString(row["PatientName"]);
+                    }
+
+                    string visitType = "—";
+
+                    if (appointments != null &&
+                        visits.Columns.Contains("AppointmentID") &&
+                        appointments.Columns.Contains("AppointmentID") &&
+                        appointments.Columns.Contains("TypeName") &&
+                        row["AppointmentID"] != DBNull.Value)
+                    {
+                        string appointmentID =
+                            Convert.ToString(row["AppointmentID"]);
+
+                        DataRow appointment = appointments.AsEnumerable()
+                            .FirstOrDefault(a =>
+                                a["AppointmentID"] != DBNull.Value &&
+                                Convert.ToString(a["AppointmentID"]) == appointmentID);
+
+                        if (appointment != null &&
+                            appointment["TypeName"] != DBNull.Value)
+                        {
+                            visitType =
+                                Convert.ToString(appointment["TypeName"]);
+                        }
+                    }
+
+                    DateTime visitDate =
+                        Convert.ToDateTime(row["VisitDate"]);
+
+                    string status = "—";
+
+                    if (visits.Columns.Contains("StatusText") &&
+                        row["StatusText"] != DBNull.Value)
+                    {
+                        object statusValue = row["StatusText"];
+
+                        if (int.TryParse(Convert.ToString(statusValue), out int statusID))
+                        {
+                            status = Enum.IsDefined(typeof(enAppointmentStatus), statusID)
+                                ? ((enAppointmentStatus)statusID).ToString()
+                                : "Unknown";
+
+                            switch (status)
+                            {
+                                case "InQueue":
+                                    status = "In Queue";
+                                    break;
+
+                                case "Progress":
+                                    status = "In Progress";
+                                    break;
+
+                                case "Waiting_For_Vitals":
+                                    status = "Waiting for Vitals";
+                                    break;
+
+                                case "Ready_For_Doctor":
+                                    status = "Ready for Doctor";
+                                    break;
+
+                                case "In_Billing":
+                                    status = "In Billing";
+                                    break;
+                            }
+                        }
+                        else
+                        {
+                            status = Convert.ToString(statusValue);
+                        }
+                    }
+
+                    status = NurseText(status);
+                    dgvNursePatientQueue.Rows.Add(
+                        patientName,
+                        visitType,
+                        visitDate.ToString("dd-MMM-yyyy hh:mm tt"),
+                        NurseText(status));
+                }
+
+                if (lblNurseQueueNote != null)
+                {
+                    lblNurseQueueNote.Text =
+                        NurseText("No visits found for today.");
+
+                    lblNurseQueueNote.Visible =
+                        dgvNursePatientQueue.Rows.Count == 0;
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    "Nurse Dashboard Loading Error: " + ex);
+
+                if (lblNurseTodayPatients != null)
+                    lblNurseTodayPatients.Text = "—";
+
+                if (lblNurseActiveVisits != null)
+                    lblNurseActiveVisits.Text = "—";
+
+                if (lblNursePendingVitals != null)
+                    lblNursePendingVitals.Text = "—";
+
+                if (lblNurseQueueNote != null)
+                {
+                    lblNurseQueueNote.Text =
+                        NurseText("Unable to load today's visits.");
+
+                    lblNurseQueueNote.Visible = true;
+                }
+            }
+        }
+
+        private string NurseText(string text)
+        {
+            if (!isArabic) return text;
+            switch (text)
+            {
+                case "No visits found for today.":
+                    return "لا توجد زيارات لهذا اليوم.";
+
+                case "Unable to load today's visits.":
+                    return "تعذر تحميل زيارات اليوم.";
+                case "Today's Patients": return "مرضى اليوم";
+                case "Active Visits": return "الزيارات النشطة";
+                case "Pending Vitals": return "العلامات الحيوية المعلقة";
+                case "Lab Requests": return "طلبات المختبر";
+                case "X-Ray Requests": return "طلبات الأشعة";
+                case "Patient Queue / Today's Visits": return "قائمة انتظار المرضى / زيارات اليوم";
+                case "Patient": return "المريض";
+                case "Visit Type": return "نوع الزيارة";
+                case "Date & Time": return "التاريخ والوقت";
+                case "Status": return "الحالة";
+                case "Open Nurse Station to view the live patient queue and record vitals.": return "افتح محطة التمريض لعرض قائمة المرضى المباشرة وتسجيل العلامات الحيوية.";
+                case "Next Patient": return "المريض التالي";
+                case "Live patient details are available in Nurse Station.": return "تفاصيل المريض المباشرة متاحة في محطة التمريض.";
+                case "Open Vitals": return "فتح العلامات الحيوية";
+                case "Nurse Workspace": return "مساحة عمل التمريض";
+                case "Record Vitals": return "تسجيل العلامات الحيوية";
+                case "Patient Visits": return "زيارات المرضى";
+                case "Patient List": return "قائمة المرضى";
+                case "Patient History": return "السجل الطبي للمريض";
+                case "Welcome Back": return "مرحباً بعودتك";
+                case "Nurse": return "الممرض";
+                default: return text;
+            }
         }
 
         private string TranslateDoctorDashboardText(string text)

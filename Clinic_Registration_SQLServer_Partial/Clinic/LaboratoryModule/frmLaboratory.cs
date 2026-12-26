@@ -17,6 +17,8 @@ namespace Clinic.Medical_Services.Laboratory
         private int? _doctorID;
         private bool _isDoctor;
 
+        private int? _nurseID;
+        private bool _isNurse;
         public frmLaboratory()
         {
             InitializeComponent();
@@ -301,6 +303,27 @@ namespace Clinic.Medical_Services.Laboratory
             _isDoctor = true;
 
             // Hide administrative actions for Doctor.
+            btnNewRequest.Visible = false;
+            btnManageTests.Visible = false;
+            btnSendToBilling.Visible = false;
+        }
+       
+        // =====================================================
+        // DOCTOR CONSTRUCTOR
+        // =====================================================
+      
+
+        // =====================================================
+        // NURSE CONSTRUCTOR
+        // =====================================================
+      
+
+        // =====================================================
+        // COMMON PERMISSIONS FOR DOCTOR AND NURSE
+        // =====================================================
+        private void ApplyClinicalUserPermissions()
+        {
+            // Hide administrative actions for both Doctor and Nurse.
             btnNewRequest.Visible = false;
             btnManageTests.Visible = false;
             btnSendToBilling.Visible = false;
