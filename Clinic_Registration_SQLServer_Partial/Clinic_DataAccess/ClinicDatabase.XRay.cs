@@ -110,28 +110,50 @@ namespace Clinic_DataAccess
                                ORDER BY v.VisitDate DESC, v.VisitID DESC");
         }
 
-        public static DataTable GetXRayRequests(string search, string status,
-                                                 DateTime? from = null, DateTime? to = null)
+        public static DataTable GetXRayRequests(
+      string search,
+      string status,
+      DateTime? from = null,
+      DateTime? to = null,
+      int? doctorID = null)
         {
-            return XRayTable(@"SELECT r.XRayRequestID, r.VisitID, pe.FullName AS PatientName,
-                                     t.TestName, r.RequestedAt, r.Status, r.ImagePath,
-                                     r.XRayTestID, r.ClinicalNotes, r.Findings, r.Impression,
-                                     r.ResultedAt
-                               FROM xrayrequests r
-                               JOIN visits v ON v.VisitID=r.VisitID
-                               JOIN patients p ON p.PatientID=v.PatientID
-                               JOIN persons pe ON pe.PersonID=p.PersonID
-                               JOIN xraytests t ON t.XRayTestID=r.XRayTestID
-                               WHERE (@search='' OR pe.FullName LIKE CONCAT('%',@search,'%')
-                                  OR t.TestName LIKE CONCAT('%',@search,'%')
-                                  OR CAST(r.VisitID AS CHAR) LIKE CONCAT('%',@search,'%'))
-                                 AND (@status='All' OR r.Status=@status)
-                                 AND (@from IS NULL OR r.RequestedAt>=@from)
-                                 AND (@to IS NULL OR r.RequestedAt<DATE_ADD(@to, INTERVAL 1 DAY))
-                               ORDER BY r.RequestedAt DESC,r.XRayRequestID DESC",
-                XP("@search", (search ?? "").Trim()), XP("@status", string.IsNullOrWhiteSpace(status) ? "All" : status),
+            return XRayTable(@"
+        SELECT
+            r.XRayRequestID,
+            r.VisitID,
+            v.DoctorID,
+            pe.FullName AS PatientName,
+            t.TestName,
+            r.RequestedAt,
+            r.Status,
+            r.ImagePath,
+            r.XRayTestID,
+            r.ClinicalNotes,
+            r.Findings,
+            r.Impression,
+            r.ResultedAt
+        FROM xrayrequests r
+        JOIN visits v ON v.VisitID = r.VisitID
+        JOIN patients p ON p.PatientID = v.PatientID
+        JOIN persons pe ON pe.PersonID = p.PersonID
+        JOIN xraytests t ON t.XRayTestID = r.XRayTestID
+        WHERE
+            (@DoctorID IS NULL OR v.DoctorID = @DoctorID)
+            AND (@search = '' OR pe.FullName LIKE CONCAT('%', @search, '%')
+                OR t.TestName LIKE CONCAT('%', @search, '%')
+                OR CAST(r.VisitID AS CHAR) LIKE CONCAT('%', @search, '%'))
+            AND (@status = 'All' OR r.Status = @status)
+            AND (@from IS NULL OR r.RequestedAt >= @from)
+            AND (@to IS NULL OR r.RequestedAt < DATE_ADD(@to, INTERVAL 1 DAY))
+        ORDER BY r.RequestedAt DESC, r.XRayRequestID DESC",
+
+                XP("@search", (search ?? "").Trim()),
+                XP("@status", string.IsNullOrWhiteSpace(status) ? "All" : status),
                 XP("@from", from.HasValue ? (object)from.Value.Date : DBNull.Value),
-                XP("@to", to.HasValue ? (object)to.Value.Date : DBNull.Value));
+                XP("@to", to.HasValue ? (object)to.Value.Date : DBNull.Value),
+                XP("@DoctorID", doctorID.HasValue
+                    ? (object)doctorID.Value
+                    : DBNull.Value));
         }
 
         public static DataRow GetXRayRequest(int id)

@@ -380,7 +380,7 @@ namespace Clinic.Patient
             this.panel2.PerformLayout();
             this.ResumeLayout(false);
             this.PerformLayout();
-           // this.ApplyPatientDashboardDesign();
+            // this.ApplyPatientDashboardDesign();
 
         }
 
@@ -1007,8 +1007,9 @@ namespace Clinic.Patient
             };
 
             right.RowStyles.Add(
-                new System.Windows.Forms.RowStyle(
-                    System.Windows.Forms.SizeType.Absolute, 278F));
+      new System.Windows.Forms.RowStyle(
+          System.Windows.Forms.SizeType.Absolute,
+          _doctorViewOnly ? 165F : 278F));
 
             right.RowStyles.Add(
                 new System.Windows.Forms.RowStyle(
@@ -1029,7 +1030,7 @@ namespace Clinic.Patient
             var grid = new System.Windows.Forms.TableLayoutPanel
             {
                 Dock = System.Windows.Forms.DockStyle.Bottom,
-                Height = 196,
+                Height = _doctorViewOnly ? 95 : 196,
                 ColumnCount = 2,
                 RowCount = 2,
                 BackColor = white,
@@ -1095,6 +1096,33 @@ namespace Clinic.Patient
             delete.Click += deleteToolStripMenuItem_Click;
 
             grid.Controls.Add(delete, 1, 1);
+
+            // Doctor: retain only one full-width View Details action.
+            // Admin and Receptionist keep the original 2x2 action grid.
+            if (_doctorViewOnly)
+            {
+                grid.SuspendLayout();
+                grid.Controls.Clear();
+                grid.ColumnStyles.Clear();
+                grid.RowStyles.Clear();
+
+                grid.ColumnCount = 1;
+                grid.RowCount = 1;
+                grid.Height = 82;
+                grid.Padding = new System.Windows.Forms.Padding(12, 0, 12, 10);
+
+                grid.ColumnStyles.Add(
+                    new System.Windows.Forms.ColumnStyle(
+                        System.Windows.Forms.SizeType.Percent, 100F));
+                grid.RowStyles.Add(
+                    new System.Windows.Forms.RowStyle(
+                        System.Windows.Forms.SizeType.Percent, 100F));
+
+                view.Dock = System.Windows.Forms.DockStyle.Fill;
+                view.Text = isArabic ? "عرض التفاصيل" : "View Details";
+                grid.Controls.Add(view, 0, 0);
+                grid.ResumeLayout(true);
+            }
 
             actions.Controls.Add(grid);
 

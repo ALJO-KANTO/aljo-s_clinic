@@ -16,23 +16,31 @@ namespace Clinic.Patient
     {
         // سحب البيانات من طبقة الـ Business مرة واحدة عند الإقلاع
         private DataTable _dtAllPatients = clsPatient.GetAllPatients();
+        private bool _doctorViewOnly = false;
 
-        public frmListPatient()
+        public frmListPatient() : this(false)
         {
+        }
+
+        public frmListPatient(bool doctorViewOnly)
+        {
+            // Set the role BEFORE creating the dashboard layout.
+            _doctorViewOnly = doctorViewOnly;
+
             InitializeComponent();
 
             ClinicLanguageManager.ApplyToForm(this);
 
-            // Create dashboard first
             ApplyPatientDashboardDesign();
-
-            // Apply Arabic / English settings after creating controls
             ApplyPatientLanguage();
-
             FixPatientGridHeaders();
             ApplyPatientActionButtonLanguage();
-        }
 
+            if (_doctorViewOnly)
+            {
+                ApplyDoctorReadOnlyMode();
+            }
+        }
         private void btnClose_Click(object sender, EventArgs e)
         {
             this.Close();
@@ -264,6 +272,7 @@ namespace Clinic.Patient
 
         private void editToolStripMenuItem_Click(object sender, EventArgs e)
         {
+            if (_doctorViewOnly) return;
             if (dgvPatient.CurrentRow == null) return;
 
             int PatientID = (int)dgvPatient.CurrentRow.Cells[0].Value;
@@ -284,6 +293,8 @@ namespace Clinic.Patient
 
         private void deleteToolStripMenuItem_Click(object sender, EventArgs e)
         {
+            if (_doctorViewOnly) return;
+
             if (dgvPatient.CurrentRow == null)
                 return;
 
@@ -386,6 +397,8 @@ namespace Clinic.Patient
 
         private void addNewToolStripMenuItem_Click(object sender, EventArgs e)
         {
+            if (_doctorViewOnly) return;
+
             frmAddUpdatePatient frm = new frmAddUpdatePatient();
             frm.DataBack += _DataBackToAdd;
             frm.ShowDialog();
@@ -399,6 +412,8 @@ namespace Clinic.Patient
 
         private void btnAddPatient_Click(object sender, EventArgs e)
         {
+            if (_doctorViewOnly) return;
+
             frmAddUpdatePatient frm = new frmAddUpdatePatient();
             frm.DataBack += _DataBackToAdd;
             frm.ShowDialog();
@@ -540,7 +555,7 @@ namespace Clinic.Patient
         }
 
 
-       
+
 
         private void ApplyPatientActionButtonLanguage()
         {
@@ -602,6 +617,47 @@ namespace Clinic.Patient
                 }
             }
         }
+        private void ApplyDoctorReadOnlyMode()
+        {
+            btnAddPatient.Visible = false;
+            addNewToolStripMenuItem.Visible = false;
+            editToolStripMenuItem.Visible = false;
+            deleteToolStripMenuItem.Visible = false;
 
+            // Keep patient search and viewing available.
+            showDetailsToolStripMenuItem.Visible = true;
+            findToolStripMenuItem.Visible = true;
+
+            HidePatientEditButtons(this);
+        }
+
+        private void HidePatientEditButtons(Control parent)
+        {
+            foreach (Control control in parent.Controls)
+            {
+                if (control is Button)
+                {
+                    string text = control.Text
+                        .Replace("\r", " ")
+                        .Replace("\n", " ")
+                        .Trim();
+
+                    if (text.IndexOf("Add New", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        text.IndexOf("Update", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        text.IndexOf("Delete", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        text.Contains("إضافة") ||
+                        text.Contains("تحديث") ||
+                        text.Contains("حذف"))
+                    {
+                        control.Visible = false;
+                    }
+                }
+
+                if (control.HasChildren)
+                {
+                    HidePatientEditButtons(control);
+                }
+            }
+        }
     }
 }
