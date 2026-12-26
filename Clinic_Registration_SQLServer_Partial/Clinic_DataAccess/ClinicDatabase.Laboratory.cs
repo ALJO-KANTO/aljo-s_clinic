@@ -246,93 +246,101 @@ LEFT JOIN view_billsummaries bs
 
 
         public static DataTable GetLabRequests(
-            string search = "",
-            string status = "All")
+      string search = "",
+      string status = "All",
+      int? doctorID = null)
         {
             return ExecuteDataTable(@"
-        SELECT *
-        FROM
-        (
-            SELECT
-                R.LabRequestID,
-                R.LabOrderID,
-                R.VisitID,
-                R.BillID,
-                PE.FullName AS PatientName,
-                LT.TestName,
+    SELECT *
+    FROM
+    (
+        SELECT
+            R.LabRequestID,
+            R.LabOrderID,
+            R.VisitID,
+            R.BillID,
+            V.DoctorID,
+            PE.FullName AS PatientName,
+            LT.TestName,
+            COALESCE(R.SavedTestPrice, LT.TestPrice, 0)
+                AS SavedTestPrice,
+            COALESCE(PAY.PaidAmount, 0) AS PaidAmount,
+            GREATEST(
                 COALESCE(R.SavedTestPrice, LT.TestPrice, 0)
-                    AS SavedTestPrice,
-                COALESCE(PAY.PaidAmount, 0) AS PaidAmount,
-                GREATEST(
-                    COALESCE(R.SavedTestPrice, LT.TestPrice, 0)
-                    - COALESCE(PAY.PaidAmount, 0),
-                    0
-                ) AS BalanceDue,
-                R.RequestedAt,
-                CASE
-                    WHEN R.Status IN
-                        ('Cancelled', 'Completed', 'In Progress')
-                        THEN R.Status
-                    WHEN R.BillID IS NOT NULL
-                         AND COALESCE(PAY.PaidAmount, 0) >=
-                             COALESCE(
-                                 B.TotalAmount,
-                                 R.SavedTestPrice,
-                                 LT.TestPrice,
-                                 0
-                             )
-                         AND COALESCE(
+                - COALESCE(PAY.PaidAmount, 0),
+                0
+            ) AS BalanceDue,
+            R.RequestedAt,
+            CASE
+                WHEN R.Status IN
+                    ('Cancelled', 'Completed', 'In Progress')
+                    THEN R.Status
+                WHEN R.BillID IS NOT NULL
+                     AND COALESCE(PAY.PaidAmount, 0) >=
+                         COALESCE(
                              B.TotalAmount,
                              R.SavedTestPrice,
                              LT.TestPrice,
                              0
-                         ) > 0
-                        THEN 'Paid'
-                    WHEN COALESCE(PAY.PaidAmount, 0) > 0
-                        THEN 'Partial Payment'
-                    ELSE 'Ordered'
-                END AS Status,
-                R.ResultValue,
-                R.ResultNotes,
-                R.ResultedAt
-            FROM labrequests R
-            LEFT JOIN visits V
-                ON V.VisitID = R.VisitID
-            INNER JOIN patients P
-                ON P.PatientID =
-                   COALESCE(R.PatientID, V.PatientID)
-            INNER JOIN persons PE
-                ON PE.PersonID = P.PersonID
-            INNER JOIN laboratorytests LT
-                ON LT.TestID = R.TestID
-            LEFT JOIN bills B
-                ON B.BillID = R.BillID
-            LEFT JOIN
-            (
-                SELECT
-                    BillID,
-                    SUM(PaymentAmount) AS PaidAmount
-                FROM payments
-                GROUP BY BillID
-            ) PAY
-                ON PAY.BillID = R.BillID
-        ) X
-       WHERE
-    (@Status = 'Cancelled' OR X.Status <> 'Cancelled')
-    AND (@Status = 'All' OR X.Status = @Status)
-    AND (
-        @Search = ''
-        OR X.PatientName LIKE CONCAT('%', @Search, '%')
-        OR X.TestName LIKE CONCAT('%', @Search, '%')
-        OR CAST(X.LabRequestID AS CHAR)
-           LIKE CONCAT('%', @Search, '%')
-        OR CAST(X.LabOrderID AS CHAR)
-           LIKE CONCAT('%', @Search, '%')
-    )
-        ORDER BY X.RequestedAt DESC,
-                 X.LabRequestID DESC;",
+                         )
+                     AND COALESCE(
+                         B.TotalAmount,
+                         R.SavedTestPrice,
+                         LT.TestPrice,
+                         0
+                     ) > 0
+                    THEN 'Paid'
+                WHEN COALESCE(PAY.PaidAmount, 0) > 0
+                    THEN 'Partial Payment'
+                ELSE 'Ordered'
+            END AS Status,
+            R.ResultValue,
+            R.ResultNotes,
+            R.ResultedAt
+        FROM labrequests R
+        LEFT JOIN visits V
+            ON V.VisitID = R.VisitID
+        INNER JOIN patients P
+            ON P.PatientID =
+               COALESCE(R.PatientID, V.PatientID)
+        INNER JOIN persons PE
+            ON PE.PersonID = P.PersonID
+        INNER JOIN laboratorytests LT
+            ON LT.TestID = R.TestID
+        LEFT JOIN bills B
+            ON B.BillID = R.BillID
+        LEFT JOIN
+        (
+            SELECT
+                BillID,
+                SUM(PaymentAmount) AS PaidAmount
+            FROM payments
+            GROUP BY BillID
+        ) PAY
+            ON PAY.BillID = R.BillID
+    ) X
+    WHERE
+        (@DoctorID IS NULL OR X.DoctorID = @DoctorID)
+        AND (@Status = 'Cancelled' OR X.Status <> 'Cancelled')
+        AND (@Status = 'All' OR X.Status = @Status)
+        AND (
+            @Search = ''
+            OR X.PatientName LIKE CONCAT('%', @Search, '%')
+            OR X.TestName LIKE CONCAT('%', @Search, '%')
+            OR CAST(X.LabRequestID AS CHAR)
+               LIKE CONCAT('%', @Search, '%')
+            OR CAST(X.LabOrderID AS CHAR)
+               LIKE CONCAT('%', @Search, '%')
+        )
+    ORDER BY X.RequestedAt DESC,
+             X.LabRequestID DESC;",
                 new MySqlParameter("@Status", status ?? "All"),
-                new MySqlParameter("@Search", search ?? ""));
+                new MySqlParameter("@Search", search ?? ""),
+                new MySqlParameter(
+                    "@DoctorID",
+                    doctorID.HasValue
+                        ? (object)doctorID.Value
+                        : DBNull.Value));
         }
 
         public static DataTable GetLabDashboardStats()

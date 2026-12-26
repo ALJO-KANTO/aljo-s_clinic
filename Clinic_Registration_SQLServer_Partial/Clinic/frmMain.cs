@@ -167,11 +167,35 @@ namespace Clinic
             OpenIfAuthorized(
                 () =>
                 {
-                    using (frmXRay frm = new frmXRay(
-                        () => CanAccessMenu(UserRole.Admin),
-                        () => CanAccessMenu(UserRole.Admin)))
+                    if (clsGlobal.CurrentUser != null &&
+                        clsGlobal.CurrentUser.RoleID == (int)UserRole.Doctor)
                     {
-                        frm.ShowDialog(this);
+                        int doctorID =
+                            clsDoctor.GetDoctorIDByPersonID(
+                                clsGlobal.CurrentUser.PersonID);
+
+                        if (doctorID <= 0)
+                        {
+                            MessageBox.Show("Doctor profile not found.");
+                            return;
+                        }
+
+                        using (frmXRay frm = new frmXRay(
+                            () => false,
+                            () => false,
+                            doctorID))
+                        {
+                            frm.ShowDialog(this);
+                        }
+                    }
+                    else
+                    {
+                        using (frmXRay frm = new frmXRay(
+                            () => CanAccessMenu(UserRole.Admin),
+                            () => CanAccessMenu(UserRole.Admin)))
+                        {
+                            frm.ShowDialog(this);
+                        }
                     }
                 },
                 UserRole.Admin,
@@ -213,14 +237,33 @@ namespace Clinic
             OpenIfAuthorized(
                 () =>
                 {
-                    using (frmLaboratory frm = new frmLaboratory())
+                    if (clsGlobal.CurrentUser != null &&
+                        clsGlobal.CurrentUser.RoleID == (int)UserRole.Doctor)
                     {
-                        frm.ShowDialog(this);
+                        int doctorID = clsDoctor.GetDoctorIDByPersonID(
+                            clsGlobal.CurrentUser.PersonID);
+
+                        if (doctorID <= 0)
+                        {
+                            MessageBox.Show("Doctor profile not found.");
+                            return;
+                        }
+
+                        using (frmLaboratory frm = new frmLaboratory(doctorID))
+                        {
+                            frm.ShowDialog(this);
+                        }
+                    }
+                    else
+                    {
+                        using (frmLaboratory frm = new frmLaboratory())
+                        {
+                            frm.ShowDialog(this);
+                        }
                     }
                 },
                 UserRole.Admin,
-                UserRole.Doctor,
-                UserRole.Nurse
+                UserRole.Doctor
             );
         }
         private void OpenManageBills()
@@ -415,7 +458,10 @@ namespace Clinic
             OpenIfAuthorized(
                 () =>
                 {
-                    using (frmListPatient frm = new frmListPatient())
+                    bool isDoctor =
+     clsGlobal.CurrentUser.RoleID == (int)UserRole.Doctor;
+
+                    using (frmListPatient frm = new frmListPatient(isDoctor))
                     {
                         frm.ShowDialog(this);
                     }
@@ -514,6 +560,7 @@ namespace Clinic
             );
         }
 
+
         private void appointmentsToolStripMenuItem_Click(object sender, EventArgs e)
         {
             OpenIfAuthorized(
@@ -524,12 +571,12 @@ namespace Clinic
                         frm.ShowDialog(this);
                     }
                 },
-                UserRole.Doctor,
-                UserRole.Nurse,
                 UserRole.Receptionist,
                 UserRole.Cashier
             );
         }
+
+
 
         private void btnAddApp_Click(object sender, EventArgs e)
         {
@@ -542,12 +589,11 @@ namespace Clinic
                         frm.ShowDialog(this);
                     }
                 },
-                UserRole.Doctor,
-                UserRole.Nurse,
                 UserRole.Receptionist,
                 UserRole.Cashier
             );
         }
+
 
         private void doctorToolStripMenuItem2_Click(object sender, EventArgs e)
         {

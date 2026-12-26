@@ -282,6 +282,7 @@ namespace Clinic
                 BuildDashboardRows();
                 if (CanAccessMenu(UserRole.Doctor))
                 {
+
                     doctorDashboardTimer = new System.Windows.Forms.Timer { Interval = 60000 };
                     doctorDashboardTimer.Tick += (s, e) =>
                     {
@@ -550,8 +551,13 @@ namespace Clinic
             dashboardNav = home; StyleSidebarButton(home, true); modernMenu.Controls.Add(home);
             home.MouseEnter += (s, e) => CloseHover();
             RegisterNav("Patients", () => PatientsToolStripMenuItem_Click(this, EventArgs.Empty), UserRole.Doctor, UserRole.Nurse, UserRole.Receptionist);
-            RegisterNav("Appointments", () => appointmentsToolStripMenuItem_Click(this, EventArgs.Empty), UserRole.Doctor, UserRole.Nurse, UserRole.Receptionist, UserRole.Cashier);
-            RegisterNav("Visits", () => listVisitToolStripMenuItem_Click(this, EventArgs.Empty), UserRole.Doctor, UserRole.Nurse);
+            RegisterNav("Appointments",
+                () => appointmentsToolStripMenuItem_Click(this, EventArgs.Empty),
+                UserRole.Receptionist,
+                UserRole.Cashier);
+            RegisterNav("Visits",
+    () => listVisitToolStripMenuItem_Click(this, EventArgs.Empty),
+    UserRole.Receptionist);
             RegisterNav("Doctor Station", () => doctorToolStripMenuItem2_Click(this, EventArgs.Empty), UserRole.Doctor, UserRole.Nurse);
             RegisterNav("Nurse Station", () => nurseToolStripMenuItem1_Click(this, EventArgs.Empty), UserRole.Nurse);
             RegisterNav("Laboratory", () => { if (CanAccessMenu(UserRole.Doctor, UserRole.Nurse)) OpenLaboratory(); else OpenReceptionLabRequest(); }, UserRole.Doctor, UserRole.Nurse, UserRole.Receptionist);
@@ -650,14 +656,35 @@ namespace Clinic
             modernGreeting = Caption("Welcome Back", 19, Color.White, true); modernGreeting.Tag = null; modernGreeting.Height = 42;
             welcome.Controls.Add(Caption(TranslateDoctorDashboardText("Here's what's happening in your clinic today."), 11, Color.FromArgb(211, 229, 250), false)); welcome.Controls.Add(modernGreeting);
             var actions = Surface(Color.White); actions.Dock = DockStyle.Fill;
-            var flow = new BufferedFlow { Dock = DockStyle.Fill, WrapContents = true, AutoScroll = false, Padding = new Padding(4) };
+            // Use a normal Panel for the Doctor dashboard so its 3 + 3 layout
+            // matches the modern dashboard design. Keep the original
+            // FlowLayoutPanel behavior for Admin and all other roles.
+            bool isDoctorDashboard =
+                CanAccessMenu(UserRole.Doctor) &&
+                !CanAccessMenu(UserRole.Admin);
+
+            Control flow = isDoctorDashboard
+                ? (Control)new Panel
+                {
+                    Dock = DockStyle.Fill,
+                    Padding = new Padding(4),
+                    BackColor = Color.White
+                }
+                : new BufferedFlow
+                {
+                    Dock = DockStyle.Fill,
+                    WrapContents = true,
+                    AutoScroll = false,
+                    Padding = new Padding(4)
+                };
             Action<string, Action> add = (title, click) => {
                 var b = new SmoothButton { Text = TranslateDoctorDashboardText(title), Tag = title, BackColor = Color.FromArgb(235, 242, 252), ForeColor = ink, Font = new Font("Segoe UI", 10F, FontStyle.Bold), Height = 52, Width = 150, Margin = new Padding(6), Cursor = Cursors.Hand, Radius = 8, Outline = Color.FromArgb(211, 224, 242), FlatStyle = FlatStyle.Flat, RightToLeft = isArabic ? RightToLeft.Yes : RightToLeft.No };
                 b.FlatAppearance.MouseOverBackColor = Color.FromArgb(215, 231, 250);
                 b.FlatAppearance.MouseDownBackColor = Color.FromArgb(195, 216, 244);
                 b.Click += (s, e) => click(); flow.Controls.Add(b);
             };
-            if (CanAccessMenu(UserRole.Doctor, UserRole.Nurse, UserRole.Receptionist, UserRole.Cashier)) add("New Appointment", () => btnAddApp_Click(this, EventArgs.Empty));
+            if (CanAccessMenu(UserRole.Receptionist, UserRole.Cashier))
+                add("New Appointment", () => btnAddApp_Click(this, EventArgs.Empty));
             if (CanAccessMenu(UserRole.Doctor, UserRole.Nurse, UserRole.Receptionist)) add("Find Patient", () => btnFindPatient_Click(this, EventArgs.Empty));
             if (CanAccessMenu(UserRole.Cashier)) add("Billing & Payments", OpenManageBills);
             if (CanAccessMenu(UserRole.Receptionist, UserRole.Cashier)) add("Create Invoice", () => IssueInvoiceToolStripMenuItem_Click(this, EventArgs.Empty));
@@ -666,22 +693,104 @@ namespace Clinic
             actions.Controls.Add(flow); actions.Controls.Add(Caption(TranslateDoctorDashboardText("Quick Actions"), 14, ink, true));
             var bottom = Row(154, 100); bottom.Controls.Add(actions, 0, 0); modernDashboard.Controls.Add(bottom);
             bool fittingActions = false;
-            Action fitActions = () => {
+            Action fitActions = () =>
+            {
                 if (fittingActions) return;
+
                 fittingActions = true;
                 try
                 {
-                    int available = Math.Max(1, actions.ClientSize.Width - actions.Padding.Horizontal - flow.Padding.Horizontal);
-                    int count = Math.Max(1, flow.Controls.Count);
-                    int columns = Math.Max(1, Math.Min(count, available / 190));
-                    int width = Math.Max(1, available / columns - 12);
-                    foreach (Control button in flow.Controls) button.Width = width;
-                    int rows = (count + columns - 1) / columns;
-                    int height = bottom.Padding.Vertical + actions.Margin.Vertical + actions.Padding.Vertical + 34 + flow.Padding.Vertical + rows * 64 + 8;
-                    if (bottom.Height != height) bottom.Height = height;
+                    int available = Math.Max(
+                        1,
+                        actions.ClientSize.Width
+                        - actions.Padding.Horizontal
+                        - flow.Padding.Horizontal);
+
+                    int count = flow.Controls.Count;
+                    if (count == 0) return;
+
+                    if (isDoctorDashboard)
+                    {
+                        // Doctor: three equal-width buttons in each row.
+                        const int columns = 3;
+                        const int spacing = 12;
+                        const int buttonHeight = 56;
+
+                        int buttonWidth = Math.Max(
+                            1,
+                            (available - ((columns - 1) * spacing)) / columns);
+
+                        flow.SuspendLayout();
+
+                        for (int i = 0; i < count; i++)
+                        {
+                            Control button = flow.Controls[i];
+                            int row = i / columns;
+                            int col = i % columns;
+
+                            int rowCount = Math.Min(
+                                columns,
+                                count - (row * columns));
+
+                            int rowWidth =
+                                (rowCount * buttonWidth) +
+                                ((rowCount - 1) * spacing);
+
+                            int startX = (available - rowWidth) / 2;
+
+                            button.SetBounds(
+                                flow.Padding.Left + startX + col * (buttonWidth + spacing),
+                                flow.Padding.Top + row * (buttonHeight + spacing),
+                                buttonWidth,
+                                buttonHeight);
+                        }
+
+                        flow.ResumeLayout(true);
+
+                        int rows = (count + columns - 1) / columns;
+                        int flowHeight =
+                            rows * buttonHeight +
+                            (rows - 1) * spacing +
+                            flow.Padding.Vertical;
+
+                        int doctorSectionHeight =
+                            34 + flowHeight + 35;
+
+                        if (bottom.Height != doctorSectionHeight)
+                            bottom.Height = doctorSectionHeight;
+                    }
+                    else
+                    {
+                        // Preserve the original automatic layout for
+                        // Admin and the other roles.
+                        int columns = Math.Max(
+                            1,
+                            Math.Min(count, available / 190));
+
+                        int width = Math.Max(1, available / columns - 12);
+
+                        foreach (Control button in flow.Controls)
+                            button.Width = width;
+
+                        int rows = (count + columns - 1) / columns;
+                        int height = bottom.Padding.Vertical
+                            + actions.Margin.Vertical
+                            + actions.Padding.Vertical
+                            + 34
+                            + flow.Padding.Vertical
+                            + rows * 64
+                            + 8;
+
+                        if (bottom.Height != height)
+                            bottom.Height = height;
+                    }
                 }
-                finally { fittingActions = false; }
+                finally
+                {
+                    fittingActions = false;
+                }
             };
+
             actions.Resize += (a, e) => fitActions();
             flow.ControlAdded += (a, e) => fitActions();
             fitActions();
@@ -702,7 +811,20 @@ namespace Clinic
             {
                 if (CanAccessMenu(UserRole.Doctor))
                 {
-                    add("Doctor Station", () => doctorToolStripMenuItem2_Click(this, EventArgs.Empty));
+                    add("Doctor Station",
+                        () => doctorToolStripMenuItem2_Click(this, EventArgs.Empty));
+
+                    add("My Patients",
+                        () => PatientsToolStripMenuItem_Click(this, EventArgs.Empty));
+
+                    add("Prescriptions",
+                        () => listPrescriptionToolStripMenuItem_Click(this, EventArgs.Empty));
+
+                    add("Lab Requests", OpenLaboratory);
+
+                    add("X-Ray / Radiology", OpenXRay);
+
+                    // Keep your existing doctorStats code below this line.
 
                     // Use a dedicated three-card row to prevent the Doctor cards
                     // from being clipped by the dashboard's scrolling layout.
@@ -784,6 +906,10 @@ namespace Clinic
                 case "New Appointment": return "موعد جديد";
                 case "Find Patient": return "البحث عن مريض";
                 case "Doctor Station": return "محطة الطبيب";
+                case "Appointments": return "المواعيد";
+                case "Prescriptions": return "الوصفات الطبية";
+                case "Lab Requests": return "طلبات المختبر";
+                case "X-Ray / Radiology": return "الأشعة";
                 case "Quick Actions": return "إجراءات سريعة";
                 default: return text;
             }

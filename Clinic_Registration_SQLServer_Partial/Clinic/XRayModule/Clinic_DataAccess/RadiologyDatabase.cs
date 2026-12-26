@@ -1645,22 +1645,69 @@ namespace Clinic_DataAccess
 
             return Convert.ToInt32(result) > 0;
         }
-        public static DataTable Requests()
+        public static DataTable Requests(int? doctorID = null)
         {
-            var data = ClinicDatabase.GetXRayRequests("", "All", null, null);
-            var ids = data.AsEnumerable().Select(r => Convert.ToInt32(r["XRayRequestID"])).Distinct().ToArray();
-            var bills = gateway == null ? new Dictionary<int, RadiologyBill>() : gateway.GetBills(ids);
-            foreach (string key in new[] { "BillID", "SavedTestPrice", "BillTotal", "PaidAmount", "BalanceDue", "PaymentStatus", "PaidToday" }) if (data.Columns.Contains(key)) data.Columns.Remove(key);
-            data.Columns.Add("BillID", typeof(int)); data.Columns.Add("SavedTestPrice", typeof(decimal)); data.Columns.Add("BillTotal", typeof(decimal)); data.Columns.Add("PaidAmount", typeof(decimal)); data.Columns.Add("BalanceDue", typeof(decimal)); data.Columns.Add("PaymentStatus", typeof(string)); data.Columns.Add("PaidToday", typeof(bool));
+            var data = ClinicDatabase.GetXRayRequests(
+                "", "All", null, null, doctorID);
+
+            var ids = data.AsEnumerable()
+                .Select(r => Convert.ToInt32(r["XRayRequestID"]))
+                .Distinct()
+                .ToArray();
+
+            var bills = gateway == null
+                ? new Dictionary<int, RadiologyBill>()
+                : gateway.GetBills(ids);
+
+            foreach (string key in new[]
+            {
+        "BillID",
+        "SavedTestPrice",
+        "BillTotal",
+        "PaidAmount",
+        "BalanceDue",
+        "PaymentStatus",
+        "PaidToday"
+    })
+            {
+                if (data.Columns.Contains(key))
+                    data.Columns.Remove(key);
+            }
+
+            data.Columns.Add("BillID", typeof(int));
+            data.Columns.Add("SavedTestPrice", typeof(decimal));
+            data.Columns.Add("BillTotal", typeof(decimal));
+            data.Columns.Add("PaidAmount", typeof(decimal));
+            data.Columns.Add("BalanceDue", typeof(decimal));
+            data.Columns.Add("PaymentStatus", typeof(string));
+            data.Columns.Add("PaidToday", typeof(bool));
+
             foreach (DataRow r in data.Rows)
             {
-                RadiologyBill b; if (bills.TryGetValue(Convert.ToInt32(r["XRayRequestID"]), out b))
+                RadiologyBill b;
+
+                if (bills.TryGetValue(
+                    Convert.ToInt32(r["XRayRequestID"]), out b))
                 {
-                    r["BillID"] = b.BillID; r["BillTotal"] = b.Total; r["PaidAmount"] = b.Paid; r["BalanceDue"] = b.Balance; r["PaymentStatus"] = b.Status; r["PaidToday"] = b.PaidToday; // Only a one-request invoice can be treated as the saved test price. Gateway provides invoice-level totals.
-                    if (IsSandbox) r["SavedTestPrice"] = b.Total;
+                    r["BillID"] = b.BillID;
+                    r["BillTotal"] = b.Total;
+                    r["PaidAmount"] = b.Paid;
+                    r["BalanceDue"] = b.Balance;
+                    r["PaymentStatus"] = b.Status;
+                    r["PaidToday"] = b.PaidToday;
+
+                    if (IsSandbox)
+                        r["SavedTestPrice"] = b.Total;
                 }
-                else { r["PaymentStatus"] = gateway == null ? "Not configured" : "Unbilled"; r["PaidToday"] = false; }
+                else
+                {
+                    r["PaymentStatus"] =
+                        gateway == null ? "Not configured" : "Unbilled";
+
+                    r["PaidToday"] = false;
+                }
             }
+
             return data;
         }
     }
