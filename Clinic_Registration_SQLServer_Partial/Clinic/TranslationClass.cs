@@ -1587,6 +1587,9 @@ namespace Clinic
 { "Direct Sales", "المبيعات المباشرة" },
 { "People", "الأشخاص" },
 { "Appointment Types", "أنواع المواعيد" },
+           {"Patient List","قائمة المرضى" },
+           {"Lab Requests","طلبات المختبر" },
+           {"Clinic Dashboard","لوحة تحكم العيادة" }
 
         };
         public static bool IsArabic { get; set; } = false;

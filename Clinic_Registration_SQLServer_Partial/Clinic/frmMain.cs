@@ -203,11 +203,37 @@ namespace Clinic
             OpenIfAuthorized(
                 () =>
                 {
-                    using (frmXRay frm = new frmXRay(
-                        () => CanAccessMenu(UserRole.Admin),
-                        () => CanAccessMenu(UserRole.Admin)))
+                    if (CanAccessMenu(UserRole.Doctor))
                     {
-                        frm.ShowDialog(this);
+                        int doctorID = clsDoctor.GetDoctorIDByPersonID(
+                            clsGlobal.CurrentUser.PersonID);
+
+                        using (frmXRay frm = new frmXRay(
+                            () => CanAccessMenu(UserRole.Admin),
+                            () => CanAccessMenu(UserRole.Admin),
+                            doctorID))
+                        {
+                            frm.ShowDialog(this);
+                        }
+                    }
+                    else if (CanAccessMenu(UserRole.Nurse))
+                    {
+                        using (frmXRay frm = new frmXRay(
+                            () => CanAccessMenu(UserRole.Admin),
+                            () => CanAccessMenu(UserRole.Admin),
+                            true))
+                        {
+                            frm.ShowDialog(this);
+                        }
+                    }
+                    else
+                    {
+                        using (frmXRay frm = new frmXRay(
+                            () => CanAccessMenu(UserRole.Admin),
+                            () => CanAccessMenu(UserRole.Admin)))
+                        {
+                            frm.ShowDialog(this);
+                        }
                     }
                 },
                 UserRole.Admin,
@@ -266,6 +292,13 @@ namespace Clinic
                         }
 
                         using (frmLaboratory frm = new frmLaboratory(doctorID))
+                        {
+                            frm.ShowDialog(this);
+                        }
+                    }
+                    else if (currentRole == (int)UserRole.Nurse)
+                    {
+                        using (frmLaboratory frm = new frmLaboratory(true))
                         {
                             frm.ShowDialog(this);
                         }
@@ -1599,7 +1632,7 @@ namespace Clinic
                         card.Visible = isAdmin;
                 }
             }
-
+            ApplyClinicalPatientMenuVisibility();
             // Doctor and other staff dashboards should use
             // their own role-specific cards, not global statistics.
         }
@@ -1783,6 +1816,36 @@ namespace Clinic
 
             }, UserRole.Admin);
         }
+        private void ApplyClinicalPatientMenuVisibility()
+        {
+            if (clsGlobal.CurrentUser == null || modernSidebar == null)
+                return;
 
+            int roleID = clsGlobal.CurrentUser.RoleID;
+
+            bool isClinicalUser =
+                roleID == (int)UserRole.Doctor ||
+                roleID == (int)UserRole.Nurse;
+
+            foreach (Control control in modernSidebar.Controls)
+                ApplyPatientMenuVisibilityRecursive(control, isClinicalUser);
+        }
+
+        private void ApplyPatientMenuVisibilityRecursive(Control parent, bool isClinicalUser)
+        {
+            foreach (Control control in parent.Controls)
+            {
+                string menuText = control.Tag as string ?? "";
+
+                if (isClinicalUser &&
+                    (menuText == "Appointments" || menuText == "Visits"))
+                {
+                    control.Visible = false;
+                }
+
+                if (control.HasChildren)
+                    ApplyPatientMenuVisibilityRecursive(control, isClinicalUser);
+            }
+        }
     }
 }

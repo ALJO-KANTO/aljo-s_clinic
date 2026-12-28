@@ -39,6 +39,15 @@ namespace Clinic.Medical_Services.Laboratory
 
             ApplyClinicalUserPermissions();
         }
+        public frmLaboratory(bool isNurse) : this()
+        {
+            if (!isNurse)
+                throw new ArgumentException("Invalid nurse access.");
+
+            _isNurse = true;
+
+            ApplyClinicalUserPermissions();
+        }
         private void dgvRequests_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
         {
             if (e.RowIndex < 0 || e.ColumnIndex < 0) return;

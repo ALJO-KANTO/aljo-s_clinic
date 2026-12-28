@@ -646,7 +646,14 @@ namespace Clinic
             RegisterNav("Appointment Types", () => mangeAppointmentTypeToolStripMenuItem_Click(this, EventArgs.Empty), UserRole.Admin);
             RegisterNav("X-Ray / Radiology", OpenXRay, UserRole.Doctor, UserRole.Nurse);
             Section("Clinic Operations");
-            ClinicalGroup("Patient Management", "Patients", "Appointments", "Visits");
+            if (CanAccessMenu(UserRole.Doctor, UserRole.Nurse))
+            {
+                ClinicalGroup("Patient Management", "Patients");
+            }
+            else
+            {
+                ClinicalGroup("Patient Management", "Patients", "Appointments", "Visits");
+            }
             ClinicalGroup("Clinic Services", "Doctor Station", "Nurse Station", "Laboratory", "Direct Lab Request", "X-Ray / Radiology");
             ClinicalGroup("Billing & Payments", "Billing & Payments", "Invoices");
             ClinicalGroup("Pharmacy", "Prescriptions", "Prescription Dispensing", "Direct Sales", "Medicines");
@@ -762,7 +769,9 @@ namespace Clinic
                 b.FlatAppearance.MouseDownBackColor = Color.FromArgb(195, 216, 244);
                 b.Click += (s, e) => click(); flow.Controls.Add(b);
             };
-            if (CanAccessMenu(UserRole.Doctor, UserRole.Nurse, UserRole.Receptionist, UserRole.Cashier)) add("New Appointment", () => btnAddApp_Click(this, EventArgs.Empty));
+
+            if (CanAccessMenu(UserRole.Receptionist, UserRole.Cashier))
+                add("New Appointment", () => btnAddApp_Click(this, EventArgs.Empty));
             if (CanAccessMenu(UserRole.Doctor, UserRole.Nurse, UserRole.Receptionist)) add("Find Patient", () => btnFindPatient_Click(this, EventArgs.Empty));
             if (CanAccessMenu(UserRole.Cashier)) add("Billing & Payments", OpenManageBills);
             if (CanAccessMenu(UserRole.Receptionist, UserRole.Cashier)) add("Create Invoice", () => IssueInvoiceToolStripMenuItem_Click(this, EventArgs.Empty));
@@ -905,7 +914,16 @@ namespace Clinic
             {
                 if (CanAccessMenu(UserRole.Doctor))
                 {
-                    add("Doctor Station", () => doctorToolStripMenuItem2_Click(this, EventArgs.Empty));
+                    add("Doctor Station",
+    () => doctorToolStripMenuItem2_Click(this, EventArgs.Empty));
+
+                    add("Laboratory", OpenLaboratory);
+
+                    add("X-Ray / Radiology", OpenXRay);
+
+                    add("Prescriptions",
+                        () => listPrescriptionToolStripMenuItem_Click(this, EventArgs.Empty));
+                   
 
                     // Use a dedicated three-card row to prevent the Doctor cards
                     // from being clipped by the dashboard's scrolling layout.
@@ -966,7 +984,7 @@ namespace Clinic
                     add("Patient List", () => PatientsToolStripMenuItem_Click(this, EventArgs.Empty));
                     add("Lab Requests", OpenLaboratory);
                     add("X-Ray / Radiology", OpenXRay);
-                    add("Patient History", () => btnFindPatient_Click(this, EventArgs.Empty));
+                   
 
                     if (!CanAccessMenu(UserRole.Doctor) && !CanAccessMenu(UserRole.Admin))
                         BuildNurseDashboardRows();

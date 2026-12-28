@@ -48,25 +48,65 @@ namespace Clinic.Medical_Services.Radiology
 
             _doctorID = doctorID;
             _isDoctor = true;
-         
-            HideDoctorAdministrativeActions();
 
+            ApplyClinicalUserPermissions();
             UpdateButtons();
         }
 
-        private void HideDoctorAdministrativeActions()
+        // Nurse-specific constructor
+        public frmXRay(
+            Func<bool> billingPermission,
+            Func<bool> paymentPermission,
+            bool isNurse) : this(
+                billingPermission,
+                paymentPermission)
         {
-            btnNew.Visible = false;
+            _isNurse = isNurse;
+
+            ApplyClinicalUserPermissions();
+            UpdateButtons();
+        }
+        private void ApplyClinicalUserPermissions()
+        {
+            // Common buttons for Doctor and Nurse
+            btnNew.Visible = true;
+            btnNew.Enabled = true;
+
             btnTests.Visible = false;
             btnBilling.Visible = false;
             btnPay.Visible = false;
             btnHistory.Visible = false;
 
+            btnReport.Visible = true;
+            btnImage.Visible = true;
+            btnRefresh.Visible = true;
+            btnClose.Visible = true;
+
+            // Only Doctor can enter results
+            btnResult.Visible = _isDoctor;
+
+            // Hide administrative grid actions
             if (dgvRequests.Columns.Contains("EditAction"))
                 dgvRequests.Columns["EditAction"].Visible = false;
 
             if (dgvRequests.Columns.Contains("CancelAction"))
                 dgvRequests.Columns["CancelAction"].Visible = false;
+
+            // Hide billing columns
+            string[] billingColumns =
+            {
+        "BillID",
+        "BillTotal",
+        "PaidAmount",
+        "BalanceDue",
+        "PaymentStatus"
+    };
+
+            foreach (string columnName in billingColumns)
+            {
+                if (dgvRequests.Columns.Contains(columnName))
+                    dgvRequests.Columns[columnName].Visible = false;
+            }
         }
 
         void Run(Action a)
@@ -269,9 +309,11 @@ namespace Clinic.Medical_Services.Radiology
 
             btnPay.Text =
                 XRayUi.T("Record Payment");
+            if (_isDoctor || _isNurse)
+            {
+                ApplyClinicalUserPermissions();
+            }
 
-            if (_isDoctor)
-                HideDoctorAdministrativeActions();
         }
         private void ConfigureRadiologyBilling(
        Func<bool> billingPermission,
