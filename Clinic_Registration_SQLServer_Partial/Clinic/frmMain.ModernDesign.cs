@@ -102,7 +102,7 @@ namespace Clinic
         }
         private Panel IconTile(int kind, Color accent)
         {
-            var tile = new Panel { BackColor = Color.White, Margin = Padding.Empty };
+            var tile = new Panel { BackColor = Color.Transparent, Margin = Padding.Empty };
             tile.Paint += (sender, e) => {
                 var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
                 int x = (tile.Width - 40) / 2, y = (tile.Height - 40) / 2;
@@ -730,11 +730,63 @@ namespace Clinic
         }
         private void BuildDashboardRows()
         {
-            var welcome = Surface(Color.FromArgb(25, 65, 120)); welcome.Dock = DockStyle.Top; welcome.Height = 104;
-            modernGreeting = Caption("Welcome Back", 19, Color.White, true); modernGreeting.Tag = null; modernGreeting.Height = 42;
-            welcome.Controls.Add(Caption(TranslateDoctorDashboardText("Here's what's happening in your clinic today."), 11, Color.FromArgb(211, 229, 250), false)); welcome.Controls.Add(modernGreeting);
-            var actions = Surface(Color.White); actions.Dock = DockStyle.Fill;
- 
+            var welcome = Surface(Color.FromArgb(8, 66, 125));
+            welcome.Dock = DockStyle.Top;
+            welcome.Height = 112;
+            welcome.Padding = new Padding(24, 14, 24, 14);
+
+            modernGreeting = Caption("Welcome Back", 20, Color.White, true);
+            modernGreeting.Tag = null;
+            modernGreeting.Dock = DockStyle.None;
+
+            var welcomeSubtitle = Caption(
+                TranslateDoctorDashboardText("Here's what's happening in your clinic today."),
+                11.5F,
+                Color.FromArgb(220, 235, 252),
+                false);
+            welcomeSubtitle.Dock = DockStyle.None;
+
+            modernGreeting.BackColor = Color.Transparent;
+            welcomeSubtitle.BackColor = Color.Transparent;
+            welcome.Controls.Add(welcomeSubtitle);
+            welcome.Controls.Add(modernGreeting);
+
+            Action arrangeWelcome = () =>
+            {
+                int left = isArabic ? 12 : 28;
+                int width = Math.Max(1, welcome.ClientSize.Width - 56);
+                modernGreeting.SetBounds(left, 18, width, 42);
+                welcomeSubtitle.SetBounds(left, 62, width, 28);
+                modernGreeting.TextAlign = welcomeSubtitle.TextAlign =
+                    isArabic ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft;
+                modernGreeting.RightToLeft = welcomeSubtitle.RightToLeft =
+                    isArabic ? RightToLeft.Yes : RightToLeft.No;
+            };
+
+            welcome.Resize += (sender, args) => arrangeWelcome();
+
+            welcome.Paint += (sender, args) =>
+            {
+                Graphics g = args.Graphics;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                using (var path = CardPath(welcome.ClientRectangle, 18))
+                using (var brush = new LinearGradientBrush(
+                    welcome.ClientRectangle,
+                    Color.FromArgb(7, 49, 101),
+                    Color.FromArgb(16, 112, 183),
+                    LinearGradientMode.Horizontal))
+                {
+                    g.SetClip(path);
+                    g.FillPath(brush, path);
+                    using (var accent = new SolidBrush(Color.FromArgb(190, 54, 184, 244)))
+                        g.FillRectangle(accent, isArabic ? welcome.Width - 6 : 24, 24, 5, welcome.Height - 48);
+                    g.ResetClip();
+                }
+            };
+
+            var actions = Surface(Color.White);
+            actions.Dock = DockStyle.Fill;
+
             // Use a normal Panel for the Doctor dashboard so its 3 + 3 layout
             // matches the modern dashboard design. Keep the original
             // FlowLayoutPanel behavior for Admin and all other roles.
@@ -746,6 +798,12 @@ namespace Clinic
                 !CanAccessMenu(UserRole.Doctor) &&
                 !CanAccessMenu(UserRole.Admin);
             bool isSimpleRoleDashboard = isDoctorDashboard || isNurseDashboard;
+
+            if (isDoctorDashboard || isNurseDashboard)
+            {
+                welcome.Height = 132;
+                welcome.BackColor = Color.FromArgb(8, 66, 125);
+            }
 
             Control flow = isSimpleRoleDashboard
       ? (Control)new Panel
@@ -764,9 +822,24 @@ namespace Clinic
 
             //var flow = new BufferedFlow { Dock = DockStyle.Fill, WrapContents = true, AutoScroll = false, Padding = new Padding(4) };
             Action<string, Action> add = (title, click) => {
-                var b = new SmoothButton { Text = TranslateDoctorDashboardText(title), Tag = title, BackColor = Color.FromArgb(235, 242, 252), ForeColor = ink, Font = new Font("Segoe UI", 10F, FontStyle.Bold), Height = 52, Width = 150, Margin = new Padding(6), Cursor = Cursors.Hand, Radius = 8, Outline = Color.FromArgb(211, 224, 242), FlatStyle = FlatStyle.Flat, RightToLeft = isArabic ? RightToLeft.Yes : RightToLeft.No };
-                b.FlatAppearance.MouseOverBackColor = Color.FromArgb(215, 231, 250);
-                b.FlatAppearance.MouseDownBackColor = Color.FromArgb(195, 216, 244);
+                var b = new SmoothButton
+                {
+                    Text = TranslateDoctorDashboardText(title),
+                    Tag = title,
+                    BackColor = isSimpleRoleDashboard ? Color.FromArgb(8, 83, 151) : Color.FromArgb(235, 242, 252),
+                    ForeColor = isSimpleRoleDashboard ? Color.White : ink,
+                    Font = new Font("Segoe UI", 10.5F, FontStyle.Bold),
+                    Height = 58,
+                    Width = 150,
+                    Margin = new Padding(6),
+                    Cursor = Cursors.Hand,
+                    Radius = 12,
+                    Outline = isSimpleRoleDashboard ? Color.FromArgb(30, 130, 205) : Color.FromArgb(211, 224, 242),
+                    FlatStyle = FlatStyle.Flat,
+                    RightToLeft = isArabic ? RightToLeft.Yes : RightToLeft.No
+                };
+                b.FlatAppearance.MouseOverBackColor = isSimpleRoleDashboard ? Color.FromArgb(15, 112, 185) : Color.FromArgb(215, 231, 250);
+                b.FlatAppearance.MouseDownBackColor = isSimpleRoleDashboard ? Color.FromArgb(5, 59, 111) : Color.FromArgb(195, 216, 244);
                 b.Click += (s, e) => click(); flow.Controls.Add(b);
             };
 
@@ -805,7 +878,7 @@ namespace Clinic
                         // Doctor and Nurse: three equal-width buttons.
                         const int columns = 3;
                         const int spacing = 12;
-                        const int buttonHeight = 56;
+                        const int buttonHeight = 58;
 
                         int buttonWidth = Math.Max(
                             1,
@@ -853,8 +926,10 @@ namespace Clinic
                             (rows - 1) * spacing +
                             flow.Padding.Vertical;
 
+                        // Include the Surface padding and a little bottom breathing room.
+                        // Without this extra space, the second row of Doctor actions is clipped.
                         int roleSectionHeight =
-                            34 + flowHeight + 35;
+                            actions.Padding.Vertical + 34 + flowHeight + 18;
 
                         if (bottom.Height != roleSectionHeight)
                             bottom.Height = roleSectionHeight;
@@ -923,7 +998,7 @@ namespace Clinic
 
                     add("Prescriptions",
                         () => listPrescriptionToolStripMenuItem_Click(this, EventArgs.Empty));
-                   
+
 
                     // Use a dedicated three-card row to prevent the Doctor cards
                     // from being clipped by the dashboard's scrolling layout.
@@ -952,7 +1027,25 @@ namespace Clinic
                         Color.FromArgb(100, 76, 210), out lblDoctorTodayAppointments);
                     AddStat(doctorStats, 2, TranslateDoctorDashboardText("Active Visits"),
                         Color.FromArgb(0, 145, 110), out lblDoctorActiveVisits);
-                  
+
+                    Color[] doctorCardColors =
+                    {
+                        Color.FromArgb(231, 242, 255),
+                        Color.FromArgb(243, 238, 255),
+                        Color.FromArgb(229, 247, 242)
+                    };
+
+                    for (int i = 0; i < doctorStats.Controls.Count && i < doctorCardColors.Length; i++)
+                    {
+                        var card = doctorStats.Controls[i] as BufferedPanel;
+                        if (card != null)
+                        {
+                            card.BackColor = doctorCardColors[i];
+                            card.FineBorder = true;
+                            card.Invalidate();
+                        }
+                    }
+
 
                     doctorStats.SizeChanged += (sender, args) =>
                     {
@@ -984,7 +1077,7 @@ namespace Clinic
                     add("Patient List", () => PatientsToolStripMenuItem_Click(this, EventArgs.Empty));
                     add("Lab Requests", OpenLaboratory);
                     add("X-Ray / Radiology", OpenXRay);
-                   
+
 
                     if (!CanAccessMenu(UserRole.Doctor) && !CanAccessMenu(UserRole.Admin))
                         BuildNurseDashboardRows();
@@ -992,6 +1085,7 @@ namespace Clinic
             }
 
             modernDashboard.Controls.Add(welcome);
+            arrangeWelcome();
 
             if (CanAccessMenu(UserRole.Doctor))
                 UpdateDoctorWelcome();
@@ -1069,6 +1163,25 @@ namespace Clinic
                 NurseText("Pending Vitals"),
                 Color.FromArgb(0, 145, 110),
                 out lblNursePendingVitals);
+
+            // Match the Doctor dashboard's soft blue, violet and green card surfaces.
+            Color[] nurseCardColors =
+            {
+                Color.FromArgb(231, 242, 255),
+                Color.FromArgb(243, 238, 255),
+                Color.FromArgb(229, 247, 242)
+            };
+
+            for (int i = 0; i < nurseStats.Controls.Count && i < nurseCardColors.Length; i++)
+            {
+                var card = nurseStats.Controls[i] as BufferedPanel;
+                if (card != null)
+                {
+                    card.BackColor = nurseCardColors[i];
+                    card.FineBorder = true;
+                    card.Invalidate();
+                }
+            }
 
             // Recalculate all three columns when the dashboard resizes.
             nurseStats.SizeChanged += (sender, args) =>
@@ -1150,8 +1263,10 @@ namespace Clinic
             dgvNursePatientQueue.ColumnHeadersDefaultCellStyle =
                 new DataGridViewCellStyle
                 {
-                    BackColor = Color.FromArgb(235, 242, 252),
-                    ForeColor = ink,
+                    BackColor = Color.FromArgb(13, 91, 157),
+                    ForeColor = Color.White,
+                    SelectionBackColor = Color.FromArgb(13, 91, 157),
+                    SelectionForeColor = Color.White,
                     Font = new Font("Segoe UI", 9F, FontStyle.Bold),
                     Alignment = isArabic
                         ? DataGridViewContentAlignment.MiddleRight
@@ -1161,9 +1276,23 @@ namespace Clinic
             dgvNursePatientQueue.DefaultCellStyle =
                 new DataGridViewCellStyle
                 {
+                    BackColor = Color.FromArgb(229, 240, 253),
                     ForeColor = ink,
                     Font = new Font("Segoe UI", 9.5F),
-                    SelectionBackColor = Color.FromArgb(225, 237, 252),
+                    SelectionBackColor = Color.FromArgb(205, 226, 250),
+                    SelectionForeColor = ink,
+                    Padding = new Padding(6, 0, 6, 0),
+                    Alignment = isArabic
+                        ? DataGridViewContentAlignment.MiddleRight
+                        : DataGridViewContentAlignment.MiddleLeft
+                };
+
+            dgvNursePatientQueue.AlternatingRowsDefaultCellStyle =
+                new DataGridViewCellStyle
+                {
+                    BackColor = Color.White,
+                    ForeColor = ink,
+                    SelectionBackColor = Color.FromArgb(205, 226, 250),
                     SelectionForeColor = ink,
                     Padding = new Padding(6, 0, 6, 0),
                     Alignment = isArabic
@@ -1562,10 +1691,11 @@ namespace Clinic
         {
             var section = Surface(Color.White);
             section.Dock = DockStyle.Top;
-            section.Height = 270;
-            section.Padding = new Padding(16);
+            section.Height = 260;
+            section.Padding = new Padding(18);
+            section.Margin = new Padding(0, 12, 0, 12);
 
-            var heading = Caption(TranslateDoctorDashboardText("Upcoming Appointments"), 14, ink, true);
+            var heading = Caption("▦  " + TranslateDoctorDashboardText("Upcoming Appointments"), 15, ink, true);
             heading.Dock = DockStyle.Top;
             heading.Height = 34;
             heading.TextAlign = isArabic ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft;
@@ -1589,11 +1719,33 @@ namespace Clinic
                 Font = new Font("Segoe UI", 9.5F),
                 RowTemplate = { Height = 36 }
             };
-            dgvDoctorUpcomingAppointments.ColumnHeadersHeight = 36;
+            dgvDoctorUpcomingAppointments.ColumnHeadersHeight = 42;
             dgvDoctorUpcomingAppointments.ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle
-            { BackColor = Color.FromArgb(235, 242, 252), ForeColor = ink, Font = new Font("Segoe UI", 9F, FontStyle.Bold), Alignment = isArabic ? DataGridViewContentAlignment.MiddleRight : DataGridViewContentAlignment.MiddleLeft };
+            {
+                BackColor = Color.FromArgb(13, 91, 157),
+                ForeColor = Color.White,
+                SelectionBackColor = Color.FromArgb(13, 91, 157),
+                SelectionForeColor = Color.White,
+                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
+                Alignment = isArabic ? DataGridViewContentAlignment.MiddleRight : DataGridViewContentAlignment.MiddleLeft,
+                Padding = new Padding(10, 0, 10, 0)
+            };
             dgvDoctorUpcomingAppointments.DefaultCellStyle = new DataGridViewCellStyle
-            { ForeColor = ink, SelectionBackColor = Color.FromArgb(225, 237, 252), SelectionForeColor = ink, Padding = new Padding(6, 0, 6, 0) };
+            {
+                BackColor = Color.FromArgb(229, 240, 253),
+                ForeColor = ink,
+                SelectionBackColor = Color.FromArgb(205, 226, 250),
+                SelectionForeColor = ink,
+                Padding = new Padding(10, 0, 10, 0)
+            };
+            dgvDoctorUpcomingAppointments.AlternatingRowsDefaultCellStyle = new DataGridViewCellStyle
+            {
+                BackColor = Color.White,
+                ForeColor = ink,
+                SelectionBackColor = Color.FromArgb(205, 226, 250),
+                SelectionForeColor = ink,
+                Padding = new Padding(10, 0, 10, 0)
+            };
             dgvDoctorUpcomingAppointments.Columns.Add(new DataGridViewTextBoxColumn { Name = "PatientName", HeaderText = TranslateDoctorDashboardText("Patient"), DataPropertyName = "PatientName", FillWeight = 40 });
             dgvDoctorUpcomingAppointments.Columns.Add(new DataGridViewTextBoxColumn { Name = "AppointmentDate", HeaderText = TranslateDoctorDashboardText("Date & Time"), DataPropertyName = "AppointmentDate", FillWeight = 35, DefaultCellStyle = new DataGridViewCellStyle { Format = "dd MMM yyyy, hh:mm tt" } });
             dgvDoctorUpcomingAppointments.Columns.Add(new DataGridViewTextBoxColumn { Name = "AppointmentStatus", HeaderText = TranslateDoctorDashboardText("Status"), DataPropertyName = "AppointmentStatus", FillWeight = 25 });
