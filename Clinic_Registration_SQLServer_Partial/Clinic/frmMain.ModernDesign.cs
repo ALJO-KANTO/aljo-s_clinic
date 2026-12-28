@@ -797,9 +797,14 @@ namespace Clinic
                 CanAccessMenu(UserRole.Nurse) &&
                 !CanAccessMenu(UserRole.Doctor) &&
                 !CanAccessMenu(UserRole.Admin);
-            bool isSimpleRoleDashboard = isDoctorDashboard || isNurseDashboard;
 
-            if (isDoctorDashboard || isNurseDashboard)
+            bool isCashierDashboard =
+    CanAccessMenu(UserRole.Cashier) &&
+    !CanAccessMenu(UserRole.Admin);
+
+            bool isSimpleRoleDashboard = isDoctorDashboard || isNurseDashboard || isCashierDashboard;
+
+            if (isSimpleRoleDashboard)
             {
                 welcome.Height = 132;
                 welcome.BackColor = Color.FromArgb(8, 66, 125);
@@ -847,6 +852,7 @@ namespace Clinic
                 add("New Appointment", () => btnAddApp_Click(this, EventArgs.Empty));
             if (CanAccessMenu(UserRole.Doctor, UserRole.Nurse, UserRole.Receptionist)) add("Find Patient", () => btnFindPatient_Click(this, EventArgs.Empty));
             if (CanAccessMenu(UserRole.Cashier)) add("Billing & Payments", OpenManageBills);
+
             if (CanAccessMenu(UserRole.Receptionist, UserRole.Cashier)) add("Create Invoice", () => IssueInvoiceToolStripMenuItem_Click(this, EventArgs.Empty));
             if (CanAccessMenu(UserRole.Pharmacist)) add("Prescription Dispensing", () => prescriptionDispensingToolStripMenuItem_Click(this, EventArgs.Empty));
             if (CanAccessMenu(UserRole.Receptionist)) add("Lab Request", OpenReceptionLabRequest);
@@ -1081,6 +1087,13 @@ namespace Clinic
 
                     if (!CanAccessMenu(UserRole.Doctor) && !CanAccessMenu(UserRole.Admin))
                         BuildNurseDashboardRows();
+
+
+                    if (CanAccessMenu(UserRole.Cashier) &&
+    !CanAccessMenu(UserRole.Admin))
+                    {
+                        BuildCashierDashboardRows();
+                    }
                 }
             }
 
@@ -1375,7 +1388,74 @@ namespace Clinic
             UpdateNurseDashboardData();
         }
 
+        private void BuildCashierDashboardRows()
+        {
+            var cashierStats = Row(142, 25, 25, 25, 25);
+            cashierStats.Name = "cashierStats";
 
+            AddStat(
+                cashierStats,
+                0,
+                TranslateDoctorDashboardText("Today's Collection"),
+                Color.FromArgb(17, 123, 234),
+                out Label lblCollection);
+
+            AddStat(
+                cashierStats,
+                1,
+                TranslateDoctorDashboardText("Pending Payments"),
+                Color.FromArgb(100, 76, 210),
+                out Label lblPendingPayments);
+
+            AddStat(
+                cashierStats,
+                2,
+                TranslateDoctorDashboardText("Total Transactions"),
+                Color.FromArgb(0, 145, 110),
+                out Label lblTransactions);
+
+            AddStat(
+                cashierStats,
+                3,
+                TranslateDoctorDashboardText("Outstanding Balance"),
+                Color.FromArgb(220, 120, 25),
+                out Label lblOutstanding);
+
+            Color[] cardColors =
+            {
+        Color.FromArgb(231, 242, 255),
+        Color.FromArgb(243, 238, 255),
+        Color.FromArgb(229, 247, 242),
+        Color.FromArgb(255, 242, 226)
+    };
+
+            for (int i = 0;
+                 i < cashierStats.Controls.Count && i < cardColors.Length;
+                 i++)
+            {
+                var card = cashierStats.Controls[i] as BufferedPanel;
+
+                if (card != null)
+                {
+                    card.BackColor = cardColors[i];
+                    card.FineBorder = true;
+                    card.Invalidate();
+                }
+            }
+
+            cashierStats.SizeChanged += (sender, args) =>
+            {
+                cashierStats.PerformLayout();
+
+                foreach (Control card in cashierStats.Controls)
+                {
+                    card.Visible = true;
+                    card.PerformLayout();
+                }
+            };
+
+            modernDashboard.Controls.Add(cashierStats);
+        }
 
         private void UpdateNurseDashboardData()
         {
