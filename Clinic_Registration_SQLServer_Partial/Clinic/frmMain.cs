@@ -1070,32 +1070,63 @@ namespace Clinic
             if (modernGreeting == null || clsGlobal.CurrentUser == null)
                 return;
 
-            bool isDoctor =
-                clsGlobal.CurrentUser.RoleID == (int)UserRole.Doctor;
+            string roleName = clsGlobal.CurrentUser.RoleInfo != null
+                ? clsGlobal.CurrentUser.RoleInfo.RoleName
+                : string.Empty;
 
-            string displayName;
+            string personName = clsGlobal.CurrentUser.PersonInfo != null
+                ? clsGlobal.CurrentUser.PersonInfo.Name
+                : string.Empty;
 
-            if (isDoctor)
+            string roleTitle;
+
+            switch (roleName.Trim().ToLowerInvariant())
             {
-                string doctorName = clsGlobal.CurrentUser.PersonInfo?.Name;
+                case "doctor":
+                    roleTitle = isArabic ? "د." : "Dr.";
+                    break;
 
-                displayName = !string.IsNullOrWhiteSpace(doctorName)
-                    ? (isArabic ? "د. " : "Dr. ") + doctorName
-                    : TranslationClass.Translate("Doctor", isArabic);
-            }
-            else
-            {
-                displayName = TranslationClass.Translate(
-                    clsGlobal.CurrentUser.RoleInfo.RoleName, isArabic);
+                case "nurse":
+                    roleTitle = isArabic ? "الممرضة" : "Nurse";
+                    break;
+
+                case "admin":
+                case "administrator":
+                    roleTitle = isArabic ? "مدير النظام" : "Admin";
+                    break;
+
+                case "receptionist":
+                    roleTitle = isArabic ? "موظف الاستقبال" : "Receptionist";
+                    break;
+
+                case "cashier":
+                    roleTitle = isArabic ? "أمين الصندوق" : "Cashier";
+                    break;
+
+                case "pharmacist":
+                    roleTitle = isArabic ? "الصيدلي" : "Pharmacist";
+                    break;
+
+                default:
+                    roleTitle = TranslationClass.Translate(roleName, isArabic);
+                    break;
             }
 
             string welcome = TranslationClass.Translate("Welcome Back", isArabic);
 
+            string displayName = string.IsNullOrWhiteSpace(personName)
+                ? roleTitle
+                : roleTitle + " " + personName;
+
             modernGreeting.Text = welcome + ", " + displayName;
+
             modernGreeting.RightToLeft = isArabic
-                ? RightToLeft.Yes : RightToLeft.No;
+                ? RightToLeft.Yes
+                : RightToLeft.No;
+
             modernGreeting.TextAlign = isArabic
-                ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft;
+                ? ContentAlignment.MiddleRight
+                : ContentAlignment.MiddleLeft;
         }
 
         private void TranslateRoleDashboard()

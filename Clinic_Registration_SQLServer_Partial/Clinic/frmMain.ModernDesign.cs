@@ -1085,16 +1085,8 @@ namespace Clinic
             }
 
             modernDashboard.Controls.Add(welcome);
-            arrangeWelcome();
 
-            if (CanAccessMenu(UserRole.Doctor))
-                UpdateDoctorWelcome();
-            else if (CanAccessMenu(UserRole.Nurse) && modernGreeting != null)
-            {
-                modernGreeting.Text = NurseText("Welcome Back") + ", " + NurseText("Nurse");
-                modernGreeting.RightToLeft = isArabic ? RightToLeft.Yes : RightToLeft.No;
-                modernGreeting.TextAlign = isArabic ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft;
-            }
+            UpdateDashboardWelcome();
         }
 
         // Nurse dashboard follows the same simple structure as the Doctor dashboard:
@@ -1672,19 +1664,89 @@ namespace Clinic
             }
         }
 
-        private void UpdateDoctorWelcome()
+        private void UpdateDashboardWelcome()
         {
-            if (modernGreeting == null || clsGlobal.CurrentUser == null) return;
+            if (modernGreeting == null || clsGlobal.CurrentUser == null)
+                return;
 
-            string doctorName = clsGlobal.CurrentUser.PersonInfo == null
-                ? string.Empty : clsGlobal.CurrentUser.PersonInfo.Name;
+            string personName = clsGlobal.CurrentUser.PersonInfo == null
+                ? string.Empty
+                : clsGlobal.CurrentUser.PersonInfo.Name;
 
-            string greeting = TranslateDoctorDashboardText("Welcome Back");
-            modernGreeting.Text = string.IsNullOrWhiteSpace(doctorName)
-                ? greeting + ", " + TranslateDoctorDashboardText("Doctor")
-                : greeting + ", " + (isArabic ? "د. " : "Dr. ") + doctorName;
-            modernGreeting.RightToLeft = isArabic ? RightToLeft.Yes : RightToLeft.No;
-            modernGreeting.TextAlign = isArabic ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft;
+            string roleTitle = string.Empty;
+
+            if (CanAccessMenu(UserRole.Doctor))
+            {
+                roleTitle = isArabic ? "د." : "Dr.";
+            }
+            else if (CanAccessMenu(UserRole.Nurse))
+            {
+                roleTitle = isArabic ? "الممرضة" : "Nurse";
+            }
+            else if (CanAccessMenu(UserRole.Admin))
+            {
+                roleTitle = isArabic ? "مدير النظام" : "Admin";
+            }
+            else if (CanAccessMenu(UserRole.Receptionist))
+            {
+                roleTitle = isArabic ? "موظف الاستقبال" : "Receptionist";
+            }
+            else if (CanAccessMenu(UserRole.Cashier))
+            {
+                roleTitle = isArabic ? "أمين الصندوق" : "Cashier";
+            }
+            else if (CanAccessMenu(UserRole.Pharmacist))
+            {
+                roleTitle = isArabic ? "الصيدلي" : "Pharmacist";
+            }
+
+            string greeting = isArabic
+                ? "مرحباً بعودتك"
+                : "Welcome Back";
+
+            string displayName = string.IsNullOrWhiteSpace(personName)
+                ? roleTitle
+                : roleTitle + " " + personName;
+
+            modernGreeting.Text = greeting + ", " + displayName;
+
+            modernGreeting.RightToLeft = isArabic
+                ? RightToLeft.Yes
+                : RightToLeft.No;
+
+            modernGreeting.TextAlign = isArabic
+                ? ContentAlignment.MiddleRight
+                : ContentAlignment.MiddleLeft;
+        }
+        private string GetDashboardRoleTitle(string roleName)
+        {
+            if (string.IsNullOrWhiteSpace(roleName))
+                return string.Empty;
+
+            switch (roleName.Trim().ToLowerInvariant())
+            {
+                case "admin":
+                case "administrator":
+                    return isArabic ? "مدير النظام" : "Admin";
+
+                case "doctor":
+                    return isArabic ? "د." : "Dr.";
+
+                case "nurse":
+                    return isArabic ? "الممرض" : "Nurse";
+
+                case "receptionist":
+                    return isArabic ? "موظف الاستقبال" : "Receptionist";
+
+                case "cashier":
+                    return isArabic ? "أمين الصندوق" : "Cashier";
+
+                case "pharmacist":
+                    return isArabic ? "الصيدلي" : "Pharmacist";
+
+                default:
+                    return roleName;
+            }
         }
 
         private Control BuildDoctorUpcomingAppointments()
