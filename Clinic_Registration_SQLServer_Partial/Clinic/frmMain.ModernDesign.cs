@@ -77,24 +77,68 @@ namespace Clinic
             }
         }
         private Color pale = Color.FromArgb(235, 244, 255);
+
         private string NavGlyph(string title)
         {
             switch (title)
             {
-                case "Dashboard": return "⌂";
-                case "Patient Management": case "HR": case "Administration": return "♙";
-                case "Clinic Services": return "✚";
-                case "Pharmacy": return "▧";
-                case "Vendors": case "Inventory": case "Reports": return "▦";
-                case "Patients": case "People": case "Users": case "Doctors": return "♙";
-                case "Appointments": case "Appointment Types": return "▦";
-                case "Billing & Payments": case "Accounts": case "Invoices": return "▤";
-                case "Doctor Station": case "Nurse Station": case "Visits": return "✚";
-                case "Prescriptions": case "Prescription Dispensing": case "Medicines": return "▧";
-                case "Laboratory": case "Direct Lab Request": return "◇";
-                default: return "▪";
+                case "Dashboard":
+                    return "⌂";
+
+                case "Patient Management":
+                case "Patients":
+                case "People":
+                case "Users":
+                case "Doctors":
+                    return "♙";
+
+                case "HR":
+                    return "♟";
+
+                case "Administration":
+                    return "⚙";
+
+                case "Clinic Services":
+                    return "✚";
+
+                case "Pharmacy":
+                case "Medicines":
+                case "Prescriptions":
+                case "Prescription Dispensing":
+                    return "⚕";
+
+                case "Billing & Payments":
+                case "Accounts":
+                case "Invoices":
+                    return "▤";
+
+                case "Vendors":
+                    return "▣";
+
+                case "Inventory":
+                    return "▦";
+
+                case "Reports":
+                    return "▥";
+
+                case "Appointments":
+                case "Appointment Types":
+                    return "▣";
+
+                case "Doctor Station":
+                case "Nurse Station":
+                case "Visits":
+                    return "✚";
+
+                case "Laboratory":
+                case "Direct Lab Request":
+                    return "◇";
+
+                default:
+                    return "•";
             }
         }
+
         // Shared GDI+ geometry. The rectangle origin is intentionally preserved.
         private static GraphicsPath CardPath(Rectangle r, int radius)
         {
@@ -126,7 +170,9 @@ namespace Clinic
             { offsetY += root.Top; root = root.Parent; }
             int height = Math.Max(1, root == null ? control.Height : root.Height);
             using (var b = new LinearGradientBrush(new Rectangle(0, -offsetY, Math.Max(1, control.Width), height),
-                Color.FromArgb(16, 34, 57), Color.FromArgb(20, 43, 70), LinearGradientMode.Vertical))
+              Color.FromArgb(16, 34, 57),
+              Color.FromArgb(39, 100, 148),
+                LinearGradientMode.Vertical))
                 g.FillRectangle(b, control.ClientRectangle);
         }
 
@@ -514,9 +560,23 @@ namespace Clinic
             // Keep your existing code for other controls below this point.
         }
 
-        private void Section(string title) { modernMenu.Controls.Add(new Label { Text = title, Tag = title, Height = 26, ForeColor = Color.FromArgb(151, 185, 219), Font = new Font("Segoe UI", 9), Padding = new Padding(9, 0, 0, 0), TextAlign = ContentAlignment.MiddleLeft, BackColor = Color.Transparent, Margin = new Padding(3, 7, 3, 0) }); }
+        private void Section(string title)
+        {
+            var label = new Label
+            {
+                Text = isArabic ? title : title.ToUpper(),
+                Tag = title,
+                Height = 28,
+                ForeColor = Color.FromArgb(205, 225, 245),
+                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
+                Padding = new Padding(12, 0, 0, 0),
+                TextAlign = ContentAlignment.MiddleLeft,
+                BackColor = Color.Transparent,
+                Margin = new Padding(3, 8, 3, 2)
+            };
 
-
+            modernMenu.Controls.Add(label);
+        }
         private void BuildModernDashboardDesign()
         {
             DoubleBuffered = true;
@@ -567,6 +627,8 @@ namespace Clinic
                 modernHeader.Controls.Add(accountButton);
                 var accountMenu = new ContextMenuStrip(); accountMenu.Items.Add(TranslateText("Current User Info", "معلومات المستخدم"), null, (a, b) => currentUserInfoToolStripMenuItem1_Click(this, EventArgs.Empty)); accountMenu.Items.Add(TranslateText("Change Password", "تغيير كلمة المرور"), null, (a, b) => Password32ToolStripMenuItem_Click(this, EventArgs.Empty)); accountMenu.Items.Add(TranslateText("Sign Out", "تسجيل الخروج"), null, (a, b) => signOutToolStripMenuItem_Click(this, EventArgs.Empty)); StylePopup(accountMenu); accountButton.ContextMenuStrip = accountMenu; accountButton.Click += (a, b) => accountMenu.Show(accountButton, new Point(isArabic ? 0 : accountButton.Width, accountButton.Height), isArabic ? ToolStripDropDownDirection.BelowRight : ToolStripDropDownDirection.BelowLeft);
                 var brand = modernBrand = new PremiumBrandLabel { Dock = DockStyle.None, Height = 76, Text = "✚  Clinic Management", ForeColor = Color.White, Font = new Font("Segoe UI", 11, FontStyle.Bold), TextAlign = ContentAlignment.MiddleCenter };
+                Font = new Font("Segoe UI", 11F, FontStyle.Bold);
+ForeColor = Color.White;
                 modernMenu = new BufferedFlow { Dock = DockStyle.None, SidebarSurface = true, BackColor = sidebarNavy, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(8, 8, 8, 8) };
                 modernSidebar.Controls.Add(modernMenu);
                 modernSidebar.Controls.Add(brand);
@@ -767,11 +829,31 @@ namespace Clinic
 
         private Button NavButton(string caption, Action action)
         {
-            var b = new Button { UseMnemonic = false, Text = NavGlyph(caption) + "    " + caption, Tag = caption, Height = 35, Width = 210, Margin = new Padding(3, 2, 3, 2), FlatStyle = FlatStyle.Flat, BackColor = navy, ForeColor = Color.White, Font = new Font("Segoe UI", 10F), TextAlign = ContentAlignment.MiddleLeft, Cursor = Cursors.Hand };
-            b.FlatAppearance.BorderSize = 0;
-            b.FlatAppearance.MouseOverBackColor = Color.FromArgb(28, 65, 110);
+            var b = new Button
+            {
+                UseMnemonic = false,
+                Text = NavGlyph(caption) + "    " + caption,
+                Tag = caption,
+                Height = 42,
+                Width = 210,
+                Margin = new Padding(3, 3, 3, 3),
+                Padding = new Padding(10, 0, 8, 0),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.Transparent,
+                ForeColor = Color.FromArgb(250, 252, 255),
+                Font = new Font("Segoe UI", 10.5F, FontStyle.Bold),
+                TextAlign = ContentAlignment.MiddleLeft,
+                Cursor = Cursors.Hand,
+                UseVisualStyleBackColor = false
+            };
 
-            if (action != null) b.Click += (s, e) => action();
+            b.FlatAppearance.BorderSize = 0;
+            b.FlatAppearance.MouseOverBackColor = Color.Transparent;
+            b.FlatAppearance.MouseDownBackColor = Color.Transparent;
+
+            if (action != null)
+                b.Click += (s, e) => action();
+
             return b;
         }
         private void Nav(string caption, Action action, params UserRole[] roles)
@@ -853,34 +935,42 @@ namespace Clinic
         }
         private void StyleSidebarButton(Button b, bool active)
         {
-            b.BackColor = sidebarNavy; b.ForeColor = Color.White;
-            b.FlatAppearance.MouseOverBackColor = sidebarNavy;
-            b.FlatAppearance.MouseDownBackColor = sidebarNavy;
-            b.Paint += (sender, e) => {
-                var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
-                int w = b.Width, h = b.Height;
-                PaintSidebarSurface(g, b);
-                bool selected = hoverHead == b || (active && hoverHead == null);
-                bool hovered = b.ClientRectangle.Contains(b.PointToClient(Cursor.Position));
-                if (selected || hovered)
-                {
-                    if (w > 4 && h > 4)
-                    {
-                        using (var path = CardPath(new Rectangle(0, 0, w, h), 9))
-                        using (var selectedBrush = new SolidBrush(selected ? Color.FromArgb(37, 77, 123) : Color.FromArgb(28, 55, 85)))
-                            g.FillPath(selectedBrush, path);
-                        if (selected) using (var indicator = new SolidBrush(Color.FromArgb(151, 205, 255)))
-                            g.FillRectangle(indicator, isArabic ? w - 5 : 2, 10, 3, Math.Max(1, h - 20));
-                    }
-                }
-                var flags = TextFormatFlags.NoPrefix | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | (isArabic ? TextFormatFlags.Right | TextFormatFlags.RightToLeft : TextFormatFlags.Left);
-                string key = b.Tag as string ?? b.Text;
-                Color fg = selected ? Color.White : Color.FromArgb(218, 232, 249);
-                DrawNavigationIcon(g, key, isArabic ? w - 29 : 12, (h - 18) / 2, fg);
-                TextRenderer.DrawText(g, TranslateAdminNav(key), b.Font, new Rectangle(isArabic ? 20 : 40, 0, Math.Max(1, w - 60), h), fg, flags);
-                if (!active) TextRenderer.DrawText(g, isArabic ? "‹" : "›", b.Font, new Rectangle(isArabic ? 5 : w - 20, 0, 15, h), fg, TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
+            b.UseVisualStyleBackColor = false;
+            b.FlatStyle = FlatStyle.Flat;
+            b.FlatAppearance.BorderSize = 0;
+
+            b.BackColor = active
+                ? Color.FromArgb(43, 91, 143)
+                : Color.Transparent;
+
+            b.ForeColor = Color.FromArgb(225, 237, 250);
+
+            b.FlatAppearance.MouseOverBackColor = Color.Transparent;
+            b.FlatAppearance.MouseDownBackColor = Color.Transparent;
+
+            b.TextAlign = ContentAlignment.MiddleLeft;
+            b.Cursor = Cursors.Hand;
+
+            Round(b, 9);
+
+            b.Resize += (s, e) => Round(b, 9);
+
+            b.MouseEnter += (s, e) =>
+            {
+                b.BackColor = Color.FromArgb(37, 76, 119);
+                b.ForeColor = Color.White;
+                b.Invalidate();
             };
-            b.MouseEnter += (a, e) => b.Invalidate(); b.MouseLeave += (a, e) => b.Invalidate();
+
+            b.MouseLeave += (s, e) =>
+            {
+                b.BackColor = active
+                    ? Color.FromArgb(43, 91, 143)
+                    : Color.Transparent;
+
+                b.ForeColor = Color.FromArgb(225, 237, 250);
+                b.Invalidate();
+            };
         }
 
         private void DrawNavigationIcon(Graphics g, string key, int x, int y, Color color)
