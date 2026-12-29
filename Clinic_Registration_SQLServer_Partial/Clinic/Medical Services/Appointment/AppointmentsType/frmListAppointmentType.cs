@@ -17,6 +17,8 @@ namespace Clinic.Appointment.AppointmentsType
         public frmListAppointmentType()
         {
             InitializeComponent();
+            panel2.BackColor = Color.FromArgb(20, 53, 96);
+            lblTitle.BackColor = Color.FromArgb(20, 53, 96);
         }
         private void frmListAppointmentType_Load(object sender, EventArgs e)
         {

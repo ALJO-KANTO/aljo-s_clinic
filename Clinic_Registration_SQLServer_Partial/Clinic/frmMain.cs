@@ -205,35 +205,50 @@ namespace Clinic
             servicesToolStripMenuItem.DropDownItems.Add(
                 xrayToolStripMenuItem);
         }
+
         private void OpenXRay()
         {
             OpenIfAuthorized(
                 () =>
                 {
-                    if (CanAccessMenu(UserRole.Doctor))
+                    if (clsGlobal.CurrentUser == null)
+                        return;
+
+                    int roleID = clsGlobal.CurrentUser.RoleID;
+
+                    // DOCTOR
+                    if (roleID == (int)UserRole.Doctor)
                     {
                         int doctorID = clsDoctor.GetDoctorIDByPersonID(
                             clsGlobal.CurrentUser.PersonID);
 
+                        if (doctorID <= 0)
+                        {
+                            MessageBox.Show("Doctor profile not found.");
+                            return;
+                        }
+
                         using (frmXRay frm = new frmXRay(
-                            () => CanAccessMenu(UserRole.Admin),
-                            () => CanAccessMenu(UserRole.Admin),
+                            () => false,
+                            () => false,
                             doctorID))
                         {
                             frm.ShowDialog(this);
                         }
                     }
-                    else if (CanAccessMenu(UserRole.Nurse))
+                    // NURSE
+                    else if (roleID == (int)UserRole.Nurse)
                     {
                         using (frmXRay frm = new frmXRay(
-                            () => CanAccessMenu(UserRole.Admin),
-                            () => CanAccessMenu(UserRole.Admin),
+                            () => false,
+                            () => false,
                             true))
                         {
                             frm.ShowDialog(this);
                         }
                     }
-                    else
+                    // ADMIN
+                    else if (roleID == (int)UserRole.Admin)
                     {
                         using (frmXRay frm = new frmXRay(
                             () => CanAccessMenu(UserRole.Admin),
@@ -248,6 +263,7 @@ namespace Clinic
                 UserRole.Nurse
             );
         }
+
         private void OpenReceptionLabRequest()
         {
             OpenIfAuthorized(

@@ -24,6 +24,8 @@ namespace Clinic
         public frmListPeople()
         {
             InitializeComponent();
+            panel2.BackColor = Color.FromArgb(20, 53, 96);
+            label4.BackColor = Color.FromArgb(20, 53, 96);
 
         }
 

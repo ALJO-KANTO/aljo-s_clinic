@@ -21,6 +21,9 @@ namespace Clinic.Appointment.AppointmentsType
         public frmAdddUpdateAppointmentType(int AppointmentTypeID)
         {
             InitializeComponent();
+            panel2.BackColor = Color.FromArgb(20, 53, 96);
+            lblTitle.BackColor = Color.FromArgb(20, 53, 96);
+
             _AppointmentTypeID = AppointmentTypeID;
             _Mode = enMode.Update;
         }

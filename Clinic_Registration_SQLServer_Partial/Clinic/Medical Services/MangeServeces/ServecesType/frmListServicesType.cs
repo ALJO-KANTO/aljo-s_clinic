@@ -29,7 +29,8 @@ namespace Clinic.Serveces.ServecesType
         public frmListServicesType()
         {
             InitializeComponent();
-
+            panel2.BackColor = Color.FromArgb(20, 53, 96);
+            lblTitle.BackColor = Color.FromArgb(20, 53, 96);
             // Capture the original Designer layout.
             CaptureOriginalLayout(this);
 
