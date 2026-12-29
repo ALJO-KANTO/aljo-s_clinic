@@ -1,4 +1,5 @@
-﻿using System;
+﻿
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -17,6 +18,20 @@ namespace Clinic.Doctor
         {
             InitializeComponent();
 
+            // Form background
+            this.BackColor = Color.White;
+
+            // Apply color to the full header containing the title
+            if (lblTitle.Parent != null)
+            {
+                lblTitle.Parent.BackColor = Color.FromArgb(20, 53, 96);
+            }
+
+            // Header title styling
+            lblTitle.BackColor = Color.Transparent;
+            lblTitle.ForeColor = Color.White;
+            lblTitle.TextAlign = ContentAlignment.MiddleCenter;
+
             bool isArabic = TranslationClass.IsArabic;
 
             if (isArabic)
@@ -25,8 +40,6 @@ namespace Clinic.Doctor
                 this.RightToLeftLayout = true;
 
                 lblTitle.Text = "تفاصيل الطبيب";
-                lblTitle.TextAlign = ContentAlignment.MiddleCenter;
-
                 btnClose.Text = "إغلاق";
             }
             else
