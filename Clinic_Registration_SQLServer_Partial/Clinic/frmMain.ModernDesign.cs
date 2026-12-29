@@ -232,13 +232,7 @@ namespace Clinic
                         PaintSidebarSurface(g, this);
 
                         // A restrained inner hairline defines the floating edge.
-                        if (CornerRadius > 0 && Width > 5 && Height > 5)
-                        {
-                            var inset = new Rectangle(1, 1, Width - 2, Height - 2);
-                            using (var outline = CardPath(inset, CornerRadius - 1))
-                            using (var pen = new Pen(Color.FromArgb(105, 145, 181), 1f))
-                                g.DrawPath(pen, outline);
-                        }
+                      
                     }
                     finally { g.Restore(sidebarState); }
                     return;
@@ -302,34 +296,72 @@ namespace Clinic
             }
             protected override void OnPaint(PaintEventArgs e)
             {
-                if (Width < 40 || Height < 40) { base.OnPaint(e); return; }
+                if (Width < 40 || Height < 40)
+                {
+                    base.OnPaint(e);
+                    return;
+                }
+
                 var g = e.Graphics;
                 var state = g.Save();
+
                 try
                 {
                     g.SmoothingMode = SmoothingMode.AntiAlias;
+
                     bool rtl = RightToLeft == RightToLeft.Yes;
+
                     int x = rtl ? Width - 50 : 9;
                     int y = (Height - 39) / 2 - 3;
+
                     var r = new Rectangle(x, y, 39, 39);
+
                     using (var path = CardPath(r, 12))
                     using (var brush = new SolidBrush(Color.FromArgb(45, 111, 185)))
-                    { g.FillPath(brush, path); }
+                    {
+                        g.FillPath(brush, path);
+                    }
+
                     using (var pen = new Pen(Color.White, 4.5f))
                     {
                         pen.StartCap = pen.EndCap = LineCap.Round;
                         g.DrawLine(pen, x + 11, y + 19, x + 28, y + 19);
                         g.DrawLine(pen, x + 19, y + 11, x + 19, y + 28);
                     }
+
                     string title = (Text ?? "").Replace("✚", "").Trim();
-                    var rect = new Rectangle(rtl ? 5 : 57, 5, Math.Max(1, Width - 63), Height - 15);
-                    TextRenderer.DrawText(g, title, Font, rect, Color.White,
-                        TextFormatFlags.WordBreak | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix |
-                        (rtl ? TextFormatFlags.RightToLeft | TextFormatFlags.Right : TextFormatFlags.Left));
+
+                    var rect = new Rectangle(
+                        rtl ? 5 : 57,
+                        5,
+                        Math.Max(1, Width - 63),
+                        Height - 15
+                    );
+
+                    TextRenderer.DrawText(
+                        g,
+                        title,
+                        Font,
+                        rect,
+                        Color.White,
+                        TextFormatFlags.WordBreak |
+                        TextFormatFlags.VerticalCenter |
+                        TextFormatFlags.NoPrefix |
+                        TextFormatFlags.PreserveGraphicsClipping |
+                        (rtl
+                            ? TextFormatFlags.RightToLeft | TextFormatFlags.Right
+                            : TextFormatFlags.Left)
+                    );
+
                     using (var p = new Pen(Color.FromArgb(46, 156, 192, 232)))
+                    {
                         g.DrawLine(p, 10, Height - 2, Width - 10, Height - 2);
+                    }
                 }
-                finally { g.Restore(state); }
+                finally
+                {
+                    g.Restore(state);
+                }
             }
         }
 
@@ -363,7 +395,9 @@ namespace Clinic
             protected override void OnPaintBackground(PaintEventArgs e)
             {
                 if (Parent == null) { base.OnPaintBackground(e); return; }
-                var g = e.Graphics; var state = g.Save();
+                var g = e.Graphics;
+                g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit; 
+                var state = g.Save();
                 try
                 {
                     g.TranslateTransform(-Left, -Top);
@@ -403,8 +437,19 @@ namespace Clinic
                         Color ac = Accent.IsEmpty ? Color.FromArgb(36, 94, 165) : Accent;
 
                         using (var f = new Font("Segoe UI Symbol", 13f))
-                            TextRenderer.DrawText(g, ActionGlyph, f, new Rectangle(x, y, 28, 28), ac,
-                                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+                        {
+                            TextRenderer.DrawText(
+                                g,
+                                ActionGlyph,
+                                f,
+                                new Rectangle(x, y, 25, 25),
+                                ac,
+                                TextFormatFlags.HorizontalCenter |
+                                TextFormatFlags.VerticalCenter |
+                                TextFormatFlags.NoPadding
+                            );
+                        }
+
                         inset = 38;
                     }
                     var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
@@ -431,18 +476,42 @@ namespace Clinic
 
         private void Round(Control c, int radius = 12)
         {
-            if (c is BufferedPanel) { ((BufferedPanel)c).CornerRadius = radius; c.Invalidate(); return; }
-            // Native buttons are only used on a flat header. Preserve their native input behaviour.
-            if (c is SmoothButton) { ((SmoothButton)c).Radius = radius; return; }
-            c.Paint += (sender, e) =>
+            if (c is BufferedPanel panel)
             {
-                if (c.Parent == null || c.Width < 4 || c.Height < 4) return;
-                using (var path = CardPath(c.ClientRectangle, radius))
-                using (var outside = new Region(c.ClientRectangle))
-                using (var brush = new SolidBrush(c.Parent.BackColor))
-                { outside.Exclude(path); e.Graphics.FillRegion(brush, outside); }
-            };
-            c.Resize += (sender, e) => c.Invalidate();
+                panel.CornerRadius = 0;
+
+                Action applyRoundedRegion = () =>
+                {
+                    if (panel.Width < 3 || panel.Height < 3)
+                        return;
+
+                    float d = Math.Min(radius * 2f,
+                        Math.Min(panel.Width, panel.Height));
+
+                    using (var path = new GraphicsPath())
+                    {
+                        path.AddArc(0, 0, d, d, 180, 90);
+                        path.AddArc(panel.Width - d, 0, d, d, 270, 90);
+                        path.AddArc(panel.Width - d, panel.Height - d, d, d, 0, 90);
+                        path.AddArc(0, panel.Height - d, d, d, 90, 90);
+                        path.CloseFigure();
+
+                        Region oldRegion = panel.Region;
+                        panel.Region = new Region(path);
+
+                        if (oldRegion != null)
+                            oldRegion.Dispose();
+                    }
+                };
+
+                panel.Resize += (s, e) => applyRoundedRegion();
+                applyRoundedRegion();
+                panel.Invalidate();
+
+                return;
+            }
+
+            // Keep your existing code for other controls below this point.
         }
 
         private void Section(string title) { modernMenu.Controls.Add(new Label { Text = title, Tag = title, Height = 26, ForeColor = Color.FromArgb(151, 185, 219), Font = new Font("Segoe UI", 9), Padding = new Padding(9, 0, 0, 0), TextAlign = ContentAlignment.MiddleLeft, BackColor = Color.Transparent, Margin = new Padding(3, 7, 3, 0) }); }
@@ -910,7 +979,7 @@ namespace Clinic
         {
             var card = (BufferedPanel)Surface(Color.White);
             card.Accent = accent; card.ArtworkRtl = isArabic; card.Dock = DockStyle.Fill;
-            var name = Caption(title, 10, Color.FromArgb(81, 98, 118), false);
+            var name = Caption(title, 11, Color.FromArgb(45, 55, 72), false);
             name.Dock = DockStyle.None; name.AutoEllipsis = true;
             var number = new Label
             {

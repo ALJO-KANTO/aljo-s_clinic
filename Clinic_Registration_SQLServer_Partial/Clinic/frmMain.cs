@@ -62,6 +62,13 @@ namespace Clinic
             {
                 InitializeComponent();
 
+                this.DoubleBuffered = true;
+                this.SetStyle(
+                    ControlStyles.OptimizedDoubleBuffer |
+                    ControlStyles.AllPaintingInWmPaint,
+                    true
+                );
+
                 _frmLogin = frmLogin;
 
                 string language =
