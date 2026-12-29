@@ -33,6 +33,9 @@ namespace YamyProject
         public frmViewItem(int id = 0)
         {
             InitializeComponent();
+
+            ApplyInventoryVisualDesign();
+
             InitializeReferenceIcons();
             ApplyModernInputTypography(this);
             this.Resize += frmViewItem_Resize;
@@ -121,15 +124,69 @@ namespace YamyProject
         private void UpdateInventoryHeaderText()
         {
             bool arabic = IsInventoryArabic();
+
             string title = id != 0
-                ? (arabic ? "المخزون - تعديل صنف" : "Inventory - Edit Item")
-                : (arabic ? "المخزون - صنف جديد" : "Inventory - New Item");
+                ? (arabic ? "المخزون - تعديل صنف" : "Edit Inventory Item")
+                : (arabic ? "المخزون - صنف جديد" : "New Inventory Item");
 
             this.Text = title;
+
             if (headerUC1 != null)
                 headerUC1.FormText = title;
-        }
 
+            ApplyInventoryHeaderAppearance();
+        }
+        private void ApplyInventoryHeaderAppearance()
+        {
+            Color navy = Color.FromArgb(20, 53, 96);
+
+            // Header background
+            pnlPageHeader.BackColor = navy;
+
+            // Main heading
+            if (lblPageTitle != null)
+            {
+                lblPageTitle.ForeColor = Color.White;
+                lblPageTitle.Font = new Font(
+                    "Segoe UI",
+                    16F,
+                    FontStyle.Bold
+                );
+
+                lblPageTitle.BackColor = Color.Transparent;
+            }
+
+            // Subtitle
+            if (lblPageSubTitle != null)
+            {
+                lblPageSubTitle.ForeColor =
+                    Color.FromArgb(230, 237, 247);
+
+                lblPageSubTitle.Font = new Font(
+                    "Segoe UI",
+                    9F,
+                    FontStyle.Regular
+                );
+
+                lblPageSubTitle.BackColor = Color.Transparent;
+            }
+
+            // Breadcrumb
+            if (lblInventoryPath != null)
+            {
+                lblInventoryPath.ForeColor =
+                    Color.FromArgb(210, 224, 241);
+
+                lblInventoryPath.BackColor = Color.Transparent;
+            }
+
+            // Header icon
+            if (picHeaderIcon != null)
+            {
+                picHeaderIcon.BackColor = Color.Transparent;
+                picHeaderIcon.SizeMode = PictureBoxSizeMode.Zoom;
+            }
+        }
         private void ApplyInventoryArabicText()
         {
             // =========================================================
@@ -1308,8 +1365,9 @@ namespace YamyProject
 
             ApplyItemTypeLayout();
 
-            // New English coordinates were just restored,
-            // so allow Arabic containers to be mirrored again.
+            // Recalculate card widths after restoring item-type layout.
+            LayoutModernInventoryPage();
+
             _arabicMirroredContainers.Clear();
 
             if (arabic)
@@ -3249,44 +3307,288 @@ lblOpeningQty.Location = new System.Drawing.Point(25, 76);
                 flowContent == null)
                 return;
 
-            int headerHeight = pnlPageHeader.Height;
-            int footerHeight = panel1.Height;
+            SuspendLayout();
+            flowContent.SuspendLayout();
 
-            int contentHeight =
-                this.ClientSize.Height -
-                headerHeight -
-                footerHeight;
+            try
+            {
+                int headerHeight = pnlPageHeader.Height;
+                int footerHeight = panel1.Height;
 
-            if (contentHeight < 100)
-                contentHeight = 100;
+                int contentHeight =
+                    ClientSize.Height - headerHeight - footerHeight;
 
-            flowContent.Location =
-                new System.Drawing.Point(
-                    0,
-                    headerHeight);
+                if (contentHeight < 100)
+                    contentHeight = 100;
 
-            flowContent.Size =
-                new System.Drawing.Size(
-                    this.ClientSize.Width,
+                flowContent.Location = new Point(0, headerHeight);
+
+                flowContent.Size = new Size(
+                    ClientSize.Width,
                     contentHeight);
 
-            flowContent.AutoScroll = true;
-            flowContent.WrapContents = false;
-            flowContent.FlowDirection =
-                System.Windows.Forms.FlowDirection.TopDown;
+                flowContent.AutoScroll = true;
+                flowContent.WrapContents = false;
+                flowContent.FlowDirection = FlowDirection.TopDown;
 
-            // Makes the lower Accounting fields reachable even on
-            // smaller embedded screens.
-            flowContent.AutoScrollMinSize =
-                new System.Drawing.Size(
-                    0,
-                    780);
+                // Calculate the usable content width.
+                int availableWidth =
+                    flowContent.ClientSize.Width -
+                    flowContent.Padding.Left -
+                    flowContent.Padding.Right -
+                    SystemInformation.VerticalScrollBarWidth - 6;
 
-            pnlPageHeader.BringToFront();
-            panel1.BringToFront();
+                if (availableWidth < 500)
+                    availableWidth = flowContent.ClientSize.Width -
+                                    flowContent.Padding.Horizontal - 6;
+
+                // Top warehouse/category card.
+                if (pnlTopCard != null)
+                    pnlTopCard.Width = availableWidth;
+
+                // Item details and image cards.
+                int cardGap = 15;
+                int innerWidth = availableWidth - cardGap;
+
+                if (panel3 != null)
+                {
+                    panel3.Width = availableWidth;
+
+                    int detailsWidth = (int)(innerWidth * 0.68);
+                    int imageWidth = innerWidth - detailsWidth;
+
+                    if (pnlItemDetailsCard != null)
+                    {
+                        pnlItemDetailsCard.Width = detailsWidth;
+                        pnlItemDetailsCard.Left = 0;
+                    }
+
+                    if (pnlImageCard != null)
+                    {
+                        pnlImageCard.Width = imageWidth;
+                        pnlImageCard.Left = detailsWidth + cardGap;
+                    }
+                }
+
+                // Pricing and valuation cards.
+                if (pnlOP != null)
+                {
+                    pnlOP.Width = availableWidth;
+
+                    int pricingWidth = (int)(innerWidth * 0.68);
+                    int valuationWidth = innerWidth - pricingWidth;
+
+                    if (pnlPricingCard != null)
+                    {
+                        pnlPricingCard.Width = pricingWidth;
+                        pnlPricingCard.Left = 0;
+                    }
+
+                    if (pnlValuationCard != null)
+                    {
+                        pnlValuationCard.Width = valuationWidth;
+                        pnlValuationCard.Left = pricingWidth + cardGap;
+                    }
+                }
+
+                // Additional and accounting cards.
+                if (pnlSub != null)
+                {
+                    pnlSub.Width = availableWidth;
+
+                    int additionalWidth = (int)(innerWidth * 0.5);
+                    int accountingWidth = innerWidth - additionalWidth;
+
+                    if (pnlAdditionalCard != null)
+                    {
+                        pnlAdditionalCard.Width = additionalWidth;
+                        pnlAdditionalCard.Left = 0;
+                    }
+
+                    if (panel9 != null)
+                    {
+                        panel9.Width = accountingWidth;
+                        panel9.Left = additionalWidth + cardGap;
+                    }
+                }
+
+                // Assembly section.
+                if (pnlAssembly != null)
+                    pnlAssembly.Width = availableWidth;
+
+                flowContent.AutoScrollMinSize = new Size(0, 780);
+
+                pnlPageHeader.BringToFront();
+                panel1.BringToFront();
+            }
+            finally
+            {
+                flowContent.ResumeLayout(true);
+                ResumeLayout(true);
+            }
         }
 
+        private void ApplyInventoryVisualDesign()
+        {
+            Color navy = Color.FromArgb(20, 53, 96);
+            Color background = Color.FromArgb(246, 248, 252);
+            Color border = Color.FromArgb(225, 231, 240);
+            Color textColor = Color.FromArgb(49, 56, 83);
+            Color mutedText = Color.FromArgb(120, 132, 151);
 
+            SuspendLayout();
+
+            try
+            {
+                // Main form
+                BackColor = background;
+                Font = new Font("Segoe UI", 9F);
+
+                // Main content background
+                flowContent.BackColor = background;
+                flowContent.Padding = new Padding(22, 18, 22, 22);
+
+                // Header
+                pnlPageHeader.BackColor = navy;
+                pnlPageHeader.Padding = new Padding(28, 15, 28, 10);
+
+                lblPageTitle.ForeColor = Color.White;
+                lblPageSubTitle.ForeColor = Color.FromArgb(220, 230, 242);
+                lblInventoryPath.ForeColor = Color.FromArgb(220, 230, 242);
+
+                // Main cards
+                StyleInventoryCard(pnlTopCard, border);
+                StyleInventoryCard(pnlItemDetailsCard, border);
+                StyleInventoryCard(pnlImageCard, border);
+                StyleInventoryCard(pnlPricingCard, border);
+                StyleInventoryCard(pnlValuationCard, border);
+                StyleInventoryCard(pnlAdditionalCard, border);
+                StyleInventoryCard(panel9, border);
+                StyleInventoryCard(pnlAssembly, border);
+
+                // Section headings
+                StyleInventoryTitle(lblItemDetailsTitle, navy);
+                StyleInventoryTitle(lblImageTitle, navy);
+                StyleInventoryTitle(lblPricingTitle, navy);
+                StyleInventoryTitle(lblValuationTitle, navy);
+                StyleInventoryTitle(lblAdditionalTitle, navy);
+                StyleInventoryTitle(lblAccountingTitle, navy);
+
+                // Input controls
+                ApplyInventoryControlTheme(this, textColor, border);
+
+                // Footer
+                panel1.BackColor = Color.White;
+                panel1.BorderStyle = BorderStyle.FixedSingle;
+
+                // Main action buttons
+                StyleInventoryButton(btnSave, navy, Color.White);
+                StyleInventoryButton(btnSaveNew, Color.FromArgb(49, 87, 135), Color.White);
+                StyleInventoryButton(btnClear, Color.FromArgb(235, 240, 247), navy);
+                StyleInventoryButton(btnBackToItems, Color.White, navy);
+
+                // Image preview
+                if (picItemPlaceholder != null)
+                {
+                    picItemPlaceholder.BackColor = background;
+                    picItemPlaceholder.BorderStyle = BorderStyle.FixedSingle;
+                    picItemPlaceholder.SizeMode = PictureBoxSizeMode.Zoom;
+                }
+
+                // Existing links
+                lnkNewWarehouse.LinkColor = navy;
+                lnkCategory.LinkColor = navy;
+                lnkAddItemUnit.LinkColor = navy;
+
+                // Keep the existing assembly grid behavior.
+                if (dgvItems != null)
+                {
+                    dgvItems.BackgroundColor = Color.White;
+                    dgvItems.GridColor = border;
+                    dgvItems.ColumnHeadersDefaultCellStyle.BackColor = navy;
+                    dgvItems.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+                    dgvItems.EnableHeadersVisualStyles = false;
+                }
+            }
+            finally
+            {
+                ResumeLayout(true);
+            }
+        }
+
+        private void StyleInventoryCard(Control card, Color border)
+        {
+            if (card == null)
+                return;
+
+            card.BackColor = Color.White;
+            card.ForeColor = Color.FromArgb(49, 56, 83);
+
+            if (card is Panel panel)
+                panel.BorderStyle = BorderStyle.FixedSingle;
+        }
+
+        private void StyleInventoryTitle(Label label, Color color)
+        {
+            if (label == null)
+                return;
+
+            label.ForeColor = color;
+            label.Font = new Font("Segoe UI Semibold", 11F, FontStyle.Bold);
+        }
+
+        private void StyleInventoryButton(
+            Guna.UI2.WinForms.Guna2Button button,
+            Color fill,
+            Color foreground)
+        {
+            if (button == null)
+                return;
+
+            button.BorderRadius = 8;
+            button.FillColor = fill;
+            button.ForeColor = foreground;
+            button.Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold);
+        }
+
+        private void ApplyInventoryControlTheme(
+            Control parent,
+            Color textColor,
+            Color border)
+        {
+            if (parent == null)
+                return;
+
+            foreach (Control control in parent.Controls)
+            {
+                if (control is Label label)
+                {
+                    label.ForeColor = textColor;
+                    label.Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold);
+                }
+
+                if (control is Guna.UI2.WinForms.Guna2TextBox txt)
+                {
+                    txt.BorderRadius = 7;
+                    txt.BorderColor = border;
+                    txt.FocusedState.BorderColor = Color.FromArgb(70, 112, 166);
+                    txt.ForeColor = textColor;
+                    txt.Font = new Font("Segoe UI", 9F);
+                }
+
+                if (control is Guna.UI2.WinForms.Guna2ComboBox combo)
+                {
+                    combo.BorderRadius = 7;
+                    combo.BorderColor = border;
+                    combo.FocusedState.BorderColor = Color.FromArgb(70, 112, 166);
+                    combo.ForeColor = textColor;
+                    combo.Font = new Font("Segoe UI", 9F);
+                }
+
+                if (control.HasChildren)
+                    ApplyInventoryControlTheme(control, textColor, border);
+            }
+        }
 
     }
 }

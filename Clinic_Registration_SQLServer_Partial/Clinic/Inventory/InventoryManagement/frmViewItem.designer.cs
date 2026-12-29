@@ -117,7 +117,6 @@
         private System.Windows.Forms.Label lblMaxAmount;
         private System.Windows.Forms.PictureBox picItemPlaceholder;
         private System.Windows.Forms.FlowLayoutPanel flowContent;
-        private System.Windows.Forms.PictureBox picHeaderIcon;
         private System.Windows.Forms.PictureBox picWarehouseIcon;
         private System.Windows.Forms.PictureBox picCategoryIcon;
         private System.Windows.Forms.PictureBox picItemTypeIcon;
@@ -247,7 +246,6 @@
             this.dataGridViewTextBoxColumn5 = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.guna2GroupBox1 = new Guna.UI2.WinForms.Guna2GroupBox();
             this.pnlPageHeader = new System.Windows.Forms.Panel();
-            this.picHeaderIcon = new System.Windows.Forms.PictureBox();
             this.lblPageTitle = new System.Windows.Forms.Label();
             this.lblPageSubTitle = new System.Windows.Forms.Label();
             this.lblInventoryPath = new System.Windows.Forms.Label();
@@ -263,6 +261,7 @@
             this.lblTopType = new System.Windows.Forms.Label();
             this.pnlAccountingCard = new System.Windows.Forms.Panel();
             this.flowContent = new System.Windows.Forms.FlowLayoutPanel();
+            this.picHeaderIcon = new System.Windows.Forms.PictureBox();
             this.panel1.SuspendLayout();
             this.panel3.SuspendLayout();
             this.pnlItemDetailsCard.SuspendLayout();
@@ -282,13 +281,13 @@
             this.panel9.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.picAccountingIcon)).BeginInit();
             this.pnlPageHeader.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.picHeaderIcon)).BeginInit();
             this.pnlTopCard.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.picWarehouseIcon)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.picCategoryIcon)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.picItemTypeIcon)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.picPurchaseTypeIcon)).BeginInit();
             this.flowContent.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.picHeaderIcon)).BeginInit();
             this.SuspendLayout();
             // 
             // panel1
@@ -300,7 +299,7 @@
             this.panel1.Controls.Add(this.btnSaveNew);
             this.panel1.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.panel1.Location = new System.Drawing.Point(0, 908);
-            this.panel1.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.panel1.Margin = new System.Windows.Forms.Padding(4);
             this.panel1.Name = "panel1";
             this.panel1.Padding = new System.Windows.Forms.Padding(18, 16, 18, 16);
             this.panel1.Size = new System.Drawing.Size(1550, 80);
@@ -316,7 +315,7 @@
             this.btnClear.Font = new System.Drawing.Font("Segoe UI Semibold", 9F, System.Drawing.FontStyle.Bold);
             this.btnClear.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(65)))), ((int)(((byte)(72)))), ((int)(((byte)(104)))));
             this.btnClear.Location = new System.Drawing.Point(18, 16);
-            this.btnClear.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.btnClear.Margin = new System.Windows.Forms.Padding(4);
             this.btnClear.Name = "btnClear";
             this.btnClear.Size = new System.Drawing.Size(115, 48);
             this.btnClear.TabIndex = 0;
@@ -380,7 +379,7 @@
             this.btnBackToItems.Font = new System.Drawing.Font("Segoe UI Semibold", 9F, System.Drawing.FontStyle.Bold);
             this.btnBackToItems.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(64)))), ((int)(((byte)(48)))), ((int)(((byte)(145)))));
             this.btnBackToItems.Location = new System.Drawing.Point(2631, 25);
-            this.btnBackToItems.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.btnBackToItems.Margin = new System.Windows.Forms.Padding(4);
             this.btnBackToItems.Name = "btnBackToItems";
             this.btnBackToItems.Size = new System.Drawing.Size(181, 48);
             this.btnBackToItems.TabIndex = 4;
@@ -398,7 +397,7 @@
             this.cmbIncomeAccount.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(68)))), ((int)(((byte)(88)))), ((int)(((byte)(112)))));
             this.cmbIncomeAccount.ItemHeight = 26;
             this.cmbIncomeAccount.Location = new System.Drawing.Point(169, 111);
-            this.cmbIncomeAccount.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.cmbIncomeAccount.Margin = new System.Windows.Forms.Padding(4);
             this.cmbIncomeAccount.Name = "cmbIncomeAccount";
             this.cmbIncomeAccount.Size = new System.Drawing.Size(524, 32);
             this.cmbIncomeAccount.TabIndex = 5;
@@ -441,10 +440,11 @@
             this.cmbVendorAccount.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(68)))), ((int)(((byte)(88)))), ((int)(((byte)(112)))));
             this.cmbVendorAccount.ItemHeight = 26;
             this.cmbVendorAccount.Location = new System.Drawing.Point(506, 158);
-            this.cmbVendorAccount.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.cmbVendorAccount.Margin = new System.Windows.Forms.Padding(4);
             this.cmbVendorAccount.Name = "cmbVendorAccount";
             this.cmbVendorAccount.Size = new System.Drawing.Size(186, 32);
             this.cmbVendorAccount.TabIndex = 9;
+            this.cmbVendorAccount.Visible = false;
             // 
             // cmbCOGSAccount
             // 
@@ -457,7 +457,7 @@
             this.cmbCOGSAccount.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(68)))), ((int)(((byte)(88)))), ((int)(((byte)(112)))));
             this.cmbCOGSAccount.ItemHeight = 26;
             this.cmbCOGSAccount.Location = new System.Drawing.Point(169, 65);
-            this.cmbCOGSAccount.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.cmbCOGSAccount.Margin = new System.Windows.Forms.Padding(4);
             this.cmbCOGSAccount.Name = "cmbCOGSAccount";
             this.cmbCOGSAccount.Size = new System.Drawing.Size(524, 32);
             this.cmbCOGSAccount.TabIndex = 3;
@@ -473,7 +473,6 @@
             this.label3.TabIndex = 8;
             this.label3.Text = "Vendor";
             this.label3.Visible = false;
-            this.cmbVendorAccount.Visible = false;
             // 
             // label7
             // 
@@ -494,7 +493,7 @@
             this.chkActive.CheckState = System.Windows.Forms.CheckState.Checked;
             this.chkActive.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(45)))), ((int)(((byte)(56)))), ((int)(((byte)(85)))));
             this.chkActive.Location = new System.Drawing.Point(725, 66);
-            this.chkActive.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.chkActive.Margin = new System.Windows.Forms.Padding(4);
             this.chkActive.Name = "chkActive";
             this.chkActive.Size = new System.Drawing.Size(150, 35);
             this.chkActive.TabIndex = 6;
@@ -517,7 +516,7 @@
             "12 - Service",
             "13 - Inventory Assembly"});
             this.cmbType.Location = new System.Drawing.Point(908, 15);
-            this.cmbType.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.cmbType.Margin = new System.Windows.Forms.Padding(4);
             this.cmbType.Name = "cmbType";
             this.cmbType.Size = new System.Drawing.Size(524, 32);
             this.cmbType.StartIndex = 0;
@@ -535,7 +534,7 @@
             this.cmbWarehouse.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(68)))), ((int)(((byte)(88)))), ((int)(((byte)(112)))));
             this.cmbWarehouse.ItemHeight = 26;
             this.cmbWarehouse.Location = new System.Drawing.Point(165, 15);
-            this.cmbWarehouse.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.cmbWarehouse.Margin = new System.Windows.Forms.Padding(4);
             this.cmbWarehouse.Name = "cmbWarehouse";
             this.cmbWarehouse.Size = new System.Drawing.Size(393, 32);
             this.cmbWarehouse.TabIndex = 5;
@@ -584,7 +583,7 @@
             this.cmbAssetAccount.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(68)))), ((int)(((byte)(88)))), ((int)(((byte)(112)))));
             this.cmbAssetAccount.ItemHeight = 26;
             this.cmbAssetAccount.Location = new System.Drawing.Point(169, 158);
-            this.cmbAssetAccount.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.cmbAssetAccount.Margin = new System.Windows.Forms.Padding(4);
             this.cmbAssetAccount.Name = "cmbAssetAccount";
             this.cmbAssetAccount.Size = new System.Drawing.Size(255, 32);
             this.cmbAssetAccount.TabIndex = 7;
@@ -651,7 +650,7 @@
             this.pnlItemDetailsCard.Controls.Add(this.label1);
             this.pnlItemDetailsCard.Controls.Add(this.txtName);
             this.pnlItemDetailsCard.Location = new System.Drawing.Point(0, 0);
-            this.pnlItemDetailsCard.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.pnlItemDetailsCard.Margin = new System.Windows.Forms.Padding(4);
             this.pnlItemDetailsCard.Name = "pnlItemDetailsCard";
             this.pnlItemDetailsCard.Size = new System.Drawing.Size(987, 247);
             this.pnlItemDetailsCard.TabIndex = 0;
@@ -660,7 +659,7 @@
             // 
             this.picItemDetailsIcon.BackColor = System.Drawing.Color.Transparent;
             this.picItemDetailsIcon.Location = new System.Drawing.Point(22, 14);
-            this.picItemDetailsIcon.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.picItemDetailsIcon.Margin = new System.Windows.Forms.Padding(4);
             this.picItemDetailsIcon.Name = "picItemDetailsIcon";
             this.picItemDetailsIcon.Size = new System.Drawing.Size(32, 32);
             this.picItemDetailsIcon.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
@@ -701,7 +700,7 @@
             this.pnlImageCard.Controls.Add(this.guna2Button1);
             this.pnlImageCard.Controls.Add(this.guna2Button2);
             this.pnlImageCard.Location = new System.Drawing.Point(1002, 0);
-            this.pnlImageCard.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.pnlImageCard.Margin = new System.Windows.Forms.Padding(4);
             this.pnlImageCard.Name = "pnlImageCard";
             this.pnlImageCard.Size = new System.Drawing.Size(473, 247);
             this.pnlImageCard.TabIndex = 1;
@@ -722,7 +721,7 @@
             // 
             this.picItemPlaceholder.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(247)))), ((int)(((byte)(245)))), ((int)(((byte)(255)))));
             this.picItemPlaceholder.Location = new System.Drawing.Point(112, 95);
-            this.picItemPlaceholder.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.picItemPlaceholder.Margin = new System.Windows.Forms.Padding(4);
             this.picItemPlaceholder.Name = "picItemPlaceholder";
             this.picItemPlaceholder.Size = new System.Drawing.Size(238, 63);
             this.picItemPlaceholder.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
@@ -760,7 +759,7 @@
             this.guna2Button1.Font = new System.Drawing.Font("Segoe UI Semibold", 8.5F, System.Drawing.FontStyle.Bold);
             this.guna2Button1.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(80)))), ((int)(((byte)(55)))), ((int)(((byte)(180)))));
             this.guna2Button1.Location = new System.Drawing.Point(112, 198);
-            this.guna2Button1.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.guna2Button1.Margin = new System.Windows.Forms.Padding(4);
             this.guna2Button1.Name = "guna2Button1";
             this.guna2Button1.Size = new System.Drawing.Size(120, 38);
             this.guna2Button1.TabIndex = 4;
@@ -774,7 +773,7 @@
             this.guna2Button2.Font = new System.Drawing.Font("Segoe UI Semibold", 8.5F, System.Drawing.FontStyle.Bold);
             this.guna2Button2.ForeColor = System.Drawing.Color.Gray;
             this.guna2Button2.Location = new System.Drawing.Point(238, 198);
-            this.guna2Button2.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.guna2Button2.Margin = new System.Windows.Forms.Padding(4);
             this.guna2Button2.Name = "guna2Button2";
             this.guna2Button2.Size = new System.Drawing.Size(110, 38);
             this.guna2Button2.TabIndex = 5;
@@ -802,47 +801,47 @@
             // 
             // radAvg
             // 
-            this.radAvg.Checked = true;
-            this.radAvg.Location = new System.Drawing.Point(42, 92);
-            this.radAvg.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
-            this.radAvg.Name = "radAvg";
-            this.radAvg.AutoSize = false;
             this.radAvg.BackColor = System.Drawing.Color.White;
+            this.radAvg.Checked = true;
             this.radAvg.FlatStyle = System.Windows.Forms.FlatStyle.System;
             this.radAvg.Font = new System.Drawing.Font("Segoe UI Semibold", 9.5F, System.Drawing.FontStyle.Bold);
             this.radAvg.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(45)))), ((int)(((byte)(56)))), ((int)(((byte)(85)))));
+            this.radAvg.Location = new System.Drawing.Point(42, 92);
+            this.radAvg.Margin = new System.Windows.Forms.Padding(4);
+            this.radAvg.Name = "radAvg";
             this.radAvg.Size = new System.Drawing.Size(145, 30);
             this.radAvg.TabIndex = 2;
             this.radAvg.TabStop = true;
             this.radAvg.Text = "Average (AVG)";
+            this.radAvg.UseVisualStyleBackColor = false;
             // 
             // RadLifo
-            //
-            this.RadLifo.Location = new System.Drawing.Point(315, 92);
-            this.RadLifo.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
-            this.RadLifo.Name = "RadLifo";
-            this.RadLifo.AutoSize = false;
+            // 
             this.RadLifo.BackColor = System.Drawing.Color.White;
             this.RadLifo.FlatStyle = System.Windows.Forms.FlatStyle.System;
             this.RadLifo.Font = new System.Drawing.Font("Segoe UI Semibold", 9.5F, System.Drawing.FontStyle.Bold);
             this.RadLifo.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(45)))), ((int)(((byte)(56)))), ((int)(((byte)(85)))));
+            this.RadLifo.Location = new System.Drawing.Point(315, 92);
+            this.RadLifo.Margin = new System.Windows.Forms.Padding(4);
+            this.RadLifo.Name = "RadLifo";
             this.RadLifo.Size = new System.Drawing.Size(82, 30);
             this.RadLifo.TabIndex = 4;
             this.RadLifo.Text = "LIFO";
+            this.RadLifo.UseVisualStyleBackColor = false;
             // 
             // radFifo
-            //
-            this.radFifo.Location = new System.Drawing.Point(205, 92);
-            this.radFifo.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
-            this.radFifo.Name = "radFifo";
-            this.radFifo.AutoSize = false;
+            // 
             this.radFifo.BackColor = System.Drawing.Color.White;
             this.radFifo.FlatStyle = System.Windows.Forms.FlatStyle.System;
             this.radFifo.Font = new System.Drawing.Font("Segoe UI Semibold", 9.5F, System.Drawing.FontStyle.Bold);
             this.radFifo.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(45)))), ((int)(((byte)(56)))), ((int)(((byte)(85)))));
+            this.radFifo.Location = new System.Drawing.Point(205, 92);
+            this.radFifo.Margin = new System.Windows.Forms.Padding(4);
+            this.radFifo.Name = "radFifo";
             this.radFifo.Size = new System.Drawing.Size(82, 30);
             this.radFifo.TabIndex = 3;
             this.radFifo.Text = "FIFO";
+            this.radFifo.UseVisualStyleBackColor = false;
             // 
             // pnlOP
             // 
@@ -874,7 +873,7 @@
             this.pnlPricingCard.Controls.Add(this.lblTotalValue);
             this.pnlPricingCard.Controls.Add(this.txtTotalValue);
             this.pnlPricingCard.Location = new System.Drawing.Point(0, 0);
-            this.pnlPricingCard.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.pnlPricingCard.Margin = new System.Windows.Forms.Padding(4);
             this.pnlPricingCard.Name = "pnlPricingCard";
             this.pnlPricingCard.Size = new System.Drawing.Size(987, 212);
             this.pnlPricingCard.TabIndex = 0;
@@ -883,7 +882,7 @@
             // 
             this.picPricingIcon.BackColor = System.Drawing.Color.Transparent;
             this.picPricingIcon.Location = new System.Drawing.Point(22, 14);
-            this.picPricingIcon.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.picPricingIcon.Margin = new System.Windows.Forms.Padding(4);
             this.picPricingIcon.Name = "picPricingIcon";
             this.picPricingIcon.Size = new System.Drawing.Size(32, 32);
             this.picPricingIcon.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
@@ -943,22 +942,23 @@
             // 
             this.dtStart.Format = System.Windows.Forms.DateTimePickerFormat.Short;
             this.dtStart.Location = new System.Drawing.Point(431, 68);
-            this.dtStart.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.dtStart.Margin = new System.Windows.Forms.Padding(4);
             this.dtStart.Name = "dtStart";
             this.dtStart.Size = new System.Drawing.Size(230, 27);
             this.dtStart.TabIndex = 5;
             // 
             // lblActiveHint
             // 
-            this.lblActiveHint.AutoSize = false;
-            this.lblActiveHint.ForeColor = System.Drawing.Color.FromArgb(49, 145, 89);
+            this.lblActiveHint.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(49)))), ((int)(((byte)(145)))), ((int)(((byte)(89)))));
             this.lblActiveHint.Location = new System.Drawing.Point(690, 105);
             this.lblActiveHint.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblActiveHint.Name = "lblActiveHint";
             this.lblActiveHint.Size = new System.Drawing.Size(280, 25);
             this.lblActiveHint.TabIndex = 7;
             this.lblActiveHint.Text = "Active and available in transactions";
-            this.lblActiveHint.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;            // lblCostPrice
+            this.lblActiveHint.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            // 
+            // lblCostPrice
             // 
             this.lblCostPrice.AutoSize = true;
             this.lblCostPrice.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(63)))), ((int)(((byte)(66)))), ((int)(((byte)(113)))));
@@ -1021,7 +1021,7 @@
             this.pnlValuationCard.Controls.Add(this.radFifo);
             this.pnlValuationCard.Controls.Add(this.RadLifo);
             this.pnlValuationCard.Location = new System.Drawing.Point(1002, 0);
-            this.pnlValuationCard.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.pnlValuationCard.Margin = new System.Windows.Forms.Padding(4);
             this.pnlValuationCard.Name = "pnlValuationCard";
             this.pnlValuationCard.Size = new System.Drawing.Size(472, 212);
             this.pnlValuationCard.TabIndex = 1;
@@ -1030,7 +1030,7 @@
             // 
             this.picValuationIcon.BackColor = System.Drawing.Color.Transparent;
             this.picValuationIcon.Location = new System.Drawing.Point(22, 15);
-            this.picValuationIcon.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.picValuationIcon.Margin = new System.Windows.Forms.Padding(4);
             this.picValuationIcon.Name = "picValuationIcon";
             this.picValuationIcon.Size = new System.Drawing.Size(32, 32);
             this.picValuationIcon.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
@@ -1112,7 +1112,7 @@
             this.cmbMainUnit.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(68)))), ((int)(((byte)(88)))), ((int)(((byte)(112)))));
             this.cmbMainUnit.ItemHeight = 26;
             this.cmbMainUnit.Location = new System.Drawing.Point(494, 65);
-            this.cmbMainUnit.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.cmbMainUnit.Margin = new System.Windows.Forms.Padding(4);
             this.cmbMainUnit.Name = "cmbMainUnit";
             this.cmbMainUnit.Size = new System.Drawing.Size(180, 32);
             this.cmbMainUnit.TabIndex = 5;
@@ -1196,8 +1196,8 @@
             this.dgvItems.AllowUserToResizeRows = false;
             dataGridViewCellStyle4.BackColor = System.Drawing.Color.White;
             this.dgvItems.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle4;
-            this.dgvItems.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom)
-            | System.Windows.Forms.AnchorStyles.Left)
+            this.dgvItems.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
             | System.Windows.Forms.AnchorStyles.Right)));
             dataGridViewCellStyle5.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
             dataGridViewCellStyle5.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(100)))), ((int)(((byte)(88)))), ((int)(((byte)(255)))));
@@ -1226,33 +1226,17 @@
             this.dgvItems.DefaultCellStyle = dataGridViewCellStyle6;
             this.dgvItems.GridColor = System.Drawing.Color.FromArgb(((int)(((byte)(231)))), ((int)(((byte)(229)))), ((int)(((byte)(255)))));
             this.dgvItems.Location = new System.Drawing.Point(19, 19);
-            this.dgvItems.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.dgvItems.Margin = new System.Windows.Forms.Padding(4);
             this.dgvItems.Name = "dgvItems";
             this.dgvItems.RowHeadersVisible = false;
             this.dgvItems.RowHeadersWidth = 51;
             this.dgvItems.Size = new System.Drawing.Size(1432, 220);
             this.dgvItems.TabIndex = 0;
             this.dgvItems.ThemeStyle.AlternatingRowsStyle.BackColor = System.Drawing.Color.White;
-            this.dgvItems.ThemeStyle.AlternatingRowsStyle.Font = null;
-            this.dgvItems.ThemeStyle.AlternatingRowsStyle.ForeColor = System.Drawing.Color.Empty;
-            this.dgvItems.ThemeStyle.AlternatingRowsStyle.SelectionBackColor = System.Drawing.Color.Empty;
-            this.dgvItems.ThemeStyle.AlternatingRowsStyle.SelectionForeColor = System.Drawing.Color.Empty;
-            this.dgvItems.ThemeStyle.BackColor = System.Drawing.Color.White;
-            this.dgvItems.ThemeStyle.GridColor = System.Drawing.Color.FromArgb(((int)(((byte)(231)))), ((int)(((byte)(229)))), ((int)(((byte)(255)))));
-            this.dgvItems.ThemeStyle.HeaderStyle.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(100)))), ((int)(((byte)(88)))), ((int)(((byte)(255)))));
-            this.dgvItems.ThemeStyle.HeaderStyle.BorderStyle = System.Windows.Forms.DataGridViewHeaderBorderStyle.None;
             this.dgvItems.ThemeStyle.HeaderStyle.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.dgvItems.ThemeStyle.HeaderStyle.ForeColor = System.Drawing.Color.White;
             this.dgvItems.ThemeStyle.HeaderStyle.HeaightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             this.dgvItems.ThemeStyle.HeaderStyle.Height = 34;
-            this.dgvItems.ThemeStyle.ReadOnly = false;
-            this.dgvItems.ThemeStyle.RowsStyle.BackColor = System.Drawing.Color.White;
-            this.dgvItems.ThemeStyle.RowsStyle.BorderStyle = System.Windows.Forms.DataGridViewCellBorderStyle.SingleHorizontal;
             this.dgvItems.ThemeStyle.RowsStyle.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.dgvItems.ThemeStyle.RowsStyle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(69)))), ((int)(((byte)(94)))));
-            this.dgvItems.ThemeStyle.RowsStyle.Height = 22;
-            this.dgvItems.ThemeStyle.RowsStyle.SelectionBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(231)))), ((int)(((byte)(229)))), ((int)(((byte)(255)))));
-            this.dgvItems.ThemeStyle.RowsStyle.SelectionForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(69)))), ((int)(((byte)(94)))));
             this.dgvItems.CellClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvItems_CellClick);
             this.dgvItems.CellValueChanged += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvItems_CellValueChanged);
             this.dgvItems.EditingControlShowing += new System.Windows.Forms.DataGridViewEditingControlShowingEventHandler(this.dgvItems_EditingControlShowing);
@@ -1382,7 +1366,7 @@
             this.pnlAdditionalCard.Controls.Add(this.lblMaxAmount);
             this.pnlAdditionalCard.Controls.Add(this.txtMax);
             this.pnlAdditionalCard.Location = new System.Drawing.Point(0, 0);
-            this.pnlAdditionalCard.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.pnlAdditionalCard.Margin = new System.Windows.Forms.Padding(4);
             this.pnlAdditionalCard.Name = "pnlAdditionalCard";
             this.pnlAdditionalCard.Size = new System.Drawing.Size(737, 237);
             this.pnlAdditionalCard.TabIndex = 0;
@@ -1391,7 +1375,7 @@
             // 
             this.picAdditionalIcon.BackColor = System.Drawing.Color.Transparent;
             this.picAdditionalIcon.Location = new System.Drawing.Point(22, 14);
-            this.picAdditionalIcon.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.picAdditionalIcon.Margin = new System.Windows.Forms.Padding(4);
             this.picAdditionalIcon.Name = "picAdditionalIcon";
             this.picAdditionalIcon.Size = new System.Drawing.Size(32, 32);
             this.picAdditionalIcon.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
@@ -1469,7 +1453,7 @@
             this.panel9.Controls.Add(this.label3);
             this.panel9.Controls.Add(this.cmbVendorAccount);
             this.panel9.Location = new System.Drawing.Point(752, 0);
-            this.panel9.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.panel9.Margin = new System.Windows.Forms.Padding(4);
             this.panel9.Name = "panel9";
             this.panel9.Size = new System.Drawing.Size(722, 237);
             this.panel9.TabIndex = 1;
@@ -1478,7 +1462,7 @@
             // 
             this.picAccountingIcon.BackColor = System.Drawing.Color.Transparent;
             this.picAccountingIcon.Location = new System.Drawing.Point(22, 14);
-            this.picAccountingIcon.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.picAccountingIcon.Margin = new System.Windows.Forms.Padding(4);
             this.picAccountingIcon.Name = "picAccountingIcon";
             this.picAccountingIcon.Size = new System.Drawing.Size(32, 32);
             this.picAccountingIcon.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
@@ -1514,6 +1498,7 @@
             // 
             // headerUC1
             // 
+            this.headerUC1.ArabicLayout = false;
             this.headerUC1.BackColor = System.Drawing.Color.Transparent;
             this.headerUC1.Dock = System.Windows.Forms.DockStyle.Top;
             this.headerUC1.FormText = "Chart Of Accounts";
@@ -1559,7 +1544,7 @@
             "Fixed Assets",
             "Expense"});
             this.cmbPurchasetype.Location = new System.Drawing.Point(908, 80);
-            this.cmbPurchasetype.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.cmbPurchasetype.Margin = new System.Windows.Forms.Padding(4);
             this.cmbPurchasetype.Name = "cmbPurchasetype";
             this.cmbPurchasetype.Size = new System.Drawing.Size(524, 32);
             this.cmbPurchasetype.StartIndex = 0;
@@ -1615,22 +1600,11 @@
             this.pnlPageHeader.Controls.Add(this.btnBackToItems);
             this.pnlPageHeader.Dock = System.Windows.Forms.DockStyle.Top;
             this.pnlPageHeader.Location = new System.Drawing.Point(0, 1);
-            this.pnlPageHeader.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.pnlPageHeader.Margin = new System.Windows.Forms.Padding(4);
             this.pnlPageHeader.Name = "pnlPageHeader";
             this.pnlPageHeader.Padding = new System.Windows.Forms.Padding(28, 15, 28, 10);
             this.pnlPageHeader.Size = new System.Drawing.Size(1550, 108);
             this.pnlPageHeader.TabIndex = 2;
-            // 
-            // picHeaderIcon
-            // 
-            this.picHeaderIcon.BackColor = System.Drawing.Color.Transparent;
-            this.picHeaderIcon.Location = new System.Drawing.Point(28, 16);
-            this.picHeaderIcon.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
-            this.picHeaderIcon.Name = "picHeaderIcon";
-            this.picHeaderIcon.Size = new System.Drawing.Size(50, 50);
-            this.picHeaderIcon.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
-            this.picHeaderIcon.TabIndex = 0;
-            this.picHeaderIcon.TabStop = false;
             // 
             // lblPageTitle
             // 
@@ -1697,7 +1671,7 @@
             // 
             this.picWarehouseIcon.BackColor = System.Drawing.Color.Transparent;
             this.picWarehouseIcon.Location = new System.Drawing.Point(22, 16);
-            this.picWarehouseIcon.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.picWarehouseIcon.Margin = new System.Windows.Forms.Padding(4);
             this.picWarehouseIcon.Name = "picWarehouseIcon";
             this.picWarehouseIcon.Size = new System.Drawing.Size(32, 32);
             this.picWarehouseIcon.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
@@ -1708,7 +1682,7 @@
             // 
             this.picCategoryIcon.BackColor = System.Drawing.Color.Transparent;
             this.picCategoryIcon.Location = new System.Drawing.Point(22, 84);
-            this.picCategoryIcon.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.picCategoryIcon.Margin = new System.Windows.Forms.Padding(4);
             this.picCategoryIcon.Name = "picCategoryIcon";
             this.picCategoryIcon.Size = new System.Drawing.Size(32, 32);
             this.picCategoryIcon.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
@@ -1719,7 +1693,7 @@
             // 
             this.picItemTypeIcon.BackColor = System.Drawing.Color.Transparent;
             this.picItemTypeIcon.Location = new System.Drawing.Point(748, 16);
-            this.picItemTypeIcon.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.picItemTypeIcon.Margin = new System.Windows.Forms.Padding(4);
             this.picItemTypeIcon.Name = "picItemTypeIcon";
             this.picItemTypeIcon.Size = new System.Drawing.Size(32, 32);
             this.picItemTypeIcon.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
@@ -1730,7 +1704,7 @@
             // 
             this.picPurchaseTypeIcon.BackColor = System.Drawing.Color.Transparent;
             this.picPurchaseTypeIcon.Location = new System.Drawing.Point(748, 76);
-            this.picPurchaseTypeIcon.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.picPurchaseTypeIcon.Margin = new System.Windows.Forms.Padding(4);
             this.picPurchaseTypeIcon.Name = "picPurchaseTypeIcon";
             this.picPurchaseTypeIcon.Size = new System.Drawing.Size(32, 32);
             this.picPurchaseTypeIcon.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
@@ -1772,7 +1746,7 @@
             this.cmbCategory.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(68)))), ((int)(((byte)(88)))), ((int)(((byte)(112)))));
             this.cmbCategory.ItemHeight = 26;
             this.cmbCategory.Location = new System.Drawing.Point(165, 80);
-            this.cmbCategory.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.cmbCategory.Margin = new System.Windows.Forms.Padding(4);
             this.cmbCategory.Name = "cmbCategory";
             this.cmbCategory.Size = new System.Drawing.Size(393, 32);
             this.cmbCategory.TabIndex = 8;
@@ -1810,8 +1784,8 @@
             // 
             // flowContent
             // 
-            this.flowContent.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom)
-            | System.Windows.Forms.AnchorStyles.Left)
+            this.flowContent.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
             | System.Windows.Forms.AnchorStyles.Right)));
             this.flowContent.AutoScroll = true;
             this.flowContent.AutoScrollMinSize = new System.Drawing.Size(0, 760);
@@ -1823,12 +1797,23 @@
             this.flowContent.Controls.Add(this.pnlAssembly);
             this.flowContent.FlowDirection = System.Windows.Forms.FlowDirection.TopDown;
             this.flowContent.Location = new System.Drawing.Point(0, 108);
-            this.flowContent.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.flowContent.Margin = new System.Windows.Forms.Padding(4);
             this.flowContent.Name = "flowContent";
             this.flowContent.Padding = new System.Windows.Forms.Padding(22, 15, 22, 20);
             this.flowContent.Size = new System.Drawing.Size(1550, 800);
             this.flowContent.TabIndex = 0;
             this.flowContent.WrapContents = false;
+            // 
+            // picHeaderIcon
+            // 
+            this.picHeaderIcon.BackColor = System.Drawing.Color.Transparent;
+            this.picHeaderIcon.Location = new System.Drawing.Point(28, 16);
+            this.picHeaderIcon.Margin = new System.Windows.Forms.Padding(4);
+            this.picHeaderIcon.Name = "picHeaderIcon";
+            this.picHeaderIcon.Size = new System.Drawing.Size(50, 50);
+            this.picHeaderIcon.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+            this.picHeaderIcon.TabIndex = 0;
+            this.picHeaderIcon.TabStop = false;
             // 
             // frmViewItem
             // 
@@ -1842,7 +1827,7 @@
             this.Controls.Add(this.headerUC1);
             this.Font = new System.Drawing.Font("Segoe UI", 9F);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.None;
-            this.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.Margin = new System.Windows.Forms.Padding(4);
             this.MinimumSize = new System.Drawing.Size(1312, 875);
             this.Name = "frmViewItem";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
@@ -1875,7 +1860,6 @@
             ((System.ComponentModel.ISupportInitialize)(this.picAccountingIcon)).EndInit();
             this.pnlPageHeader.ResumeLayout(false);
             this.pnlPageHeader.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.picHeaderIcon)).EndInit();
             this.pnlTopCard.ResumeLayout(false);
             this.pnlTopCard.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.picWarehouseIcon)).EndInit();
@@ -1883,6 +1867,7 @@
             ((System.ComponentModel.ISupportInitialize)(this.picItemTypeIcon)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.picPurchaseTypeIcon)).EndInit();
             this.flowContent.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)(this.picHeaderIcon)).EndInit();
             this.ResumeLayout(false);
 
         }
@@ -1890,6 +1875,7 @@
         // Field declaration required by the code-behind but created manually above.
         private Guna.UI2.WinForms.Guna2ComboBox cmbCategory;
         private Guna.UI2.WinForms.Guna2ComboBox cmbMainUnit;
+        private System.Windows.Forms.PictureBox picHeaderIcon;
     }
 }
 
