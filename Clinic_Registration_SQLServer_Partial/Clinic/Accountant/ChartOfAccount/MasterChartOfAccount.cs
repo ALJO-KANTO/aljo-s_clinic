@@ -12,10 +12,17 @@ namespace YamyProject
 {
     public partial class MasterChartOfAccount : Form
     {
+        // Custom title bar for this form. Existing HeaderUC is left unchanged.
+        private Panel pageHeaderPanel;
+        private Label pageHeaderTitle;
+        private Guna2Button pageHeaderClose;
+
         EventHandler lvl1, lvl2, lvl3, lvl4;
         public MasterChartOfAccount()
         {
             InitializeComponent();
+
+            SetupPageHeader();
 
             dgvCustomer.CellFormatting -=
                 dgvCustomer_CellFormatting;
@@ -23,7 +30,7 @@ namespace YamyProject
             dgvCustomer.CellFormatting +=
                 dgvCustomer_CellFormatting;
 
-           // LocalizationManager.LocalizeForm(this);
+            // LocalizationManager.LocalizeForm(this);
 
             lvl1 = lvl2 = lvl3 = lvl4 =
                 (sender, args) => BindDGV();
@@ -37,12 +44,87 @@ namespace YamyProject
 
             ApplyModernDesign();
         }
+        private void SetupPageHeader()
+        {
+            // Keep HeaderUC.cs and HeaderUC.Designer.cs unchanged.
+            // Hide the old title bar on this form and use the requested
+            // centered title with a close button on the right.
+            headerUC1.Visible = false;
+            headerUC1.Dock = DockStyle.None;
+            headerUC1.Height = 0;
+
+            pageHeaderPanel = new Panel
+            {
+                Name = "pageHeaderPanel",
+                Dock = DockStyle.Top,
+                Height = 58,
+                BackColor = Color.FromArgb(16, 38, 75),
+                Margin = Padding.Empty
+            };
+
+            pageHeaderTitle = new Label
+            {
+                Name = "pageHeaderTitle",
+                Dock = DockStyle.Fill,
+                Text = "CHART OF ACCOUNTS",
+                TextAlign = ContentAlignment.MiddleCenter,
+                ForeColor = Color.White,
+                BackColor = Color.Transparent,
+                Font = new Font("Segoe UI", 16F, FontStyle.Bold),
+                AutoEllipsis = true
+            };
+
+            pageHeaderClose = new Guna2Button
+            {
+                Name = "pageHeaderClose",
+                Dock = DockStyle.Right,
+                Width = 54,
+                Text = "×",
+                Font = new Font("Segoe UI", 23F, FontStyle.Regular),
+                ForeColor = Color.White,
+                FillColor = Color.FromArgb(16, 38, 75),
+                BorderThickness = 0,
+                BorderRadius = 0,
+                Cursor = Cursors.Hand,
+                TabStop = false
+            };
+
+            pageHeaderClose.HoverState.FillColor = Color.FromArgb(190, 45, 55);
+            pageHeaderClose.PressedColor = Color.FromArgb(150, 35, 45);
+            pageHeaderClose.Click += (sender, args) => Close();
+
+            pageHeaderPanel.Controls.Add(pageHeaderTitle);
+            pageHeaderPanel.Controls.Add(pageHeaderClose);
+
+            Controls.Add(pageHeaderPanel);
+            pageHeaderPanel.BringToFront();
+        }
+
         private void ApplyModernDesign()
         {
             // =========================================================
             // FORM
             // =========================================================
             BackColor = Color.FromArgb(248, 248, 252);
+
+            if (pageHeaderPanel != null)
+            {
+                pageHeaderPanel.BackColor = Color.FromArgb(16, 38, 75);
+                pageHeaderPanel.Height = 58;
+                pageHeaderTitle.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
+                pageHeaderTitle.ForeColor = Color.White;
+                pageHeaderTitle.TextAlign = ContentAlignment.MiddleCenter;
+                pageHeaderClose.FillColor = Color.FromArgb(16, 38, 75);
+                pageHeaderClose.ForeColor = Color.White;
+            }
+
+            // Add a little breathing room below the page heading.
+            // panel3 is the existing content container; no controls or logic are changed.
+            panel3.Padding = new Padding(
+                panel3.Padding.Left,
+                18,
+                panel3.Padding.Right,
+                panel3.Padding.Bottom);
 
             // =========================================================
             // GRID
@@ -141,14 +223,14 @@ namespace YamyProject
                 new Font("Segoe UI", 9F, FontStyle.Bold);
 
             btnNew.FillColor =
-                Color.FromArgb(111, 55, 220);
+                Color.FromArgb(20, 53, 96);
 
             btnNew.ForeColor = Color.White;
             btnNew.BorderRadius = 8;
             btnNew.BorderThickness = 0;
 
             btnNew.HoverState.FillColor =
-                Color.FromArgb(124, 69, 231);
+                Color.FromArgb(29, 72, 122);
 
             // =========================================================
             // EDIT ACCOUNT
@@ -165,16 +247,16 @@ namespace YamyProject
             btnEdit.FillColor = Color.White;
 
             btnEdit.ForeColor =
-                Color.FromArgb(78, 58, 126);
+                Color.FromArgb(20, 53, 96);
 
             btnEdit.BorderColor =
-                Color.FromArgb(207, 199, 225);
+                Color.FromArgb(190, 204, 220);
 
             btnEdit.BorderThickness = 1;
             btnEdit.BorderRadius = 8;
 
             btnEdit.HoverState.FillColor =
-                Color.FromArgb(243, 239, 252);
+                Color.FromArgb(235, 241, 248);
 
             // =========================================================
             // IMPORT / EXPORT
@@ -191,19 +273,19 @@ namespace YamyProject
                 new Font("Segoe UI", 9F, FontStyle.Bold);
 
             btnImport_Export.FillColor =
-                Color.FromArgb(247, 242, 255);
+                Color.FromArgb(235, 241, 248);
 
             btnImport_Export.ForeColor =
-                Color.FromArgb(104, 55, 190);
+                Color.FromArgb(20, 53, 96);
 
             btnImport_Export.BorderColor =
-                Color.FromArgb(198, 180, 232);
+                Color.FromArgb(190, 204, 220);
 
             btnImport_Export.BorderThickness = 1;
             btnImport_Export.BorderRadius = 8;
 
             btnImport_Export.HoverState.FillColor =
-                Color.FromArgb(237, 228, 252);
+                Color.FromArgb(222, 232, 244);
         }
         private void MasterChartOfAccount_FormClosing(object sender, FormClosingEventArgs e)
         {
@@ -252,8 +334,8 @@ namespace YamyProject
             dgvCustomer.Columns["currLvl"].Visible = false;
             dgvCustomer.Columns["id"].Visible = false;
 
-           // LocalizationManager.LocalizeDataGridViewHeaders(
-                //dgvCustomer);
+            // LocalizationManager.LocalizeDataGridViewHeaders(
+            //dgvCustomer);
         }
         public void BindDGV()
         {
@@ -622,8 +704,8 @@ namespace YamyProject
                     // =====================================================
                     Text = "دليل الحسابات";
 
-                    headerUC1.FormText = "دليل الحسابات";
-                    headerUC1.ArabicLayout = true;
+                    pageHeaderTitle.Text = "دليل الحسابات";
+                    pageHeaderTitle.RightToLeft = RightToLeft.Yes;
 
                     btnNew.Text = "＋  إضافة حساب";
                     btnEdit.Text = "✎  تعديل الحساب";
@@ -717,8 +799,8 @@ namespace YamyProject
                     // =====================================================
                     Text = "Chart of Accounts";
 
-                    headerUC1.FormText = "Chart of Accounts";
-                    headerUC1.ArabicLayout = false;
+                    pageHeaderTitle.Text = "CHART OF ACCOUNTS";
+                    pageHeaderTitle.RightToLeft = RightToLeft.No;
 
                     btnNew.Text = "＋  Add Account";
                     btnEdit.Text = "✎  Edit Account";

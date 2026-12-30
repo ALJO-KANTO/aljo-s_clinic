@@ -254,11 +254,11 @@
             this.tbC.Controls.Add(this.TabPage2);
             this.tbC.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.tbC.ItemSize = new System.Drawing.Size(235, 48);
-            this.tbC.Location = new System.Drawing.Point(20, 118);
+            this.tbC.Location = new System.Drawing.Point(20, 190);
             this.tbC.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.tbC.Name = "tbC";
             this.tbC.SelectedIndex = 0;
-            this.tbC.Size = new System.Drawing.Size(1346, 584);
+            this.tbC.Size = new System.Drawing.Size(1346, 512);
             this.tbC.TabButtonHoverState.BorderColor = System.Drawing.Color.Empty;
             this.tbC.TabButtonHoverState.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(247)))), ((int)(((byte)(253)))));
             this.tbC.TabButtonHoverState.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
@@ -2227,7 +2227,7 @@
             this.headerUC1.Location = new System.Drawing.Point(2, 0);
             this.headerUC1.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.headerUC1.Name = "headerUC1";
-            this.headerUC1.Size = new System.Drawing.Size(1382, 30);
+            this.headerUC1.Size = new System.Drawing.Size(1382, 75);
             this.headerUC1.TabIndex = 0;
             this.headerUC1.Visible = false;
             // 
@@ -2272,7 +2272,7 @@
             this.modernHeader.Controls.Add(this.lblModernBreadcrumb);
             this.modernHeader.Controls.Add(this.btnBackEmployees);
             this.modernHeader.Dock = System.Windows.Forms.DockStyle.Top;
-            this.modernHeader.Location = new System.Drawing.Point(2, 30);
+            this.modernHeader.Location = new System.Drawing.Point(2, 75);
             this.modernHeader.Name = "modernHeader";
             this.modernHeader.Size = new System.Drawing.Size(1382, 105);
             this.modernHeader.TabIndex = 200;

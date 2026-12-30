@@ -51,6 +51,18 @@ namespace YamyProject
 
                 headerUC1.Left = 0;
                 headerUC1.Width = ClientSize.Width;
+
+                if (_modernDirectory != null &&
+                    !_modernDirectory.IsDisposed)
+                {
+                    _modernDirectory.Location =
+                        new Point(0, headerUC1.Bottom);
+
+                    _modernDirectory.Size =
+                        new Size(
+                            ClientSize.Width,
+                            Math.Max(0, ClientSize.Height - headerUC1.Bottom));
+                }
             };
             // Employee page stays invisible during construction.
             Opacity = 0;
@@ -2448,18 +2460,42 @@ namespace YamyProject
 
             // Keep the old controls alive for the existing accounting/print code,
             // but show the modern employee directory instead.
+            // Hide old Employee Center controls behind the modern directory.
             panel2.Visible = false;
             panel3.Visible = false;
+            panel5.Visible = false;
+            panel6.Visible = false;
+            panel7.Visible = false;
             panel10.Visible = false;
             pnlInfo.Visible = false;
+            tabControl1.Visible = false;
 
             _modernDirectory = new Panel
             {
-                Dock = DockStyle.Fill,
+                Anchor = AnchorStyles.Top |
+              AnchorStyles.Bottom |
+              AnchorStyles.Left |
+              AnchorStyles.Right,
+
+                Location = new Point(0, headerUC1.Bottom),
+
+                Size = new Size(
+         ClientSize.Width,
+         ClientSize.Height - headerUC1.Bottom),
+
                 BackColor = Color.FromArgb(247, 248, 252)
             };
             Controls.Add(_modernDirectory);
             _modernDirectory.BringToFront();
+            // Hide the old Employee Center controls.
+            // Keep only the shared header and the new modern directory visible.
+            foreach (Control control in Controls)
+            {
+                if (control != headerUC1 && control != _modernDirectory)
+                {
+                    control.Visible = false;
+                }
+            }
 
             // IMPORTANT: use a table layout instead of overlapping Dock=Fill panels.
             // Row 0 = toolbar, Row 1 = content. They can never overlap.
@@ -2565,6 +2601,7 @@ namespace YamyProject
             };
             top.Resize += (s, e) => positionTopControls();
             top.HandleCreated += (s, e) => positionTopControls();
+            positionTopControls();
 
             // Content uses fixed left column + remaining card area.
             // This also prevents the department panel from covering employee cards.

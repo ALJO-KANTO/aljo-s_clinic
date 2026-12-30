@@ -3,6 +3,7 @@ using Clinic_DataAccess;
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Drawing;
 using System.Linq;
 using System.Reflection;
 using System.Windows.Forms;
@@ -20,6 +21,8 @@ namespace YamyProject
 
             LocalizationManager.LocalizeForm(this);
             headerUC1.FormText = this.Text;
+            ApplyFixedAssetsHeaderDesign();
+            headerUC1.Resize += (sender, args) => PositionFixedAssetsHeaderControls();
             fixedAsset = (sender, args) => BindFixedAseet();
 
         }
@@ -59,7 +62,120 @@ namespace YamyProject
                 StringComparison.OrdinalIgnoreCase);
 
             ApplyLanguageLayout(isArabic);
+            ApplyFixedAssetsHeaderDesign();
         }
+
+        // Applies only the requested header appearance. The existing form layout,
+        // grids, menus, localization, permissions and database logic are unchanged.
+        private void ApplyFixedAssetsHeaderDesign()
+        {
+            if (headerUC1 == null)
+                return;
+
+            Color headerColor = Color.FromArgb(20, 53, 96);
+            headerUC1.BackColor = headerColor;
+
+            // Hide the minimize/maximize controls inside the shared HeaderUC.
+            // Find controls by their existing names so no designer names are changed.
+            SetHeaderControlVisible(headerUC1, "btnMinimize", false);
+            SetHeaderControlVisible(headerUC1, "btnMaximize", false);
+
+            PositionFixedAssetsHeaderControls();
+
+            // Hide the form-level minimize button already present in this form.
+            SetHeaderControlVisible(this, "guna2Button1", false);
+
+            // Apply the same navy style to both grid header rows.
+            ApplyFixedAssetsGridHeaderStyle(dgvCustomer);
+            ApplyFixedAssetsGridHeaderStyle(dgvMain);
+        }
+
+        private void ApplyFixedAssetsGridHeaderStyle(DataGridView grid)
+        {
+            if (grid == null)
+                return;
+
+            Color headerColor = Color.FromArgb(20, 53, 96);
+
+            grid.EnableHeadersVisualStyles = false;
+            grid.ColumnHeadersDefaultCellStyle.BackColor = headerColor;
+            grid.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+            grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = headerColor;
+            grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = Color.White;
+            grid.ColumnHeadersDefaultCellStyle.Font =
+                new Font(grid.Font, FontStyle.Bold);
+
+            // Make the navy column-header panel slightly taller for clearer spacing.
+            grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+            grid.ColumnHeadersHeight = 38;
+            grid.ColumnHeadersDefaultCellStyle.Padding = new Padding(4, 6, 4, 6);
+        }
+
+        private void PositionFixedAssetsHeaderControls()
+        {
+            if (headerUC1 == null)
+                return;
+
+            Control closeButton = FindHeaderControl(headerUC1, "btnClose");
+            if (closeButton != null)
+            {
+                closeButton.Visible = true;
+                closeButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+                closeButton.Left = headerUC1.ClientSize.Width - closeButton.Width;
+                closeButton.BringToFront();
+            }
+
+            Control titleLabel = FindHeaderControl(headerUC1, "lblFormName");
+            if (titleLabel != null)
+            {
+                titleLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+                titleLabel.Left = 0;
+                titleLabel.Width = headerUC1.ClientSize.Width;
+
+                // The custom header may use a TextBox/Guna control rather than Label.
+                // Set its existing TextAlign property without depending on its concrete type.
+                var textAlignProperty = titleLabel.GetType().GetProperty("TextAlign");
+                if (textAlignProperty != null && textAlignProperty.CanWrite)
+                {
+                    object centeredValue = null;
+                    if (textAlignProperty.PropertyType.IsEnum)
+                    {
+                        string enumName = textAlignProperty.PropertyType == typeof(HorizontalAlignment)
+                            ? "Center"
+                            : "MiddleCenter";
+                        centeredValue = Enum.Parse(textAlignProperty.PropertyType, enumName);
+                    }
+                    if (centeredValue != null)
+                        textAlignProperty.SetValue(titleLabel, centeredValue, null);
+                }
+            }
+        }
+
+        private void SetHeaderControlVisible(Control parent, string controlName, bool visible)
+        {
+            Control control = FindHeaderControl(parent, controlName);
+            if (control != null)
+                control.Visible = visible;
+        }
+
+        private Control FindHeaderControl(Control parent, string controlName)
+        {
+            if (parent == null)
+                return null;
+
+            foreach (Control control in parent.Controls)
+            {
+                if (string.Equals(control.Name, controlName, StringComparison.OrdinalIgnoreCase))
+                    return control;
+
+                Control child = FindHeaderControl(control, controlName);
+                if (child != null)
+                    return child;
+            }
+
+            return null;
+        }
+
         private void ApplyLanguageLayout(bool isArabic)
         {
 

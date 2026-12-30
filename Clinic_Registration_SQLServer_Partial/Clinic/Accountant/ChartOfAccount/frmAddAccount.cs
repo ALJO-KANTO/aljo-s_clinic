@@ -12,7 +12,8 @@ namespace YamyProject
         EventHandler lvl1, lvl2, lvl3;
         public frmAddAccount()
         {
-            InitializeComponent(); 
+            InitializeComponent();
+            ApplyHeaderCloseButtonOnly();
             //LocalizationManager.LocalizeForm(this);
             btnSave.Enabled = lnkNewCategory.Enabled = lnlLvl2Add.Enabled = lnkLvl3Add.Enabled = UserPermissions.canView("Chart Of Account");
             lnkLvl1Edit.Enabled = lnkLvl2Edit.Enabled = lnkLvl3Edit.Enabled = UserPermissions.canEdit("Chart Of Account");
@@ -25,6 +26,31 @@ namespace YamyProject
             //.lvl3Account += lvl3;
             headerUC1.FormText = "COA - New Account";
         }
+
+        // Keep only the X button visible in the custom header.
+        // HeaderUC.cs and its existing click behaviour remain unchanged.
+        private void ApplyHeaderCloseButtonOnly()
+        {
+            SetHeaderButtonVisibility(headerUC1, "btnMinimize", false);
+            SetHeaderButtonVisibility(headerUC1, "btnMaximize", false);
+            SetHeaderButtonVisibility(headerUC1, "btnClose", true);
+        }
+
+        private void SetHeaderButtonVisibility(Control parent, string controlName, bool visible)
+        {
+            foreach (Control control in parent.Controls)
+            {
+                if (string.Equals(control.Name, controlName, StringComparison.OrdinalIgnoreCase))
+                {
+                    control.Visible = visible;
+                    continue;
+                }
+
+                if (control.HasChildren)
+                    SetHeaderButtonVisibility(control, controlName, visible);
+            }
+        }
+
         private void btnClose_Click(object sender, EventArgs e)
         {
             this.Close();

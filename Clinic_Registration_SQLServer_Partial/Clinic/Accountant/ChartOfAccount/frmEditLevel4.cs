@@ -18,10 +18,179 @@ namespace YamyProject
         private bool loadingLevel4 = false;
         public frmEditLevel4(int id)
         {
-            InitializeComponent(); 
-           // LocalizationManager.LocalizeForm(this);
+            InitializeComponent();
+            // LocalizationManager.LocalizeForm(this);
             this.id = id;
-            headerUC1.FormText = this.Text;
+            headerUC1.FormText = "EDIT LEVEL 4";
+            ApplyModernDesign();
+        }
+
+        // Visual-only layout and styling. Existing event handlers and business logic remain unchanged.
+        private void ApplyModernDesign()
+        {
+            Color navy = Color.FromArgb(20, 53, 96);
+            Color pageBackground = Color.FromArgb(246, 248, 251);
+            Color border = Color.FromArgb(218, 225, 234);
+            Color textColor = Color.FromArgb(42, 55, 72);
+
+            SuspendLayout();
+
+            BackColor = pageBackground;
+            ClientSize = new Size(780, 420);
+            MinimumSize = new Size(780, 420);
+            StartPosition = FormStartPosition.CenterParent;
+
+            // Keep the existing HeaderUC. Show only its close (X) button on the right.
+            headerUC1.Dock = DockStyle.Top;
+            headerUC1.Height = 52;
+            headerUC1.BackColor = navy;
+            headerUC1.FormText = "EDIT LEVEL 4";
+            SetHeaderButtonVisibility(headerUC1, "btnMinimize", false);
+            SetHeaderButtonVisibility(headerUC1, "btnMaximize", false);
+            SetHeaderButtonVisibility(headerUC1, "btnClose", true);
+
+            // Content spacing
+            label5.Text = "LEVEL 3";
+            label5.Location = new Point(32, 88);
+            label5.Size = new Size(110, 30);
+            label5.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            label5.ForeColor = textColor;
+            label5.TextAlign = ContentAlignment.MiddleLeft;
+            cmbLevel3.Location = new Point(155, 88);
+            cmbLevel3.Size = new Size(585, 34);
+            cmbLevel3.Font = new Font("Segoe UI", 9F);
+            cmbLevel3.BorderColor = border;
+            cmbLevel3.FocusedState.BorderColor = navy;
+            cmbLevel3.ItemHeight = 28;
+
+            label2.Text = "Level 4 Name";
+            label2.Location = new Point(32, 145);
+            label2.Size = new Size(110, 30);
+            label2.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            label2.ForeColor = textColor;
+            label2.TextAlign = ContentAlignment.MiddleLeft;
+            txtAccount.Location = new Point(155, 145);
+            txtAccount.Size = new Size(585, 36);
+            txtAccount.Font = new Font("Segoe UI", 9F);
+            txtAccount.BorderColor = border;
+            txtAccount.FocusedState.BorderColor = navy;
+            txtAccount.HoverState.BorderColor = navy;
+
+            label1.Text = "Debit";
+            label1.Location = new Point(32, 215);
+            label1.Size = new Size(55, 32);
+            label1.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            label1.ForeColor = textColor;
+            label1.TextAlign = ContentAlignment.MiddleLeft;
+            txtDebit.Location = new Point(88, 215);
+            txtDebit.Size = new Size(125, 36);
+            txtDebit.Font = new Font("Segoe UI", 9F);
+            txtDebit.BorderColor = border;
+            txtDebit.FocusedState.BorderColor = navy;
+            txtDebit.HoverState.BorderColor = navy;
+
+            label4.Text = "Credit";
+            label4.Location = new Point(230, 215);
+            label4.Size = new Size(55, 32);
+            label4.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            label4.ForeColor = textColor;
+            label4.TextAlign = ContentAlignment.MiddleLeft;
+            txtCredit.Location = new Point(288, 215);
+            txtCredit.Size = new Size(125, 36);
+            txtCredit.Font = new Font("Segoe UI", 9F);
+            txtCredit.BorderColor = border;
+            txtCredit.FocusedState.BorderColor = navy;
+            txtCredit.HoverState.BorderColor = navy;
+
+            label3.Text = "Date";
+            label3.Location = new Point(430, 215);
+            label3.Size = new Size(42, 32);
+            label3.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            label3.ForeColor = textColor;
+            label3.TextAlign = ContentAlignment.MiddleLeft;
+            dtOpen.Location = new Point(474, 215);
+            dtOpen.Size = new Size(106, 32);
+            dtOpen.Font = new Font("Segoe UI", 9F);
+
+            // Footer buttons retain their original Click handlers and Enabled state.
+            panel1.Dock = DockStyle.Bottom;
+            panel1.Height = 68;
+            panel1.BackColor = pageBackground;
+            panel1.Padding = new Padding(16, 10, 16, 10);
+
+            btnDelete.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+            btnDelete.Size = new Size(100, 42);
+            btnDelete.BorderRadius = 8;
+            btnDelete.BorderThickness = 1;
+            btnDelete.FillColor = navy;
+            btnDelete.BorderColor = navy;
+            btnDelete.ForeColor = Color.White;
+            btnDelete.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+
+            btnClose.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+            btnClose.Size = new Size(100, 42);
+            btnClose.BorderRadius = 8;
+            btnClose.BorderThickness = 1;
+            btnClose.FillColor = Color.White;
+            btnClose.BorderColor = border;
+            btnClose.ForeColor = navy;
+            btnClose.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+
+            btnSave.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+            btnSave.Size = new Size(100, 42);
+            btnSave.BorderRadius = 8;
+            btnSave.BorderThickness = 1;
+            btnSave.FillColor = navy;
+            btnSave.BorderColor = navy;
+            btnSave.ForeColor = Color.White;
+            btnSave.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+
+            // Remove the old thin decorative frame and use the new page background.
+            panel3.Width = 0;
+            panel4.Width = 0;
+            panel5.Height = 0;
+
+            // Keep all three footer buttons inside the visible form area.
+            panel1.Resize -= Panel1_Resize;
+            panel1.Resize += Panel1_Resize;
+            PositionFooterButtons();
+
+            ResumeLayout(true);
+        }
+
+        private void Panel1_Resize(object sender, EventArgs e)
+        {
+            PositionFooterButtons();
+        }
+
+        private void PositionFooterButtons()
+        {
+            if (panel1 == null || btnDelete == null || btnClose == null || btnSave == null)
+                return;
+
+            const int buttonWidth = 100;
+            const int gap = 10;
+            const int rightPadding = 16;
+            int y = Math.Max(10, (panel1.ClientSize.Height - 42) / 2);
+            int right = panel1.ClientSize.Width - rightPadding;
+
+            btnSave.Location = new Point(right - buttonWidth, y);
+            btnClose.Location = new Point(right - buttonWidth * 2 - gap, y);
+            btnDelete.Location = new Point(right - buttonWidth * 3 - gap * 2, y);
+        }
+
+        private void SetHeaderButtonVisibility(Control parent, string controlName, bool visible)
+        {
+            foreach (Control child in parent.Controls)
+            {
+                if (string.Equals(child.Name, controlName, StringComparison.OrdinalIgnoreCase))
+                {
+                    child.Visible = visible;
+                    return;
+                }
+
+                SetHeaderButtonVisibility(child, controlName, visible);
+            }
         }
         private void btnClose_Click(object sender, EventArgs e)
         {
@@ -36,7 +205,7 @@ namespace YamyProject
                 MessageBox.Show("Please Enter Level 4 Name First");
                 return;
             }
-            if(cmbLevel3.SelectedValue == null || cmbLevel3.SelectedValue.ToString() == "0")
+            if (cmbLevel3.SelectedValue == null || cmbLevel3.SelectedValue.ToString() == "0")
             {
                 MessageBox.Show("Please Select Level 3 Account");
                 return;
@@ -190,7 +359,7 @@ namespace YamyProject
                             : Convert.ToInt32(reader["lvl3_id"]);
                     }
                 }
-               
+
                 level4NameWasEdited = false;
             }
             finally
@@ -669,7 +838,7 @@ namespace YamyProject
             {
                 e.Handled = true;
             }
-            
+
             if (e.KeyChar == '.' && (sender as TextBox).Text.Contains("."))
             {
                 e.Handled = true;

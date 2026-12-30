@@ -67,9 +67,44 @@ namespace YamyProject
                         ? "أصل ثابت - تعديل"
                         : "Fixed Asset - Edit");
 
+            // Keep only the X button on the right side of the header.
+            ConfigureHeaderCloseOnly();
+
             //.FixedAssetsCategory +=
             //FixedAssetCategoryUpdatedHandler;
         }
+        private void ConfigureHeaderCloseOnly()
+        {
+            if (headerUC1 == null)
+                return;
+
+            // HeaderUC contains its window buttons. Hide only Minimize and
+            // Maximize; keep the existing Close (X) button unchanged.
+            HideHeaderButton(headerUC1, "btnMinimize");
+            HideHeaderButton(headerUC1, "btnMaximize");
+        }
+
+        private void HideHeaderButton(Control parent, string controlName)
+        {
+            if (parent == null)
+                return;
+
+            foreach (Control child in parent.Controls)
+            {
+                if (string.Equals(
+                    child.Name,
+                    controlName,
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    child.Visible = false;
+                    return;
+                }
+
+                if (child.HasChildren)
+                    HideHeaderButton(child, controlName);
+            }
+        }
+
         private void ApplyFixedAssetLanguageLayout()
         {
             bool arabic = IsArabicLanguage();
@@ -350,14 +385,14 @@ namespace YamyProject
             // ===============================
             if (btnSave is Guna.UI2.WinForms.Guna2Button saveButton)
             {
-                saveButton.FillColor = Color.FromArgb(103, 58, 183);
+                saveButton.FillColor = Color.FromArgb(20, 53, 96);
                 saveButton.ForeColor = Color.White;
                 saveButton.BorderThickness = 0;
                 saveButton.BorderRadius = 8;
                 saveButton.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
 
                 saveButton.HoverState.FillColor =
-                    Color.FromArgb(86, 45, 165);
+                    Color.FromArgb(15, 42, 78);
             }
 
             // ===============================
@@ -384,10 +419,10 @@ namespace YamyProject
 
             // Category link
             lnkCategory.LinkColor =
-                Color.FromArgb(103, 58, 183);
+                Color.FromArgb(20, 53, 96);
 
             lnkCategory.ActiveLinkColor =
-                Color.FromArgb(81, 45, 145);
+                Color.FromArgb(15, 42, 78);
 
             lnkCategory.Font =
                 new Font("Segoe UI", 8.5F, FontStyle.Bold);
@@ -408,7 +443,7 @@ namespace YamyProject
                     Color.FromArgb(210, 213, 222);
 
                 textBox.FocusedState.BorderColor =
-                    Color.FromArgb(103, 58, 183);
+                    Color.FromArgb(20, 53, 96);
 
                 textBox.HoverState.BorderColor =
                     Color.FromArgb(170, 160, 195);
@@ -436,7 +471,7 @@ namespace YamyProject
                     Color.FromArgb(210, 213, 222);
 
                 comboBox.FocusedColor =
-                    Color.FromArgb(103, 58, 183);
+                    Color.FromArgb(20, 53, 96);
 
                 comboBox.FillColor = Color.White;
 
