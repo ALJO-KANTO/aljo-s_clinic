@@ -37,6 +37,7 @@ namespace YamyProject
         public MasterAttendanceSheet(int id = 0)
         {
             InitializeComponent();
+            ApplyAttendanceGridHeaderStyle();
             InitializeAttendanceCompleteButton();
             this.Resize += MasterAttendanceSheet_Resize;
             // Reassert the custom title bar after all controls have been laid out.
@@ -149,8 +150,22 @@ namespace YamyProject
             if (headerUC1 == null || headerUC1.IsDisposed)
                 return;
 
-            // Change appearance only. Keep the existing designer layout.
-            headerUC1.BackColor = Color.FromArgb(29, 53, 84);
+            // Remove header from pnlData and place it directly on the form.
+            if (headerUC1.Parent != this)
+            {
+                headerUC1.Parent.Controls.Remove(headerUC1);
+                this.Controls.Add(headerUC1);
+            }
+
+            pnlModernHeader.Visible = false;
+            pnlModernHeader.Height = 0;
+
+            // Header at the top
+            headerUC1.Dock = DockStyle.None;
+            headerUC1.Location = new Point(0, 0);
+            headerUC1.Size = new Size(this.ClientSize.Width, 75);
+            headerUC1.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            headerUC1.BackColor = Color.FromArgb(11, 61, 107);
             headerUC1.ForeColor = Color.White;
 
             headerUC1.FormText = isArabic
@@ -161,10 +176,21 @@ namespace YamyProject
                 ? RightToLeft.Yes
                 : RightToLeft.No;
 
-            headerUC1.Invalidate();
-            headerUC1.Refresh();
-        }
+            headerUC1.Visible = true;
 
+            // Buttons directly below the blue header
+            panel2.Dock = DockStyle.None;
+            panel2.Location = new Point(0, 75);
+            panel2.Size = new Size(this.ClientSize.Width, 89);
+            panel2.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            panel2.Visible = true;
+
+            // Set correct control order
+            panel2.BringToFront();
+            headerUC1.BringToFront();
+            headerUC1.BringToFront();
+            headerUC1.Invalidate();
+        }
 
         private void btnClose_Click(object sender, EventArgs e)
         {
@@ -299,7 +325,7 @@ namespace YamyProject
                 { "Status", "الحالة" },
                 { "Employee Code", "رمز الموظف" },
                 { "Employee Name", "اسم الموظف" },
-                { "Records #", "عدد السجلات" }
+                { "Records #", "عدد السجلات" } 
             };
             foreach (DataGridViewColumn column in grid.Columns)
             {
@@ -400,14 +426,10 @@ namespace YamyProject
         private void btnBrowse_Click(object sender, EventArgs e)
         {
             panel5.Visible = false;
-            pnlData.Visible = true;
             pnlAddData.Visible = false;
 
-            // Showing the upload/data panel can cover the custom title bar.
-            // Reassert the header after changing panel visibility.
-            RestoreAttendanceHeader();
-
             dgvAttendance.DataSource = null;
+
             using (OpenFileDialog openFileDialog = new OpenFileDialog())
             {
                 openFileDialog.Filter = L("Excel Files (*.xlsx)|*.xlsx", "ملفات Excel (*.xlsx)|*.xlsx");
@@ -416,15 +438,22 @@ namespace YamyProject
                 if (openFileDialog.ShowDialog() == DialogResult.OK)
                 {
                     string filePath = openFileDialog.FileName;
+
+                    pnlData.Visible = true;
+
                     LoadExcelSheets(filePath);
                     RestoreAttendanceHeader();
+
                     if (dgvAttendance.Rows.Count == 0)
                         isAllDataSucceed = false;
                     else if (!chkCorrectDataForEmpNameEmpCode())
                         isAllDataSucceed = false;
                     else if (!chkExistingEmployee())
                         isAllDataSucceed = false;
-                    else if (!CheckAllDaysIncluded(dgvAttendance, DateTime.Parse(dgvAttendance.Rows[0].Cells[2].Value.ToString()).Year, DateTime.Parse(dgvAttendance.Rows[0].Cells[2].Value.ToString()).Month))
+                    else if (!CheckAllDaysIncluded(
+                        dgvAttendance,
+                        DateTime.Parse(dgvAttendance.Rows[0].Cells[2].Value.ToString()).Year,
+                        DateTime.Parse(dgvAttendance.Rows[0].Cells[2].Value.ToString()).Month))
                         isAllDataSucceed = false;
                 }
             }
@@ -482,15 +511,27 @@ namespace YamyProject
 
                         dgvAttendance.DataSource = dataTable;
 
-                        dgvAttendance.Columns[1].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+                        dgvAttendance.ColumnHeadersVisible = true;
+                        dgvAttendance.EnableHeadersVisualStyles = false;
+
+                        dgvAttendance.Columns[1].AutoSizeMode =
+                            DataGridViewAutoSizeColumnMode.Fill;
+
                         cmbSheet.Items.Add(sheet.Name);
+
                         if (dgvAttendance.Rows.Count == 0)
                             return;
+
                         pnlData.Visible = true;
                         RestoreAttendanceHeader();
+
                         lblCode.Text = dgvAttendance.Rows[0].Cells[0].Value.ToString();
                         lblName.Text = dgvAttendance.Rows[0].Cells[1].Value.ToString();
+
                         LocalizationManager.LocalizeDataGridViewHeaders(dgvAttendance);
+
+                        // Apply blue header AFTER localization
+                        ApplyAttendanceGridHeaderStyle();
                     }
                 }
 
@@ -498,6 +539,7 @@ namespace YamyProject
                     cmbSheet.SelectedIndex = 0;
                 else
                     MessageBox.Show(L("No sheets found in the Excel file.", "لم يتم العثور على أوراق في ملف Excel."), L("Warning", "تنبيه"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ApplyAttendanceGridHeaderStyle();
             }
         }
         private void RemoveEmptyColumns(DataTable dt)
@@ -1281,9 +1323,19 @@ namespace YamyProject
         {
             panel5.Visible = false;
             pnlData.Visible = false;
+
+            pnlAddData.Dock = DockStyle.None;
+            pnlAddData.Location = new Point(0, 164);
+            pnlAddData.Size = new Size(this.ClientSize.Width, 46);
+            pnlAddData.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             pnlAddData.Visible = true;
+
             dgvAttendance.DataSource = null;
             cmbMonths.SelectedIndex = cmbEmployees.SelectedIndex = -1;
+
+            pnlAddData.BringToFront();
+            panel2.BringToFront();
+            headerUC1.BringToFront();
         }
 
         private void btnAttendanceReport_Click(object sender, EventArgs e)
@@ -1375,6 +1427,9 @@ namespace YamyProject
                 isAllDataSucceed = false;
             else if (!CheckAllDaysIncluded(dgvAttendance, DateTime.Parse(dgvAttendance.Rows[0].Cells[2].Value.ToString()).Year, DateTime.Parse(dgvAttendance.Rows[0].Cells[2].Value.ToString()).Month))
                 isAllDataSucceed = false;
+            LocalizationManager.LocalizeDataGridViewHeaders(dgvAttendance);
+
+            ApplyAttendanceGridHeaderStyle();
         }
 
         public void GetData()
@@ -1417,6 +1472,7 @@ namespace YamyProject
             dgvday.DataPropertyName = "DayOfWeek";
             dgvStatus.DataPropertyName = "Status";
             guna2DataGridView1.DataSource = dt;
+            ApplyAttendanceGridHeaderStyle();
         }
 
         public static void LoadDataGridView(
@@ -1431,6 +1487,9 @@ namespace YamyProject
                     gv.Columns[column.Name].DataPropertyName = dt.Columns[i].ColumnName;
             }
             gv.DataSource = dt;
+            ApplyGridHeaderStyle(
+    gv,
+    Color.FromArgb(11, 61, 107));
         }
         private void SaveLSOld()
         {
@@ -1638,19 +1697,24 @@ namespace YamyProject
         private void DownloadExcelSheet_Click(object sender, EventArgs e)
         {
             panel5.Visible = false;
-            pnlData.Visible = true;
             pnlAddData.Visible = false;
+
             SaveFileDialog saveFileDialog = new SaveFileDialog();
             saveFileDialog.Filter = "Excel Files (*.xlsx)|*.xlsx|All Files (*.*)|*.*";
             saveFileDialog.Title = "Save Excel File";
             saveFileDialog.FileName = "Attendance Sheet.xlsx";
+
             if (saveFileDialog.ShowDialog() == DialogResult.OK)
             {
                 string filePath = saveFileDialog.FileName;
-                OfficeOpenXml.ExcelPackage.LicenseContext = OfficeOpenXml.LicenseContext.NonCommercial;
+
+                OfficeOpenXml.ExcelPackage.LicenseContext =
+                    OfficeOpenXml.LicenseContext.NonCommercial;
+
                 using (ExcelPackage package = new ExcelPackage())
                 {
                     var worksheet = package.Workbook.Worksheets.Add("Sheet1");
+
                     worksheet.Cells[1, 1].Value = "Emp ID";
                     worksheet.Cells[1, 2].Value = "Emp Name";
                     worksheet.Cells[1, 3].Value = "Work Date";
@@ -1658,8 +1722,14 @@ namespace YamyProject
                     worksheet.Cells[1, 5].Value = "Time Out";
                     worksheet.Cells[1, 6].Value = "Day of Week";
                     worksheet.Cells[1, 7].Value = "Status";
+
                     File.WriteAllBytes(filePath, package.GetAsByteArray());
-                    MessageBox.Show(L("Excel file created successfully at: ", "تم إنشاء ملف Excel بنجاح في: ") + filePath, L("Success", "نجاح"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                    MessageBox.Show(
+                        L("Excel file created successfully at: ", "تم إنشاء ملف Excel بنجاح في: ") + filePath,
+                        L("Success", "نجاح"),
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
                 }
             }
         }
@@ -1686,6 +1756,54 @@ namespace YamyProject
                 lblName.Text = dgvAttendance.Rows[0].Cells[1].Value?.ToString() ?? "";
             }
             LocalizationManager.LocalizeDataGridViewHeaders(dgvAttendance);
+            ApplyAttendanceGridHeaderStyle();
+        }
+        private void ApplyAttendanceGridHeaderStyle()
+        {
+            Color headerBlue = Color.FromArgb(11, 61, 107);
+
+            ApplyGridHeaderStyle(dgvAttendance, headerBlue);
+            ApplyGridHeaderStyle(guna2DataGridView1, headerBlue);
+        }
+
+        private static void ApplyGridHeaderStyle(DataGridView grid, Color headerBlue)
+        {
+            if (grid == null || grid.IsDisposed)
+                return;
+
+            // Make column headings visible
+            grid.ColumnHeadersVisible = true;
+            grid.ColumnHeadersHeightSizeMode =
+                DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+            grid.ColumnHeadersHeight = 44;
+
+            grid.EnableHeadersVisualStyles = false;
+
+            grid.ColumnHeadersDefaultCellStyle.BackColor = headerBlue;
+            grid.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+            grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = headerBlue;
+            grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = Color.White;
+            grid.ColumnHeadersDefaultCellStyle.Font =
+                new Font("Segoe UI Semibold", 9F, FontStyle.Bold);
+
+            if (grid is Guna.UI2.WinForms.Guna2DataGridView gunaGrid)
+            {
+                gunaGrid.ThemeStyle.HeaderStyle.BackColor = headerBlue;
+                gunaGrid.ThemeStyle.HeaderStyle.ForeColor = Color.White;
+                gunaGrid.ThemeStyle.HeaderStyle.Font =
+                    new Font("Segoe UI Semibold", 9F, FontStyle.Bold);
+                gunaGrid.ThemeStyle.HeaderStyle.Height = 44;
+            }
+
+            foreach (DataGridViewColumn column in grid.Columns)
+            {
+                column.HeaderCell.Style.BackColor = headerBlue;
+                column.HeaderCell.Style.ForeColor = Color.White;
+                column.HeaderCell.Style.SelectionBackColor = headerBlue;
+                column.HeaderCell.Style.SelectionForeColor = Color.White;
+            }
+
+            grid.Invalidate();
         }
     }
 }

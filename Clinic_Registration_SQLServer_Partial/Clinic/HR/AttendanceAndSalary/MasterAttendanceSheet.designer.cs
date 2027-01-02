@@ -193,7 +193,14 @@
             this.dgvAttendance.ThemeStyle.AlternatingRowsStyle.SelectionForeColor = System.Drawing.Color.Empty;
             this.dgvAttendance.ThemeStyle.BackColor = System.Drawing.Color.White;
             this.dgvAttendance.ThemeStyle.GridColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(237)))), ((int)(((byte)(244)))));
-            this.dgvAttendance.ThemeStyle.HeaderStyle.BackColor = System.Drawing.Color.Silver;
+            this.dgvAttendance.ThemeStyle.HeaderStyle.BackColor =
+     System.Drawing.Color.FromArgb(11, 61, 107);
+
+            this.dgvAttendance.ThemeStyle.HeaderStyle.ForeColor =
+                System.Drawing.Color.White;
+
+            this.dgvAttendance.ThemeStyle.HeaderStyle.Font =
+                new System.Drawing.Font("Segoe UI Semibold", 9F, System.Drawing.FontStyle.Bold);
             this.dgvAttendance.ThemeStyle.HeaderStyle.BorderStyle = System.Windows.Forms.DataGridViewHeaderBorderStyle.None;
             this.dgvAttendance.ThemeStyle.HeaderStyle.Font = new System.Drawing.Font("Segoe UI", 8F);
             this.dgvAttendance.ThemeStyle.HeaderStyle.ForeColor = System.Drawing.Color.White;

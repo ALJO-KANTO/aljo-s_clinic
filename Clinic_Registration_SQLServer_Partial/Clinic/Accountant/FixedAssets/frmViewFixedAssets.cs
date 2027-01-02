@@ -22,7 +22,7 @@ namespace YamyProject
         public frmViewFixedAssets(int id = 0)
         {
             InitializeComponent();
-
+            SetFixedAssetHeaderHeight();
             // =====================================================
             // IMPORTANT
             // Capture the exact Designer positions BEFORE
@@ -46,6 +46,15 @@ namespace YamyProject
             // =====================================================
             RestoreDesignerLayout();
 
+            // Keep the header above the form content.
+            headerUC1.Dock = DockStyle.Top;
+            headerUC1.Height = 110;
+            headerUC1.Visible = true;
+            headerUC1.BringToFront();
+
+
+            ConfigureFixedAssetHeaderLayout();
+
             this.RightToLeft = RightToLeft.No;
             this.RightToLeftLayout = false;
 
@@ -59,15 +68,20 @@ namespace YamyProject
             bool arabic = IsArabicLanguage();
 
             headerUC1.FormText =
-                id == 0
-                    ? (arabic
-                        ? "أصل ثابت - جديد"
-                        : "Fixed Asset - New")
-                    : (arabic
-                        ? "أصل ثابت - تعديل"
-                        : "Fixed Asset - Edit");
+      id == 0
+          ? (arabic
+              ? "أصل ثابت - جديد"
+              : "Fixed Asset - New")
+          : (arabic
+              ? "أصل ثابت - تعديل"
+              : "Fixed Asset - Edit");
 
-            // Keep only the X button on the right side of the header.
+            // Reduce HeaderUC height on this form only.
+            headerUC1.Dock = DockStyle.Top;
+            headerUC1.Height = 30;
+            headerUC1.MinimumSize = new Size(0, 60);
+            headerUC1.MaximumSize = new Size(0, 60);
+
             ConfigureHeaderCloseOnly();
 
             //.FixedAssetsCategory +=
@@ -1510,6 +1524,42 @@ ClinicDatabase.CreateParameterNew(
                 label8.Text = "نسبة الإهلاك (%)";
             }
         }
+        private void ConfigureFixedAssetHeaderLayout()
+        {
+            SuspendLayout();
 
+            try
+            {
+                // Blue header
+                headerUC1.Dock = DockStyle.Top;
+                headerUC1.Height = 92;
+                headerUC1.BackColor = Color.FromArgb(11, 61, 107);
+                headerUC1.Visible = true;
+
+                // Main form content below the header
+                guna2GroupBox1.Dock = DockStyle.Fill;
+
+                // Ensure header is docked before the content panel
+                Controls.SetChildIndex(headerUC1, 0);
+                Controls.SetChildIndex(guna2GroupBox1, 1);
+
+                headerUC1.BringToFront();
+            }
+            finally
+            {
+                ResumeLayout(true);
+            }
+        }
+        private void SetFixedAssetHeaderHeight()
+        {
+            if (headerUC1 == null || headerUC1.IsDisposed)
+                return;
+
+            headerUC1.Dock = DockStyle.Top;
+            headerUC1.Height = 75;
+            headerUC1.MinimumSize = new Size(0, 75);
+            headerUC1.MaximumSize = new Size(0, 75);
+            headerUC1.BringToFront();
+        }
     }
 }

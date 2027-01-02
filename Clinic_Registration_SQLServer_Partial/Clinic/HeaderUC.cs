@@ -22,10 +22,11 @@ namespace YamyProject
         {
             InitializeComponent();
 
-            this.Height = 75;
-            this.MinimumSize = new Size(0, 75);
+            this.Height = 60;
+            this.MinimumSize = new Size(0, 60);
+            pnlHeader.Dock = DockStyle.Fill;
 
-            pnlHeader.Height = 75;
+            pnlHeader.Dock = DockStyle.Fill;
             pnlHeader.BackColor = Color.FromArgb(20, 53, 96);
 
             btnClose.Visible = true;
@@ -147,7 +148,7 @@ namespace YamyProject
 
             try
             {
-                pnlHeader.Height = 75;
+                pnlHeader.Dock = DockStyle.Fill;
                 pnlHeader.BackColor = Color.FromArgb(20, 53, 96);
 
                 btnClose.Visible = true;

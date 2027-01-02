@@ -43,6 +43,11 @@ namespace YamyProject
             StartPageLoading();
 
             InitializeComponent();
+            // Show the shared Employee Center header
+            headerUC1.Visible = true;
+            headerUC1.Height = 75;
+          
+            modernHeader.Visible = false;
 
             LocalizationManager.LocalizeForm(this);
 
